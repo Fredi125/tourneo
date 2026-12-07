@@ -38,6 +38,7 @@ const faux = {
     fillRect() {}, fillText() {}, beginPath() {}, moveTo() {}, arcTo() {},
     arc() {}, closePath() {}, fill() {}, stroke() {}, drawImage() {},
     measureText: () => ({ width: 10 }),
+    createLinearGradient: () => ({ addColorStop() {} }),
   }),
   toDataURL: () => "data:image/png;base64,TEST",
 };
@@ -75,7 +76,7 @@ const EXPORTS = [
   "jeuActif", "carteJeuRepliee", "archiverSoiree",
   "ligue", "classementMoyenne", "vueMoyenne", "lireArchives", "traiterClic", "instantane", "memoriser", "annuler",
   "historique", "APERCUS", "ICONES", "PRESETS", "PALETTE", "PROFILS", "profilActif",
-  "apercuDe", "blason",
+  "apercuDe", "blason", "entete", "jeton", "estPale", "couleurReprise", "normaliserJoueur",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
@@ -442,11 +443,81 @@ groupe("Illustrations");
   // pictogrammes, il ne doit pas rester une manette générique.
   egal("un jeu du catalogue tapé à la main", A.normaliserEpreuve({ nom: "Mario Kart" }).icone, "kart");
   egal("un synonyme aussi", A.normaliserEpreuve({ nom: "Fléchettes" }).icone, "cible");
-  egal("la teinte suit la famille", A.normaliserEpreuve({ nom: "Fléchettes" }).teinte, "#86C39B");
+  egal("la teinte suit la famille", A.normaliserEpreuve({ nom: "Fléchettes" }).teinte, "#2E9E68");
   egal("un ancien fichier resté en manette", A.normaliserEpreuve({ nom: "Catan", icone: "manette" }).icone, "hexagone");
   egal("un pictogramme choisi à la main est intouchable",
     A.normaliserEpreuve({ nom: "Catan", icone: "manette", blasonManuel: true }).icone, "manette");
   egal("un jeu inconnu garde la manette", A.normaliserEpreuve({ nom: "Pétanque géante" }).icone, "manette");
+}
+
+/* ── Podium ─────────────────────────────────────────────────────────── */
+groupe("Podium");
+{
+  const marches = (h) => ((h.match(/<div class="podium n\d">([\s\S]*?)<\/div>(?=<div class="(?:cote-a-cote|bloc-suite|petit|entete)|$)/) || ["", ""])[1]
+    .match(/class="ligne-classement/g) || []).length;
+  const kart = (rangs, plus = {}) => A.normaliserEpreuve(Object.assign({ id: "g", nom: "Kart", icone: "kart",
+    statut: "terminee", participants: Object.keys(rangs), manches: [{ id: "m", rangs }] }, plus));
+
+  let E = neuf();
+  let h = A.vueCeSoir();
+  verifie("pas de podium tant que personne n'a marqué", !/class="podium/.test(h));
+  verifie("sans podium, la liste garde le titre du classement",
+    /class="bloc-suite"><div class="entete"><span class="repere">Ce soir/.test(h) && !/Qui s&#39;accroche/.test(h));
+
+  E.epreuves = [kart({ j0: 1, j1: 2, j2: 3, j3: 4 })];
+  h = A.vueCeSoir();
+  verifie("trois marches dès qu'il y a des points", /class="podium n3"/.test(h));
+  egal("exactement trois joueurs sur le podium", marches(h), 3);
+  verifie("le meneur occupe la première marche",
+    /class="podium n3"><div class="ligne-classement tete">[\s\S]*?<span class="nom">Ariane<\/span>/.test(h));
+  verifie("les autres suivent en liste, à côté des alliances",
+    /class="cote-a-cote"><div class="bloc-suite apres-podium">[\s\S]*Dorval[\s\S]*<div class="bloc-alliances">/.test(h));
+  egal("personne n'est compté deux fois", (h.match(/class="ligne-classement/g) || []).length, 5);
+
+  E = neuf(["Ariane", "Bruno"]);
+  E.epreuves = [kart({ j0: 1, j1: 2 })];
+  h = A.vueCeSoir();
+  verifie("à deux joueurs, deux marches", /class="podium n2"/.test(h) && marches(h) === 2);
+  verifie("sans personne derrière, pas de colonne « la suite »", !/bloc-suite/.test(h));
+
+  // Le motif de départage doit rester affiché, podium ou pas.
+  E = neuf(["Ariane", "Bruno", "Carmen"]);
+  E.epreuves = [kart({ j0: 1, j1: 1, j2: 2 })];
+  h = A.vueCeSoir();
+  verifie("une égalité sur le podium affiche son motif", /class="podium n3"[\s\S]*motif-departage/.test(h),
+          "motif de départage absent du podium");
+
+  // Sous le sceau, le podium est un total : il disparaît avec le reste.
+  E = neuf();
+  E.reglages.aveugleActif = true; E.reglages.aveugleDernieres = 2;
+  E.epreuves = [kart({ j0: 1, j1: 2, j2: 3 }), A.normaliserEpreuve({ id: "h", nom: "Dards" })];
+  h = A.vueCeSoir();
+  verifie("le sceau cache le podium", A.estAveugle() && !/class="podium/.test(h) && /scelle/.test(h));
+  verifie("les alliances restent visibles sous le sceau", /Qui suit qui/.test(h));
+}
+
+/* ── Feuille claire ─────────────────────────────────────────────────── */
+groupe("Feuille claire");
+{
+  const E = neuf();
+  egal("un pastel d'avant devient une encre", A.normaliserJoueur({ nom: "A", couleur: "#84B4EA" }).couleur, "#2F7FD1");
+  egal("la casse du fichier n'y change rien", A.couleurReprise("#f0705e"), "#DC4E41");
+  egal("une couleur choisie à la main reste intacte", A.couleurReprise("#123456"), "#123456");
+  egal("la teinte d'un jeu suit", A.normaliserEpreuve({ nom: "Bingo", teinte: "#E58BB4" }).teinte, "#C2418B");
+  egal("sauf si elle a été choisie à la main",
+    A.normaliserEpreuve({ nom: "Bingo", teinte: "#E58BB4", blasonManuel: true }).teinte, "#E58BB4");
+  verifie("aucune encre de la palette n'est pâle", A.PALETTE.every((c) => !A.estPale(c)),
+          A.PALETTE.filter((c) => A.estPale(c)).join(", "));
+  verifie("un jaune clair est reconnu pâle", A.estPale("#FFE680") && !A.estPale("#3730A3"));
+
+  E.joueurs[0].couleur = "#FFE680";
+  verifie("initiales foncées sur une couleur pâle", /color:var\(--texte\)/.test(A.jeton("j0")));
+  verifie("initiales blanches sinon", !/color:var/.test(A.jeton("j1")));
+
+  const t = A.entete("Ce soir", "Qui mène.");
+  verifie("le point final est à l'encre", /Qui mène<span class="point">\.<\/span><\/h2>/.test(t));
+  verifie("le repère est une pastille", /<span class="repere">Ce soir<\/span>/.test(t));
+  verifie("un titre s'échappe comme tout le reste", /&lt;b&gt;/.test(A.entete("x", "<b>y</b>.")));
 }
 
 /* ── 10. Rendu ──────────────────────────────────────────────────────── */
@@ -474,11 +545,14 @@ groupe("Rendu de toutes les vues");
 groupe("Charte visuelle");
 {
   const css = (html.match(/<style>\r?\n([\s\S]*?)\r?\n<\/style>/) || ["", ""])[1];
-  const bloc = css.slice(css.indexOf(":root{"), css.indexOf("/* Noms internes"));
+  const bloc = css.slice(css.indexOf(":root{"), css.indexOf("/* Mesures et polices"));
   const egarees = [...new Set(css.replace(bloc, "").match(/#[0-9A-Fa-f]{6}/g) || [])];
   egal("aucune couleur hors du bloc de jetons", egarees, []);
-  verifie("les jetons GameCrawler sont là", /--color-bg:/.test(css) && /--color-ember:/.test(css));
-  verifie("la lueur de braises est présente", /body::before/.test(css));
+  verifie("les jetons de Tourneo sont là", /--fond:#/.test(css) && /--encre:#/.test(css) && /--encre-nuit:#/.test(css));
+  verifie("plus aucun jeton emprunté", !/--color-|--tint-/.test(html), "un --color-* ou --tint-* subsiste");
+  verifie("plus de lueur de braises", !/body::before/.test(css));
+  verifie("aucune mention d'une autre application", !/gamecrawler|bonfire/i.test(html));
+  verifie("la colonne de navigation a sa largeur", /--colonne:\s*\d+px/.test(css));
   verifie("cibles tactiles déclarées", /--tap:\s*4[4-9]px/.test(css));
   verifie("aucune dépendance externe",
           !/https?:\/\/[^"']*\.(css|js|woff2?)/.test(html), "CDN ou police distante détectée");

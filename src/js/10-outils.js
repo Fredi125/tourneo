@@ -25,9 +25,22 @@ function jetonCSS(nom, secours){
   } catch(e){ return secours; }
 }
 
+// Une couleur de joueur est-elle assez pâle pour réclamer des initiales
+// foncées ? Fred peut choisir n'importe quelle teinte à la main, et les
+// soirées d'avant la feuille claire avaient des pastels : on tranche à la
+// luminance plutôt que de supposer que le blanc se lira toujours.
+function estPale(couleur){
+  var m = /^#([0-9a-f]{6})$/i.exec(String(couleur || "").trim());
+  if (!m) return false;
+  var n = parseInt(m[1], 16);
+  function lin(v){ v /= 255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); }
+  return 0.2126*lin((n>>16)&255) + 0.7152*lin((n>>8)&255) + 0.0722*lin(n&255) > 0.42;
+}
+
 function jeton(jid, gros){
-  return '<span class="jeton'+(gros?' gros':'')+'" style="background:'+esc(couleurDe(jid))+'">'+
-         esc(initiales(nomDe(jid)))+'</span>';
+  var c = couleurDe(jid);
+  return '<span class="jeton'+(gros?' gros':'')+'" style="background:'+esc(c)+
+         (estPale(c) ? ';color:var(--texte)' : '')+'">'+esc(initiales(nomDe(jid)))+'</span>';
 }
 function badgeDelta(d){
   if (d === null || d === undefined) return "";
@@ -49,10 +62,12 @@ function ep(epId){
   for (var i=0;i<E.epreuves.length;i++) if (E.epreuves[i].id === epId) return E.epreuves[i];
   return null;
 }
-/* Un œillet, un titre déclaratif, un mot en italique : la structure
-   éditoriale de GameCrawler, transposée à l'application. */
-function entete(oeil, titre, sous){
-  return '<div class="entete"><span class="oeil">'+esc(oeil)+'</span><h2>'+titre+'</h2>'+
+/* L'en-tête de section : un repère en pastille, un titre court, et son
+   point final à l'encre. Le titre est une phrase — « Qui mène. » — et le
+   point se colore tout seul : l'appelant n'a rien à baliser. */
+function entete(repere, titre, sous){
+  var t = esc(titre).replace(/\.$/, '<span class="point">.</span>');
+  return '<div class="entete"><span class="repere">'+esc(repere)+'</span><h2>'+t+'</h2>'+
          (sous ? '<p class="sous">'+sous+'</p>' : '')+'</div>';
 }
 

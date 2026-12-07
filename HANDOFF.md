@@ -30,7 +30,8 @@ Ce qui existe :
 | Chronomètre par jeu | complet, désactivé par défaut |
 | 26 préréglages, chacun sa photo libre de droit | complet |
 | 3 pictogrammes restants en illustration originale | complet |
-| Charte visuelle inspirée de GameCrawler | complet, valeurs à confirmer |
+| Charte visuelle propre à Tourneo : papier froid, encre bleue | complet |
+| Podium du classement, colonne de navigation sur grand écran | complet |
 
 **Non fait, et assumé :** pas de serveur, pas de compte, pas
 d'appariements pour les duels, pas de saisie depuis le téléphone des
@@ -119,38 +120,46 @@ chose a bougé. Résultat : impossible d'oublier de rendre une nouvelle
 action annulable. Les archives de ligue sont dans la photo, sinon annuler
 un archivage laisserait la soirée versée en double.
 
+**La charte est celle de Tourneo.** L'application a d'abord emprunté
+l'allure d'une autre, en vue d'une liaison entre les deux. Son auteur a
+préféré qu'on ne réutilise pas son style ; Fred a choisi une direction
+propre parmi plusieurs maquettes, et tout a été refait d'un coup : la
+palette, le nom des jetons, l'en-tête de section, la mise en page sur
+grand écran, les 29 aperçus. Rien de l'ancienne allure ne doit revenir
+par commodité — `CLAUDE.md`, section 4, dit quoi précisément, et le test
+`Charte visuelle` le vérifie.
+
+**Les aperçus sont imprimés à une encre.** Chaque photo est ramenée au
+gris, puis encrée à la couleur de sa famille sur papier blanc. C'est ce
+qui fait d'une grille de vingt-six photos venues de partout une seule
+planche. Les six encres vivent à deux endroits — `PRESETS` côté
+application, `FAMILLES` côté générateur — et doivent bouger ensemble.
+
 ---
 
 ## Ce qui est incertain
 
-**Les couleurs.** La charte s'inspire de GameCrawler, l'application de
-Daniel Richard, en vue d'une liaison entre les deux applications. Je n'ai pas
-pu extraire les vraies valeurs : `web_fetch` rend le texte, pas la
-feuille de style, et le CSS de Next.js est derrière un nom haché. Les
-jetons actuels sont une **interprétation** de sa métaphore déclarée
-(« a shared bonfire ») et de sa convention de nommage Tailwind v4,
-visible dans son `meta theme-color: var(--color-bg)`.
+**La feuille claire sur un téléviseur.** L'affichage TV suit la même
+charte que le reste : fond clair, meneur à l'encre. Sur un écran de
+bureau c'est net ; dans un salon aux lumières baissées, un 55 pouces
+presque blanc peut éblouir. Personne ne l'a encore vu en vrai. Si ça
+gêne, le correctif est petit et déjà permis par la charte : redéfinir les
+jetons de fond et de texte sous `#tv`, à partir de `--encre-nuit`, sans
+toucher au reste. Voir `DEVELOPMENT_PLAN.md`, 2.2.
 
-Ce qu'il faut demander à Dan, par ordre d'utilité :
-
-1. Le bloc `@theme` ou les valeurs calculées de `:root`.
-2. Les **noms** exacts de ses jetons. J'ai parié sur `--color-bg`,
-   `--color-fg`, `--color-muted`, `--color-border`. Mes `--color-ember` et
-   `--color-cool` sont mon invention ; s'il utilise `--color-accent`, il
-   faut renommer.
-3. Sa police d'affichage, si elle est auto-hébergée. Le fichier woff2
-   peut être copié à côté du HTML sans casser l'autonomie hors ligne.
-
-Une capture d'écran de l'application suffirait pour lire les couleurs
-directement.
+**Les visuels personnels de Fred.** Ses aperçus de
+`assets/apercus/perso/` ont été fabriqués pour l'ancien fond sombre, avec
+un dégradé noir en bas. Ils s'affichent toujours, mais il faut relancer
+`outils/generer-apercus.py` chez lui pour qu'ils perdent ce dégradé.
 
 **Le comportement de `localStorage` en `file://`.** La fenêtre miroir se
 synchronise par l'événement `storage`, qui exige la même origine. En
 `file://` les navigateurs sont inégaux. En HTTPS depuis le VPS, ça marche.
 À tester en vrai avant de compter dessus le soir de la soirée.
 
-**Le poids du fichier.** 414 ko dont 198 ko d'images, depuis que les
-26 jeux préréglés ont chacun leur photo libre de droit. Acceptable pour
+**Le poids du fichier.** 490 ko dont 237 ko d'images. Les 26 photos
+pèsent un peu plus depuis qu'elles sont imprimées à l'encre : des
+aplats saturés se compriment moins bien qu'une image sombre. Acceptable pour
 une application locale mise en cache une fois. Les photos sont déjà
 lissées, ramenées à 256 px et encodées en JPEG ; le prochain levier
 serait de descendre à 224 px (−40 ko environ) avant d'envisager des
@@ -162,8 +171,9 @@ est un invariant de l'application.
 ## Les trois premières choses à faire — toutes faites
 
 Elles étaient détaillées dans `DEVELOPMENT_PLAN.md`, phase 1, qui est
-close. La suite se trouve en phase 2 (les vraies couleurs de GameCrawler)
-et en phase 3 (décharger l'organisateur).
+close. La phase 2 — une charte à soi — est faite, à une vérification
+près : le téléviseur dans un vrai salon. La suite se trouve en phase 3
+(décharger l'organisateur).
 
 1. ~~**Alerter quand un porteur n'a pas de rang.**~~ Fait : la carte du
    jeu le signale et la clôture demande confirmation en nommant les

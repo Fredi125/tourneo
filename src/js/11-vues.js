@@ -56,7 +56,7 @@ function vueTournoi(){
   }
   if (choixPreset) return catalogueJeux();
 
-  var h = entete("Le programme", "Ce qu'on <em>joue</em>.",
+  var h = entete("Le programme", "Ce qu'on joue.",
     E.epreuves.length ? "Touchez une tuile pour aller la jouer, l'engrenage pour ses réglages." : null);
 
   if (!E.epreuves.length){
@@ -102,7 +102,7 @@ function vueTournoi(){
 
 function catalogueJeux(){
   var h = '<div class="rangee entre" style="align-items:flex-end">'+
-    entete("Le catalogue", "Choisissez vos <em>jeux</em>.")+
+    entete("Le catalogue", "Choisissez vos jeux.")+
     '<button class="btn mini" data-act="fermer-preset" style="margin-bottom:18px">Retour</button></div>';
 
   h += '<div class="carte"><div class="rangee" style="gap:8px">'+
@@ -131,7 +131,7 @@ function panneauEpreuve(x){
   var i = E.epreuves.indexOf(x);
 
   var h = '<div class="rangee entre" style="align-items:flex-end">'+
-    entete("Réglages", "Ce jeu en <em>détail</em>.")+
+    entete("Réglages", "Ce jeu en détail.")+
     '<button class="btn mini" data-act="fermer-epreuve" style="margin-bottom:18px">Retour</button></div>';
 
   h += '<div class="carte"><div class="rangee" style="gap:11px;margin-bottom:13px">'+ blason(x, 30)+
@@ -217,7 +217,7 @@ function blocScelle(){
 
 function vueMoyenne(){
   if (!E.joueurs.length)
-    return '<div class="carte"><div class="vide-etat"><strong>Personne autour du feu.</strong>'+
+    return '<div class="carte"><div class="vide-etat"><strong>Personne autour de la table.</strong>'+
       'Ajoutez les personnes présentes dans l\'onglet Joueurs.</div></div>';
   // Une moyenne, c'est un total déguisé : elle se tait sous le sceau.
   if (estAveugle()) return blocScelle();
@@ -226,7 +226,7 @@ function vueMoyenne(){
   var tete = cl.length && cl[0].moyenne ? cl[0].moyenne : 0;
   var joues = cl.filter(function(r){ return r.jeux > 0; }).length;
 
-  var h = entete("À la moyenne", "Qui <em>performe</em>.",
+  var h = entete("À la moyenne", "Qui performe.",
     "Points par jeu disputé, pour ceux qui n'étaient pas là depuis le début. "+
     "C'est un classement d'honneur : le vainqueur de la soirée reste celui du cumul.");
 
@@ -252,13 +252,13 @@ function vueMoyenne(){
 
 function vueCeSoir(){
   if (!E.joueurs.length){
-    return '<div class="carte"><div class="vide-etat"><strong>Personne autour du feu.</strong>'+
+    return '<div class="carte"><div class="vide-etat"><strong>Personne autour de la table.</strong>'+
       'Ajoutez les personnes présentes dans l\'onglet Joueurs, puis choisissez vos jeux.'+
       '<div style="margin-top:18px"><button class="btn primaire" data-act="exemple">Soirée d\'exemple</button></div></div></div>';
   }
 
   var aveugle = estAveugle();
-  var h = "";
+  var h = "", suite = "", alliances = "", apresPodium = false;
 
   if (aveugle){
     h += blocScelle();
@@ -268,10 +268,7 @@ function vueCeSoir(){
     var mv = mouvements();
     var hc = horsCourse(cl);
 
-    h += entete("Ce soir", "Qui <em>mène</em>.");
-    if (mv) h += '<div class="carte mince petit sourdine" style="margin-bottom:9px">Les flèches montrent le mouvement provoqué par <strong style="color:var(--texte)">'+esc(mv.epreuve.nom)+'</strong>.</div>';
-
-    h += cl.map(function(r,i){
+    var ligne = function(r, i){
       var largeur = tete > 0 ? Math.max(0,(r.total/tete)*100) : 0;
       var d = mv ? (mv.rangAvant[r.joueur.id] - (i+1)) : null;
       var ecart = i === 0 ? null : arrondir(tete - r.total);
@@ -280,23 +277,46 @@ function vueCeSoir(){
         '<span class="place chiffre">'+(i+1)+'</span>'+ jeton(r.joueur.id)+
         '<span class="bloc-nom"><span class="nom">'+esc(r.joueur.nom)+'</span><span class="sous">'+ badgeDelta(d)+
           (ecart !== null && ecart > 0 ? '<span class="chiffre">&#8722;'+fmt(ecart)+' du meneur</span>' : '')+
-          (r.departage ? '<span style="color:var(--laiton)">devance '+esc(r.departage.sur)+' '+esc(r.departage.long)+'</span>' : '')+
+          (r.departage ? '<span class="motif-departage">devance '+esc(r.departage.sur)+' '+esc(r.departage.long)+'</span>' : '')+
           (hc[r.joueur.id] ? '<span class="pastille horscourse">hors course</span>' : '')+
         '</span></span><span class="total">'+fmt(r.total)+'</span></div>';
-    }).join("");
+    };
 
+    // Le podium n'a de sens qu'une fois des points marqués : avant, tout le
+    // monde est à zéro et l'ordre n'est qu'alphabétique. Trois marches au
+    // plus, deux s'il n'y a que deux joueurs ; les autres suivent en liste.
+    var marches = (tete > 0 && cl.length >= 2) ? Math.min(3, cl.length) : 0;
+    var lignes = cl.map(ligne);
+
+    if (marches)
+      h += entete("Ce soir", "Qui mène.")+
+           '<div class="podium n'+marches+'">'+lignes.slice(0, marches).join("")+'</div>';
+
+    var reste = lignes.slice(marches).join("");
+    var notes = "";
+    if (mv) notes += 'Les flèches montrent le mouvement provoqué par <strong style="color:var(--texte)">'+esc(mv.epreuve.nom)+'</strong>. ';
     var restePts = pointsRestants();
     if (restePts > 0 && E.epreuves.some(function(x){ return calculerEpreuve(x).classee; }))
-      h += '<div class="petit sourdine" style="margin-top:5px">Il reste au maximum '+fmt(restePts)+' points à distribuer.</div>';
+      notes += 'Il reste au maximum '+fmt(restePts)+' points à distribuer.';
+    if (notes) notes = '<div class="petit sourdine" style="margin:6px 0 4px">'+notes+'</div>';
+
+    // Sans podium, la liste est le classement : elle porte le titre.
+    // Avec podium, elle n'en est que la suite. Et sans personne derrière
+    // les marches, pas de colonne du tout : les notes se rangent dessous
+    // et les alliances prennent la largeur.
+    apresPodium = marches > 0;
+    if (!marches) suite = entete("Ce soir", "Qui mène.") + reste + notes;
+    else if (reste) suite = entete("La suite", "Qui s'accroche.") + reste + notes;
+    else h += notes;
   }
 
   // Cercles d'équipe : ne révèlent aucun total, visibles même sous sceau.
   if (E.reglages.plafondActif && Number(E.reglages.plafondPartenaires) > 0){
-    h += entete("Alliances", "Qui <em>suit</em> qui.");
-    h += '<div class="carte mince petit sourdine" style="margin-bottom:10px">Chaque joueur peut faire équipe avec '+
+    alliances += entete("Alliances", "Qui suit qui.");
+    alliances += '<div class="carte mince petit sourdine" style="margin-bottom:10px">Chaque joueur peut faire équipe avec '+
       esc(E.reglages.plafondPartenaires)+' personne'+(E.reglages.plafondPartenaires>1?'s':'')+' au maximum ce soir'+
       (E.reglages.plafondBidirectionnel ? ' — porter quelqu\'un consomme un lien des deux côtés.' : '.')+'</div>';
-    h += E.joueurs.slice().sort(function(a,b){ return a.nom.localeCompare(b.nom,"fr"); }).map(function(j){
+    alliances += E.joueurs.slice().sort(function(a,b){ return a.nom.localeCompare(b.nom,"fr"); }).map(function(j){
       var p = partenairesDe(j.id);
       var libres = Math.max(0, Number(E.reglages.plafondPartenaires) - p.length);
       return '<div class="carte mince rangee" style="gap:10px">'+ jeton(j.id)+
@@ -309,9 +329,17 @@ function vueCeSoir(){
     }).join("");
   }
 
+  // Côte à côte sur grand écran quand les deux existent ; sinon chacun
+  // prend la largeur qu'il trouve.
+  var bloc = suite ? '<div class="bloc-suite'+(apresPodium ? ' apres-podium' : '')+'">'+suite+'</div>' : '';
+  if (suite && alliances)
+    h += '<div class="cote-a-cote">'+bloc+'<div class="bloc-alliances">'+alliances+'</div></div>';
+  else
+    h += bloc + alliances;
+
   var fs = faitsSaillants();
   if (fs.length){
-    h += entete("Les moments", "Ce qui <em>restera</em>.")+'<div class="faits">'+
+    h += entete("Les moments", "Ce qui restera.")+'<div class="faits">'+
       fs.map(function(f){
         return '<div class="fait '+f.ton+'"><span class="etiq">'+esc(f.etiq)+'</span>'+
           '<div class="v">'+esc(f.v)+'</div><div class="q">'+esc(f.q)+'</div><div class="d">'+esc(f.d)+'</div></div>';
@@ -321,7 +349,7 @@ function vueCeSoir(){
   var jouees = E.epreuves.filter(function(x){ return calculerEpreuve(x).classee; });
   if (jouees.length && !aveugle){
     var cl2 = classement();
-    h += entete("Le détail", "Jeu par <em>jeu</em>.");
+    h += entete("Le détail", "Jeu par jeu.");
     h += '<div class="defile"><table class="matrice"><thead><tr><th>Joueur</th>'+
       jouees.map(function(x){
         return '<th>'+esc(x.nom)+(Number(x.poids)!==1?' <span class="sourdine">&#215;'+esc(x.poids)+'</span>':'')+'</th>';
@@ -355,7 +383,7 @@ function vueLigue(){
       'Archivez une première soirée depuis l\'onglet « Ce soir » et le cumul démarrera ici.</div></div>';
   }
   var tete = L[0].total;
-  var h = entete("La ligue", "Le cumul des <em>soirées</em>.");
+  var h = entete("La ligue", "Le cumul des soirées.");
   h += '<div class="carte mince petit sourdine" style="margin-bottom:10px">'+
     arch.length+' soirée'+(arch.length>1?'s':'')+' archivée'+(arch.length>1?'s':'')+
     ', plus celle en cours. Le cumul se fait par nom : gardez les mêmes orthographes d\'une fois à l\'autre.</div>';
@@ -367,13 +395,13 @@ function vueLigue(){
       '<span class="place chiffre">'+(i+1)+'</span>'+
       '<span class="bloc-nom"><span class="nom">'+esc(r.nom)+'</span><span class="sous">'+
         '<span class="chiffre">'+r.soirees+' soirée'+(r.soirees>1?'s':'')+'</span>'+
-        (r.victoires ? '<span class="chiffre" style="color:var(--laiton)">'+r.victoires+' victoire'+(r.victoires>1?'s':'')+'</span>' : '')+
+        (r.victoires ? '<span class="chiffre" style="color:var(--encre)">'+r.victoires+' victoire'+(r.victoires>1?'s':'')+'</span>' : '')+
         (r.podiums ? '<span class="chiffre">'+r.podiums+' podium'+(r.podiums>1?'s':'')+'</span>' : '')+
       '</span></span><span class="total">'+fmt(r.total)+'</span></div>';
   }).join("");
 
   if (arch.length){
-    h += entete("Les archives", "Ce qu'on a <em>déjà</em> joué.");
+    h += entete("Les archives", "Ce qu'on a déjà joué.");
     h += arch.map(function(s){
       return '<div class="carte mince rangee" style="gap:10px">'+
         '<div style="flex:1;min-width:0"><div style="font-weight:650;font-size:.9rem">'+esc(s.nom)+'</div>'+
@@ -481,7 +509,7 @@ function carteJeu(x){
       '<button class="tuile-rang'+(rang?' classe':'')+'" data-act="rang-suivant" data-ep="'+x.id+'" data-j="'+p+'">'+
         '<span class="badge-rang'+(rang?'':' creux')+'">'+(rang||"&#8212;")+'</span>'+ jeton(p)+
         '<span class="nom">'+esc(nomDe(p))+'</span>'+
-        (pts && pts.pts!==null ? '<span class="chiffre" style="color:var(--laiton);font-weight:700">'+fmt(pts.pts)+'</span>':'')+
+        (pts && pts.pts!==null ? '<span class="chiffre" style="color:var(--encre);font-weight:700">'+fmt(pts.pts)+'</span>':'')+
       '</button>'+
       '<select style="width:74px;flex:0 0 auto" data-act="rang-select" data-ep="'+x.id+'" data-j="'+p+'" '+
       'aria-label="Rang de '+esc(nomDe(p))+'">'+opts.join("")+'</select></div>';
@@ -505,7 +533,7 @@ function carteJeu(x){
         return '<div class="tuile-suiveur">'+jeton(a)+
           '<span style="flex:1;min-width:0;font-weight:600;font-size:.9rem">'+esc(nomDe(a))+
           ' <span class="sourdine">suit</span> '+esc(nomDe(x.affiliations[a]))+'</span>'+
-          (pts && pts.pts!==null ? '<span class="chiffre" style="color:var(--pervenche);font-weight:700">'+fmt(pts.pts)+'</span>':'')+
+          (pts && pts.pts!==null ? '<span class="chiffre" style="color:var(--suit);font-weight:700">'+fmt(pts.pts)+'</span>':'')+
         '</div>';
       }).join("")+'</div>';
   }
@@ -626,12 +654,12 @@ function chronoTexte(x){
 
 /* ---------- Vue : joueurs ---------- */
 function vueJoueurs(){
-  var h = entete("Autour de la table", "Qui est <em>là</em>.");
+  var h = entete("Autour de la table", "Qui est là.");
   h += '<div class="carte"><div class="rangee" style="gap:9px">'+
     '<input type="text" id="nouveau-joueur" data-focus="nouveau-joueur" placeholder="Nom du joueur" autocomplete="off">'+
     '<button class="btn primaire" data-act="joueur-ajoute" style="flex:0 0 auto">Ajouter</button></div></div>';
   if (!E.joueurs.length)
-    return h + '<div class="carte"><div class="vide-etat"><strong>Personne autour du feu.</strong>Ajoutez au moins deux personnes pour commencer.'+
+    return h + '<div class="carte"><div class="vide-etat"><strong>Personne autour de la table.</strong>Ajoutez au moins deux personnes pour commencer.'+
       '<div style="margin-top:18px"><button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>';
   return h + E.joueurs.map(function(j){
     return '<div class="carte mince rangee" style="gap:10px">'+
@@ -644,7 +672,7 @@ function vueJoueurs(){
 /* ---------- Vue : réglages ---------- */
 function vueReglages(){
   var R = E.reglages;
-  var h = entete("Réglages", "Comment ça <em>compte</em>.",
+  var h = entete("Réglages", "Comment ça compte.",
     "Quinze paramètres, tous facultatifs. Posez une façon de jouer et n'y revenez plus, ou réglez tout au détail.");
   h += '<div class="carte"><label class="champ"><span class="nom">Nom du tournoi</span>'+
     '<input type="text" value="'+esc(E.nom)+'" data-act="r-nom" data-focus="r-nom"></label></div>';

@@ -41,12 +41,14 @@ aussi pour les trois pictogrammes sans photo : `manette`, `pion`,
 ## Ce qui change à l'écran
 
 Un visuel personnel passe **avant** la photo libre de droit, et il est
-posé tel quel : ni bichromie, ni pictogramme par-dessus. C'est votre
+posé tel quel : ni encrage, ni pictogramme par-dessus. C'est votre
 image qu'on veut voir. Elle est montrée en entier — une jaquette verticale
 n'est pas recadrée, le vide sur les côtés est comblé par une copie floue
-et assombrie de l'image. Un dégradé discret assombrit le bas pour que le
-nom du jeu reste lisible dans la tuile, et le liseré de la famille reste
-en place.
+et éclaircie de l'image. Le liseré de la famille reste en place, en bas.
+
+Si vos aperçus datent d'avant la feuille claire, relancez
+`outils/generer-apercus.py` : ils perdront le dégradé sombre du bas, qui
+n'a plus de raison d'être sur une tuile blanche.
 
 L'aperçu fabriqué ne remplace pas celui du dépôt : il est écrit à part,
 dans `assets/apercus/perso/`, lui aussi ignoré par git. `outils/build.py`

@@ -69,7 +69,7 @@ function tvClassement(){
   return '<div class="tv-grille">' + cl.slice(0,12).map(function(r,i){
     var largeur = tete > 0 ? Math.max(0,(r.total/tete)*100) : 0;
     var d = mv ? (mv.rangAvant[r.joueur.id] - (i+1)) : null;
-    var ecart = r.departage ? '<span style="color:var(--laiton)">= '+esc(r.departage.court)+'</span>'
+    var ecart = r.departage ? '<span class="motif-departage">= '+esc(r.departage.court)+'</span>'
              : (i === 0 ? "" : "&#8722;" + fmt(arrondir(tete - r.total)));
     return '<div class="tv-l'+(i===0 && r.total>0?' tete':'')+(hc[r.joueur.id]?' horscourse':'')+'" data-jid="'+r.joueur.id+'">'+
       '<div class="jauge" style="width:'+largeur+'%"></div>'+
@@ -136,22 +136,25 @@ function tvAlliances(){
     var duo = k.split("|"), a = duo[0], b = duo[1], cnt = paires[k];
     if (!pos[a] || !pos[b]) return;
     s += '<path d="M'+pos[a].x.toFixed(1)+' '+pos[a].y.toFixed(1)+' Q'+cx+' '+cy+' '+
-         pos[b].x.toFixed(1)+' '+pos[b].y.toFixed(1)+'" fill="none" stroke="'+jetonCSS("--color-cool","#84B4EA")+'" stroke-width="'+
+         pos[b].x.toFixed(1)+' '+pos[b].y.toFixed(1)+'" fill="none" stroke="'+jetonCSS("--suit","#0E7490")+'" stroke-width="'+
          (3 + (cnt/maxN)*11).toFixed(1)+'" stroke-linecap="round" opacity="'+(0.3 + 0.5*cnt/maxN).toFixed(2)+'"/>';
   });
   js.forEach(function(j){
     var p = pos[j.id];
     var liens = partenairesDe(j.id).length;
     var lx = cx + (p.x-cx)*1.17, ly = cy + (p.y-cy)*1.17;
+    // Le joueur du haut porte son nom au-dessus de lui : sans ce cran, la
+    // seconde ligne retombait sur sa pastille.
+    if (Math.sin(p.a) < -0.7) ly -= 26;
     var cosA = Math.cos(p.a);
     var anc = cosA > 0.3 ? "start" : (cosA < -0.3 ? "end" : "middle");
     s += '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="21" fill="'+esc(j.couleur)+'"/>'+
       '<text x="'+p.x.toFixed(1)+'" y="'+(p.y+6).toFixed(1)+'" text-anchor="middle" font-family="system-ui,sans-serif" '+
-      'font-size="17" font-weight="800" fill="'+jetonCSS("--color-bg","#0F0D12")+'">'+esc(initiales(j.nom))+'</text>'+
+      'font-size="17" font-weight="800" fill="'+(estPale(j.couleur) ? jetonCSS("--texte","#15181D") : jetonCSS("--sur-encre","#FFFFFF"))+'">'+esc(initiales(j.nom))+'</text>'+
       '<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anc+'" dominant-baseline="middle" '+
-      'font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="'+jetonCSS("--color-fg","#F3EEE9")+'">'+esc(j.nom)+'</text>'+
+      'font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="'+jetonCSS("--texte","#15181D")+'">'+esc(j.nom)+'</text>'+
       '<text x="'+lx.toFixed(1)+'" y="'+(ly+22).toFixed(1)+'" text-anchor="'+anc+'" dominant-baseline="middle" '+
-      'font-family="system-ui,sans-serif" font-size="15" fill="'+jetonCSS("--color-muted","#9C90A6")+'">'+liens+' lien'+(liens>1?'s':'')+'</text>';
+      'font-family="system-ui,sans-serif" font-size="15" fill="'+jetonCSS("--sourdine","#5F6875")+'">'+liens+' lien'+(liens>1?'s':'')+'</text>';
   });
   return s + '</svg>';
 }

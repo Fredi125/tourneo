@@ -10,8 +10,8 @@ capture de Mario Kart. Une cible, pas la boîte du jeu. Aucune jaquette,
 aucun logo, aucun personnage sous licence n'entre ici — voir `CLAUDE.md`,
 invariant n°2.
 
-Ces fichiers sont la source : `outils/generer-apercus.py` les passe en
-bichromie aux couleurs de la famille, pose le pictogramme par-dessus et
+Ces fichiers sont la source : `outils/generer-apercus.py` les imprime à
+une encre, celle de la famille, pose le pictogramme par-dessus et
 écrit `assets/apercus/<clé>.jpg`. Pour changer le visuel d'un jeu, remplacez
 le JPEG carré ici et relancez le script. Retirez-le et le jeu retombe sur
 son illustration dessinée.

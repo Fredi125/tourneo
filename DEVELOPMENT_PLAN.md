@@ -69,35 +69,39 @@ seizième paramètre.
 
 ---
 
-## Phase 2 — Les vraies couleurs
+## Phase 2 — Une charte à soi
 
-### 2.1 Synchroniser la charte avec GameCrawler
+### 2.1 Remplacer la charte empruntée — **fait**
 
-**Prérequis.** Obtenir de Dan les valeurs et les noms de ses jetons.
-Détails dans `HANDOFF.md`, section « Ce qui est incertain ».
+L'application portait l'allure d'une autre. Son auteur a préféré qu'on ne
+la réutilise pas ; Fred a retenu, sur maquettes, une feuille claire à
+l'encre bleue, avec une colonne de navigation et un podium.
 
-**À faire.** Remplacer le bloc `:root` de `src/styles.css`. Si les noms
-diffèrent, renommer dans tout le dépôt — c'est mécanique, la couche de
-correspondance est déjà isolée. Régénérer les 29 aperçus, qui lisent les
-mêmes jetons — la bichromie des photos en dépend autant que les dessins. Ajuster `public/manifest.webmanifest`.
+Ce qui a changé : le bloc `:root` et le nom de tous les jetons, l'en-tête
+de section (`entete()`), la mise en page au-delà de 900 px, le podium de
+*Ce soir*, la palette des joueurs avec reprise des anciennes couleurs
+(`COULEURS_REPRISES`), les 29 aperçus imprimés à une encre, le
+récapitulatif, le manifeste. Couvert par les groupes de tests `Podium`,
+`Feuille claire` et `Charte visuelle`.
 
-**Vérifier.** Le test `Charte visuelle` doit rester vert, et les
-aperçus rester lisibles à 54 px : contrôler à la taille réelle
-d'affichage, pas seulement en grand.
+### 2.2 Le téléviseur à l'épreuve du salon
+
+**Le problème, s'il existe.** L'affichage TV est clair comme le reste.
+Lumières baissées, un grand écran presque blanc peut éblouir. À vérifier
+en vrai avant d'y toucher : c'est peut-être très bien.
+
+**Si ça gêne.** Redéfinir sous `#tv` les jetons `--fond`, `--surface`,
+`--texte`, `--sourdine` et les lignes, à partir de `--encre-nuit`. Les
+nouvelles valeurs vont dans le bloc `:root` comme les autres — pas
+d'hexadécimal ailleurs. Rien d'autre ne bouge : le téléviseur lit déjà
+tout par jetons, graphe d'alliances compris.
+
+**Vérifier.** Les cinq panneaux, le sceau, et la fenêtre miroir, qui
+partage `#tv`.
 
 | Solo | Assisté |
 |---|---|
-| 1 h 30 – 2 h 30 | 30 – 45 min |
-
-### 2.2 Police d'affichage partagée, si elle existe
-
-Si GameCrawler auto-héberge une police, copier le woff2 à côté du HTML et
-le déclarer en `@font-face` avec la pile système en repli. **Ne pas
-introduire de CDN** : c'est un invariant.
-
-| Solo | Assisté |
-|---|---|
-| 45 min – 1 h 30 | 20 – 30 min |
+| 1 h – 1 h 30 | 20 – 30 min |
 
 ---
 
@@ -176,7 +180,9 @@ points est un projet, pas une amélioration.
   en direct. Estimé plus tôt à **21 – 31 h solo / 7 – 9 h assisté**.
   Attention : ça sacrifie l'invariant du fichier unique.
 - **Liaison avec GameCrawler.** Importer une bibliothèque de jeux pour
-  peupler le catalogue. À discuter avec Dan avant toute ligne de code.
+  peupler le catalogue. Un échange de données, pas d'allure : Dan a
+  demandé qu'on ne reprenne pas son style, et la question des données
+  reste à lui poser avant toute ligne de code.
 - **Statistiques de long terme.** Elo, profils de joueurs, tendances. La
   ligue par cumul dit déjà l'essentiel ; ne pas se lancer là-dedans sans
   un besoin exprimé.

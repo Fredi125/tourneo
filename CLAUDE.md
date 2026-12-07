@@ -55,8 +55,8 @@ sources permises :
   personnage ;
 - à défaut, une **illustration originale** composée des tracés de `ICONES`.
 
-`outils/generer-apercus.py` fabrique les deux, en bichromie aux couleurs de
-la famille, pictogramme par-dessus. Pour changer un visuel : remplacer le
+`outils/generer-apercus.py` fabrique les deux en impression à une encre —
+celle de la famille, sur papier blanc — pictogramme en réserve par-dessus. Pour changer un visuel : remplacer le
 JPEG carré dans `assets/photos/` et relancer le script. Si Fred veut ses
 propres visuels pour une soirée, le champ `image` de chaque jeu existe
 aussi, sans passer par le build.
@@ -65,7 +65,7 @@ aussi, sans passer par le build.
 partage, donc il ne porte rien qui ne soit pas libre. Le `tourneo.html`
 que Fred fabrique chez lui, personne ne le distribue : ce qu'il y met ne
 regarde que lui. `assets/photos/perso/` est là pour ça — ignoré par git,
-prioritaire sur la photo libre de droit, posé tel quel sans bichromie ni
+prioritaire sur la photo libre de droit, posé tel quel sans encrage ni
 pictogramme. Son aperçu sort dans `assets/apercus/perso/`, ignoré lui
 aussi : **un visuel personnel n'écrase jamais un fichier versionné**, et
 `build.py` le préfère au moment d'assembler. Il se compose avec Pillow
@@ -190,31 +190,44 @@ jeu et les cercles d'équipe restent, ils ne divulguent aucun total.
 
 ## 4. Charte visuelle
 
-Inspirée de [GameCrawler](https://gamecrawler.app), l'application de
-Daniel Richard, partenaire de développement de Fred, en vue d'une
-éventuelle liaison entre les deux applications. Direction : *« a shared
-bonfire »* — braise chaude sur nuit profonde.
+**La charte est celle de Tourneo, et de personne d'autre.** L'application
+a d'abord emprunté l'allure d'une autre ; son auteur a préféré qu'on ne la
+réutilise pas, et tout a été refait. Ne rien réintroduire qui en vienne :
+ni fond sombre à lueur, ni œillet en petites capitales au-dessus d'un
+titre à mot en italique, ni jetons nommés `--color-*`. Le test `Charte
+visuelle` garde cette porte.
+
+Direction : *une feuille de pointage* — papier froid, encre bleue. Fond
+gris clair, cartes blanches, une seule encre pour tout ce qui compte.
 
 **INVARIANT — Un seul bloc de couleurs.** Tout part du bloc `:root` en
-tête de `src/styles.css`, nommé selon la convention Tailwind v4 de
-GameCrawler (`--color-bg`, `--color-fg`, `--color-ember`…). Les fonds
-teintés dérivent par `color-mix`. Le canvas et le SVG lisent les jetons
-via `jetonCSS()` au moment du dessin.
+tête de `src/styles.css`. Les jetons portent des noms d'ici : `--fond`,
+`--surface`, `--texte`, `--sourdine`, `--encre` et ses variantes, puis
+une couleur par rôle, la même partout — `--suit` pour l'affiliation,
+`--joue` pour la participation, `--parie` pour les paris — et `--alerte`.
+Les fonds teintés dérivent par `color-mix`. Le canvas et le SVG lisent
+les jetons via `jetonCSS()` au moment du dessin.
 
 **Aucune couleur codée en dur hors de ce bloc.** `outils/build.py`
 refuse de construire si un `#RRGGBB` traîne ailleurs dans le CSS, et le
 test `Charte visuelle` le revérifie.
 
-Les valeurs actuelles sont une **interprétation**, pas les vraies : je
-n'ai pas pu extraire le `@theme` de GameCrawler. Quand Fred les obtiendra
-de Dan, il suffit de remplacer le bloc.
+Deux exceptions, en JavaScript et assumées : `PALETTE`, les couleurs des
+joueurs, et les six teintes de famille de `PRESETS`. Ce sont des données,
+enregistrées avec la soirée, pas de l'habillage. `outils/generer-apercus.py`
+reprend les six teintes dans `FAMILLES` : changer l'une oblige à changer
+l'autre, puis à régénérer les aperçus.
+
+`--or`, `--argent` et `--bronze` sont des aplats de médaille. Ne jamais
+s'en servir comme couleur de texte : sur blanc, ils ne se lisent pas.
 
 ### Typographie et voix
 
-Structure éditoriale de GameCrawler : œillet en petites capitales
-ambrées, puis un titre déclaratif court avec un mot en italique.
+L'en-tête de section : un repère en pastille, un titre déclaratif court,
+et son point final à l'encre.
 *Ce qu'on joue. · Qui mène. · Qui suit qui. · Ce qui restera.*
-Le helper est `entete(oeil, titre, sous)`.
+Le helper est `entete(repere, titre, sous)`. Il colore le point tout seul
+et échappe le titre : ne pas y passer de HTML.
 
 Toute l'interface est en **français québécois**. Ton direct, phrases
 courtes, pas de jargon technique côté utilisateur. Les vide-états sont
@@ -224,19 +237,37 @@ passé et comment le réparer.
 Pas de police web : pile système uniquement. Une PWA hors ligne ne
 dépend pas d'un CDN.
 
+### Le podium
+
+Dans *Ce soir*, les trois premiers montent sur des marches : le meneur au
+centre, à l'encre, les médailles en aplats. Les autres suivent en liste.
+Le podium n'apparaît qu'une fois des points marqués — avant, l'ordre
+n'est qu'alphabétique — et il disparaît sous le sceau avec le reste.
+
+Sous 560 px, les marches redeviennent des lignes : le motif de départage
+doit toujours tenir à l'écran, et une marche de 110 px ne le porte pas.
+
+*À la moyenne* et *La ligue* restent des listes. Un second podium ferait
+croire à un second vainqueur.
+
 ### Grand écran
 
-Au-delà de 900 px, l'application cesse d'être un téléphone étiré : les
-onglets quittent le bas de l'écran pour une rangée de pastilles sous
-l'en-tête, l'en-tête s'aligne sur la colonne de contenu, et les tuiles de
-jeu passent à 214 px pour qu'on voie la photo. Tout tient dans une
-requête média à la fin de `styles.css` ; la mise en page téléphone n'est
-pas touchée.
+Au-delà de 900 px, l'application cesse d'être un téléphone étiré. La
+navigation quitte le bas de l'écran pour une colonne à l'encre de nuit, à
+gauche (`--colonne`, 236 px), qui porte aussi la marque. Les tuiles de
+jeu passent à 214 px pour qu'on voie la photo. Au-delà de 1180 px, la
+suite du classement et les alliances se rangent côte à côte
+(`.cote-a-cote`). Tout tient dans les requêtes média à la fin de
+`styles.css` ; la mise en page téléphone n'est pas touchée.
 
-La largeur de la colonne est `--mesure` (1000 px, 1120 au-delà de
-1320 px). `main` garde `width:100%` : des marges automatiques sur un
-élément flex annulent l'étirement, et la colonne se réduirait à son
-contenu.
+La marque reste dans `header.appbar` — un seul titre à tenir à jour — et
+se pose en haut de la colonne en `position:fixed`. Le `body` réserve la
+colonne par sa marge intérieure gauche : l'en-tête ne la recouvre jamais,
+et c'est ce qui permet à la marque de passer par-dessus la navigation.
+
+La largeur du contenu est `--mesure` (1180 px sur grand écran). Les
+écrans de saisie — *En jeu*, *Joueurs*, *Réglages* — s'arrêtent à 780 px :
+un champ de 1 100 px ne se remplit pas mieux qu'un champ de 700.
 
 ### Tactile
 
@@ -278,6 +309,12 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
   que Fred choisit un pictogramme ou une teinte, coupe cette
   reconnaissance : un choix à la main ne se fait jamais écraser au
   chargement. Toute évolution du modèle passe par là.
+- **Couleurs reprises.** Les soirées d'avant la feuille claire portent
+  des pastels. `COULEURS_REPRISES` les remplace par l'encre de même
+  teinte au chargement et à l'import, joueurs et jeux confondus. Une
+  couleur choisie à la main n'est pas dans la table : elle reste.
+  `estPale()` décide si les initiales d'un joueur s'écrivent en clair ou
+  en foncé — ne pas supposer que le blanc se lit sur tout.
 - **Commentaires** : en français, sur le *pourquoi*, pas le *quoi*.
 - Français dans le code comme dans l'interface. Ne pas angliciser les
   identifiants existants.
@@ -288,7 +325,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 111 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 138 vérifications, sortie non nulle si échec
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
 ```
 
@@ -326,7 +363,7 @@ n'a de toute façon pas besoin.
 - **La ligue cumule par nom**, seul identifiant stable entre deux
   soirées. Une faute de frappe crée un joueur fantôme. Documenté dans
   l'interface, à ne pas « corriger » par des identifiants.
-- Le fichier construit pèse ~414 ko dont 198 ko d'images — 26 photos et
+- Le fichier construit pèse ~490 ko dont 237 ko d'images — 26 photos et
   3 dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
   cette raison ; c'est aussi pour ça qu'elles sont lissées avant
   l'encodage. Ne pas gonfler `COTE` sans regarder ce que ça coûte : les

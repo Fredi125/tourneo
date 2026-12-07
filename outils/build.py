@@ -81,7 +81,7 @@ def main():
         html = html.replace(marque, contenu)
 
     # Garde-fou : la charte impose que toute couleur vienne des jetons.
-    bloc = css[css.index(":root{"): css.index("/* Noms internes")]
+    bloc = css[css.index(":root{"): css.index("/* Mesures et polices")]
     egarees = set(re.findall(r"#[0-9A-Fa-f]{6}", css.replace(bloc, "")))
     if egarees:
         sys.exit("Couleurs codées en dur hors du bloc de jetons : " + ", ".join(sorted(egarees)))

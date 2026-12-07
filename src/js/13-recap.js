@@ -28,25 +28,27 @@ function dessinerRecap(){
   var M = "ui-monospace,Menlo,Consolas,monospace";
 
   var T = {
-    bg:     jetonCSS("--color-bg","#0F0D12"),
-    surf:   jetonCSS("--color-surface","#191620"),
-    bord:   jetonCSS("--color-border-soft","#241E2C"),
-    fg:     jetonCSS("--color-fg","#F3EEE9"),
-    muet:   jetonCSS("--color-muted","#9C90A6"),
-    ember:  jetonCSS("--color-ember","#F5903C"),
-    emberD: jetonCSS("--color-ember-dim","#7A4A18"),
-    cool:   jetonCSS("--color-cool","#84B4EA"),
-    moss:   jetonCSS("--color-moss","#86C39B"),
-    rose:   jetonCSS("--color-rose","#E58BB4"),
-    argent: jetonCSS("--color-silver","#C6CBD4"),
-    bronze: jetonCSS("--color-bronze","#C08A55")
+    bg:     jetonCSS("--fond","#F1F3F6"),
+    surf:   jetonCSS("--surface","#FFFFFF"),
+    bord:   jetonCSS("--ligne-douce","#E2E6EC"),
+    fg:     jetonCSS("--texte","#15181D"),
+    muet:   jetonCSS("--sourdine","#5F6875"),
+    encre:  jetonCSS("--encre","#3730A3"),
+    vive:   jetonCSS("--encre-vive","#4F46E5"),
+    lueur:  jetonCSS("--lueur","#A5B4FC"),
+    blanc:  jetonCSS("--sur-encre","#FFFFFF"),
+    suit:   jetonCSS("--suit","#0E7490"),
+    joue:   jetonCSS("--joue","#15803D"),
+    parie:  jetonCSS("--parie","#BE185D"),
+    or:     jetonCSS("--or","#E8B130"),
+    argent: jetonCSS("--argent","#BCC4CF"),
+    bronze: jetonCSS("--bronze","#C98D5C")
   };
 
   c.fillStyle = T.bg;    c.fillRect(0,0,W,H);
-  c.fillStyle = T.surf;  c.fillRect(0,0,W,10);
-  c.fillStyle = T.ember; c.fillRect(0,0,W*0.38,10);
+  c.fillStyle = T.encre; c.fillRect(0,0,W,12);
 
-  var y = 96;
+  var y = 100;
   c.fillStyle = T.muet; c.font = "700 26px "+S;
   c.fillText(new Date().toLocaleDateString("fr-CA", {year:"numeric", month:"long", day:"numeric"}).toUpperCase(), 72, y);
   y += 62;
@@ -59,33 +61,44 @@ function dessinerRecap(){
   c.fillStyle = T.muet; c.font = "600 27px "+S;
   c.fillText(cl.length + " joueurs · " + jouees.length + " jeux disputés", 72, y);
 
-  // Podium
+  // Podium : le meneur sur une marche à l'encre, comme à l'écran.
   y += 56;
   var hauteurs = [190, 150, 128];
-  var tons = [T.ember, T.argent, T.bronze];
+  var medailles = [T.or, T.argent, T.bronze];
   for (var i=0; i<Math.min(3, cl.length); i++){
-    var hh = hauteurs[i];
-    coinsArrondis(c, 72, y, W-144, hh, 22);
-    c.fillStyle = T.surf; c.fill();
-    c.strokeStyle = i===0 ? T.emberD : T.bord; c.lineWidth = 2; c.stroke();
+    var hh = hauteurs[i], premier = i === 0;
+    coinsArrondis(c, 72, y, W-144, hh, 24);
+    if (premier){
+      var g = c.createLinearGradient(72, y, W-72, y+hh);
+      g.addColorStop(0, T.encre); g.addColorStop(1, T.vive);
+      c.fillStyle = g; c.fill();
+    } else {
+      c.fillStyle = T.surf; c.fill();
+      c.strokeStyle = T.bord; c.lineWidth = 2; c.stroke();
+    }
 
-    c.fillStyle = tons[i]; c.font = "800 " + (i===0?76:56) + "px " + M;
-    c.fillText(String(i+1), 108, y + hh/2 + (i===0?26:19));
+    // La médaille : un aplat, le rang écrit dedans.
+    c.beginPath();
+    c.arc(124, y + hh/2, premier?34:27, 0, Math.PI*2);
+    c.fillStyle = medailles[i]; c.fill();
+    c.fillStyle = T.fg; c.font = "800 " + (premier?38:30) + "px " + M;
+    c.textAlign = "center";
+    c.fillText(String(i+1), 124, y + hh/2 + (premier?13:10));
 
     c.beginPath();
-    c.arc(230, y + hh/2, i===0?42:34, 0, Math.PI*2);
+    c.arc(230, y + hh/2, premier?42:34, 0, Math.PI*2);
     c.fillStyle = cl[i].joueur.couleur; c.fill();
-    c.fillStyle = T.bg; c.font = "800 " + (i===0?32:26) + "px " + S;
-    c.textAlign = "center";
-    c.fillText(initiales(cl[i].joueur.nom), 230, y + hh/2 + (i===0?11:9));
+    c.fillStyle = estPale(cl[i].joueur.couleur) ? T.fg : T.blanc;
+    c.font = "800 " + (premier?32:26) + "px " + S;
+    c.fillText(initiales(cl[i].joueur.nom), 230, y + hh/2 + (premier?11:9));
     c.textAlign = "left";
 
-    c.fillStyle = T.fg; c.font = "750 " + (i===0?52:42) + "px " + S;
-    c.fillText(tronquer(c, cl[i].joueur.nom, 480), 292, y + hh/2 + (i===0?18:15));
+    c.fillStyle = premier ? T.blanc : T.fg; c.font = "750 " + (premier?52:42) + "px " + S;
+    c.fillText(tronquer(c, cl[i].joueur.nom, 480), 292, y + hh/2 + (premier?18:15));
 
-    c.fillStyle = i===0 ? T.ember : T.fg; c.font = "800 " + (i===0?70:52) + "px " + M;
+    c.fillStyle = premier ? T.blanc : T.fg; c.font = "800 " + (premier?70:52) + "px " + M;
     c.textAlign = "right";
-    c.fillText(fmt(cl[i].total), W-108, y + hh/2 + (i===0?25:19));
+    c.fillText(fmt(cl[i].total), W-108, y + hh/2 + (premier?25:19));
     c.textAlign = "left";
     y += hh + 14;
   }
@@ -116,7 +129,7 @@ function dessinerRecap(){
     c.fillText("FAITS SAILLANTS", 72, y);
     y += 20;
     var largeur = (W - 144 - 24) / Math.max(fs.length,1);
-    var couleurs = { "":T.ember, pervenche:T.cool, sauge:T.moss, rose:T.rose };
+    var couleurs = { "":T.encre, suit:T.suit, joue:T.joue, parie:T.parie };
     fs.forEach(function(f, n){
       var x = 72 + n*(largeur+12);
       coinsArrondis(c, x, y, largeur, 156, 18);
@@ -124,7 +137,7 @@ function dessinerRecap(){
       c.strokeStyle = T.bord; c.lineWidth = 2; c.stroke();
       c.fillStyle = T.muet; c.font = "700 17px "+S;
       c.fillText(tronquer(c, f.etiq.toUpperCase(), largeur-36), x+20, y+38);
-      c.fillStyle = couleurs[f.ton] || T.ember; c.font = "800 46px "+M;
+      c.fillStyle = couleurs[f.ton] || T.encre; c.font = "800 46px "+M;
       c.fillText(tronquer(c, String(f.v), largeur-36), x+20, y+88);
       c.fillStyle = T.fg; c.font = "700 25px "+S;
       c.fillText(tronquer(c, f.q, largeur-36), x+20, y+124);
@@ -145,16 +158,16 @@ function dessinerRecap(){
       c.fillStyle = x.teinte; c.fill();
       c.fillStyle = T.fg; c.font = "650 28px "+S;
       c.fillText(tronquer(c, x.nom, 460), 118, y);
-      c.fillStyle = T.ember; c.font = "700 28px "+S;
+      c.fillStyle = T.encre; c.font = "700 28px "+S;
       c.textAlign = "right";
       c.fillText(tronquer(c, p ? nomDe(p.jid) : "—", 380), W-76, y);
       c.textAlign = "left";
     });
   }
 
-  c.fillStyle = T.bord; c.font = "600 22px "+S;
+  c.fillStyle = T.muet; c.font = "700 22px "+S;
   c.textAlign = "center";
-  c.fillText("Tourneo", W/2, H-46);
+  c.fillText("TOURNEO", W/2, H-46);
   c.textAlign = "left";
 
   return cv.toDataURL("image/png");

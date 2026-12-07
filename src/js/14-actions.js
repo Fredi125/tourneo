@@ -394,6 +394,7 @@ function importer(input){
       if (!o || !Array.isArray(o.joueurs)) throw new Error("format");
       E = Object.assign(etatVierge(), o);
       E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
+      E.joueurs = o.joueurs.map(normaliserJoueur);
       E.epreuves = (o.epreuves||[]).map(normaliserEpreuve);
       fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
       E.onglet = "classement";

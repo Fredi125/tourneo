@@ -1,8 +1,27 @@
 /* ==========================================================================
    2. ÉTAT
    ========================================================================== */
-var PALETTE = ["#F5903C","#84B4EA","#86C39B","#F0705E","#E5B34A","#E58BB4",
-               "#9E8CE0","#6FC6C0","#E0855C","#B8C46A","#7FA8E8","#D89A6A"];
+// Des encres franches : elles portent des initiales blanches et tiennent
+// sur le papier clair, là où les pastels d'avant s'effaçaient.
+var PALETTE = ["#E0731A","#2F7FD1","#2E9E68","#DC4E41","#B5830A","#C2418B",
+               "#6D5BD0","#0E9AA0","#B8552E","#7A9A1E","#4C6FD9","#9A6B3F"];
+
+// Les couleurs que l'application attribuait d'elle-même avant la feuille
+// claire, joueurs et familles de jeux confondus, et l'encre qui les
+// remplace : même teinte, plus dense. Une couleur choisie à la main n'est
+// pas dans cette table, donc jamais touchée.
+var COULEURS_REPRISES = {
+  "#F5903C":"#E0731A", "#84B4EA":"#2F7FD1", "#86C39B":"#2E9E68", "#F0705E":"#DC4E41",
+  "#E5B34A":"#B5830A", "#E58BB4":"#C2418B", "#9E8CE0":"#6D5BD0", "#6FC6C0":"#0E9AA0",
+  "#E0855C":"#B8552E", "#B8C46A":"#7A9A1E", "#7FA8E8":"#4C6FD9", "#D89A6A":"#9A6B3F"
+};
+function couleurReprise(c){
+  return COULEURS_REPRISES[String(c || "").toUpperCase()] || c;
+}
+function normaliserJoueur(j){
+  if (j && j.couleur) j.couleur = couleurReprise(j.couleur);
+  return j;
+}
 
 function id(){ return Math.random().toString(36).slice(2,10); }
 
@@ -155,7 +174,7 @@ function charger(){
     if (!o || typeof o !== "object") return false;
     E = Object.assign(etatVierge(), o);
     E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
-    E.joueurs = Array.isArray(o.joueurs) ? o.joueurs : [];
+    E.joueurs = (Array.isArray(o.joueurs) ? o.joueurs : []).map(normaliserJoueur);
     E.epreuves = (Array.isArray(o.epreuves) ? o.epreuves : []).map(normaliserEpreuve);
     E.compteurFin = Number(o.compteurFin) || 0;
     return true;
@@ -174,7 +193,7 @@ function sauvegarder(){
 function normaliserEpreuve(ep){
   var x = Object.assign({
     id:id(), nom:"Épreuve", poids:1, mode:"auto", baremeManuel:[],
-    icone:"manette", teinte:"#84B4EA", image:"", blasonManuel:false,
+    icone:"manette", teinte:"#2F7FD1", image:"", blasonManuel:false,
     statut:"a_venir", participants:[], affiliations:{}, paris:{},
     manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0
   }, ep || {});
@@ -186,6 +205,8 @@ function normaliserEpreuve(ep){
     var famille = familleDuNom(x.nom);
     if (famille){ x.icone = famille.icone; x.teinte = famille.teinte; }
   }
+  // Reprise des teintes d'avant la feuille claire — sauf choix à la main.
+  if (!x.blasonManuel) x.teinte = couleurReprise(x.teinte);
   // Reprise des fichiers d'avant les manches multiples.
   if ((!x.manches || !x.manches.length)){
     x.manches = [{ id:id(), rangs: (ep && ep.rangs) ? ep.rangs : {} }];

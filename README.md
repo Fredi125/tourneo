@@ -24,7 +24,7 @@ le reste.
 
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
-node tests/moteur.mjs       # 111 vérifications de régression
+node tests/moteur.mjs       # 138 vérifications de régression
 ```
 
 Python 3 et Node suffisent. `cairosvg` et `Pillow` ne sont nécessaires

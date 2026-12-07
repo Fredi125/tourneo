@@ -89,7 +89,7 @@ function svgIcone(cle, taille){
 }
 
 var PRESETS = [
-  { cat:"Course & sport", teinte:"#F0705E", jeux:[
+  { cat:"Course & sport", teinte:"#DC4E41", jeux:[
     { nom:"Mario Kart",        icone:"kart",     poids:1, manches:3, note:"3 Grands Prix, ordre d'arrivée" },
     { nom:"Rocket League",     icone:"bolide",   poids:1, manches:2, note:"Score final, équipes classées" },
     { nom:"EA Sports FC",      icone:"ballon",   poids:1, manches:1, note:"Duels ou mini-tournoi" },
@@ -97,18 +97,18 @@ var PRESETS = [
     { nom:"Mario Golf",        icone:"golf",     poids:1, manches:1, note:"Le plus bas pointage prend le premier rang" },
     { nom:"Ping-pong",         icone:"raquette", poids:1, manches:1, note:"Ronde rapide, classée aux victoires" }
   ]},
-  { cat:"Combat", teinte:"#F5903C", jeux:[
+  { cat:"Combat", teinte:"#E0731A", jeux:[
     { nom:"Super Smash Bros.", icone:"impact",   poids:1, manches:3, note:"Mêlées à 4, ordre d'élimination" },
     { nom:"Soul Calibur",      icone:"epees",    poids:1, manches:2, note:"Duels, victoires cumulées" },
     { nom:"Tekken",            icone:"poing",    poids:1, manches:2, note:"Manches courtes, plusieurs duels" }
   ]},
-  { cat:"Stratégie", teinte:"#9E8CE0", jeux:[
+  { cat:"Stratégie", teinte:"#6D5BD0", jeux:[
     { nom:"Age of Empires II", icone:"chateau",  poids:2, manches:1, note:"Partie longue, poids doublé" },
     { nom:"StarCraft",         icone:"vaisseau", poids:2, manches:1, note:"Partie longue, poids doublé" },
     { nom:"Warcraft III",      icone:"hache",    poids:2, manches:1, note:"Partie longue, poids doublé" },
     { nom:"Échecs",            icone:"piece",    poids:1, manches:3, note:"Blitz en ronde suisse" }
   ]},
-  { cat:"Adresse & réflexes", teinte:"#86C39B", jeux:[
+  { cat:"Adresse & réflexes", teinte:"#2E9E68", jeux:[
     { nom:"Baby-foot",         icone:"babyfoot", poids:1, manches:2, note:"Équipes de deux, quatre joueurs classés" },
     { nom:"Dards",             icone:"cible",    poids:1, manches:2, note:"501 ou cricket" },
     { nom:"Billard",           icone:"bille",    poids:1, manches:1, note:"8-ball en duel ou en ronde" },
@@ -116,13 +116,13 @@ var PRESETS = [
     { nom:"Crokinole",         icone:"disque",   poids:1, manches:2, note:"Duel ou 2 contre 2" },
     { nom:"Tetris",            icone:"blocs",    poids:1, manches:3, note:"Meilleur score, ou dernier debout" }
   ]},
-  { cat:"Table", teinte:"#84B4EA", jeux:[
+  { cat:"Table", teinte:"#2F7FD1", jeux:[
     { nom:"Catan",             icone:"hexagone", poids:2, manches:1, note:"Classement aux points de victoire" },
     { nom:"Poker",             icone:"jetons",   poids:2, manches:1, note:"Ordre d'élimination inversé" },
     { nom:"Mario Party",       icone:"de",       poids:2, manches:1, note:"Classement final du plateau" },
     { nom:"Trivial Pursuit",   icone:"question", poids:1, manches:1, note:"Classement aux camemberts" }
   ]},
-  { cat:"Ambiance", teinte:"#E58BB4", jeux:[
+  { cat:"Ambiance", teinte:"#C2418B", jeux:[
     { nom:"Quiz musical",      icone:"note",     poids:1, manches:3, note:"Manches de 10 titres" },
     { nom:"Karaoké",           icone:"micro",    poids:1, manches:1, note:"Le salon vote et classe" },
     { nom:"Just Dance",        icone:"danse",    poids:1, manches:2, note:"Score de l'écran converti en rang" }
