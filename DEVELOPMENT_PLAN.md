@@ -24,23 +24,18 @@ en avis grave et la clôture demande confirmation en nommant les affiliés
 qui ne marqueraient rien. Couvert par le groupe de tests
 `Porteur sans rang`.
 
-### 1.2 Classement à la moyenne par jeu disputé
+### 1.2 Classement à la moyenne par jeu disputé — **fait**
 
-**Problème.** Quelqu'un qui arrive au troisième jeu ne peut
-mathématiquement plus gagner et se voit étiqueté « hors course » dès son
-arrivée. C'est exact et socialement désastreux.
+`classementMoyenne()` dans `03-pointage.js`, troisième segment *À la
+moyenne* dans la vue Classement. Un jeu ne compte que si le joueur y a
+marqué — en jouant, en suivant ou en pariant juste ; un jeu où son
+porteur a abandonné ne lui est pas reproché. Le cumul reste affiché à
+côté de la moyenne, pour que personne ne confonde le classement
+d'honneur avec le vrai.
 
-**À faire.** Un troisième segment dans la vue Classement, à côté de
-*Ce soir* et *La ligue* : classement à la moyenne par jeu où le joueur
-avait un rôle. Le vainqueur officiel reste celui du cumul ; c'est un
-classement d'honneur.
-
-**Attention.** Ce classement révèle des totaux — il doit se taire en mode
-aveugle, comme les faits saillants.
-
-| Solo | Assisté |
-|---|---|
-| 2 – 3 h | 40 – 60 min |
+Audité contre le mode aveugle : une moyenne est un total déguisé, elle se
+tait sous le sceau comme les faits saillants. Couvert par le groupe de
+tests `Classement à la moyenne`.
 
 ### 1.3 Profils de règles — **fait**
 
@@ -70,7 +65,7 @@ installation neuve n'ait aucun profil actif.
 **retirer** un, pas en ajouter. Les profils sont un raccourci, pas un
 seizième paramètre.
 
-**Reste en phase 1 : la 1.2, le classement à la moyenne.**
+**Phase 1 terminée.** Les trois trous connus sont bouchés.
 
 ---
 

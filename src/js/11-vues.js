@@ -198,8 +198,56 @@ function panneauEpreuve(x){
 function vueClassement(){
   var h = '<div class="segments">'+
     '<button data-act="onglet-rang" data-v="soir" aria-pressed="'+(ongletRang==="soir")+'">Ce soir</button>'+
+    '<button data-act="onglet-rang" data-v="moyenne" aria-pressed="'+(ongletRang==="moyenne")+'">À la moyenne</button>'+
     '<button data-act="onglet-rang" data-v="ligue" aria-pressed="'+(ongletRang==="ligue")+'">La ligue</button></div>';
-  return h + (ongletRang === "ligue" ? vueLigue() : vueCeSoir());
+  if (ongletRang === "ligue") return h + vueLigue();
+  if (ongletRang === "moyenne") return h + vueMoyenne();
+  return h + vueCeSoir();
+}
+
+// Le sceau, montré partout où un total pourrait fuir.
+function blocScelle(){
+  var reste = epreuvesRestantes();
+  return '<div class="scelle"><div class="sceau">&#9878;</div>'+
+    '<strong>Classement scellé</strong>'+
+    '<p>Il reste '+reste+' jeu'+(reste>1?'x':'')+'. Les points continuent d\'être comptés, mais personne ne voit '+
+    'où il en est — ni sur les téléphones, ni sur le téléviseur. Le classement se révélera à la fin.</p>'+
+    '<button class="btn primaire" data-act="reveler">Briser le sceau maintenant</button></div>';
+}
+
+function vueMoyenne(){
+  if (!E.joueurs.length)
+    return '<div class="carte"><div class="vide-etat"><strong>Personne autour du feu.</strong>'+
+      'Ajoutez les personnes présentes dans l\'onglet Joueurs.</div></div>';
+  // Une moyenne, c'est un total déguisé : elle se tait sous le sceau.
+  if (estAveugle()) return blocScelle();
+
+  var cl = classementMoyenne();
+  var tete = cl.length && cl[0].moyenne ? cl[0].moyenne : 0;
+  var joues = cl.filter(function(r){ return r.jeux > 0; }).length;
+
+  var h = entete("À la moyenne", "Qui <em>performe</em>.",
+    "Points par jeu disputé, pour ceux qui n'étaient pas là depuis le début. "+
+    "C'est un classement d'honneur : le vainqueur de la soirée reste celui du cumul.");
+
+  if (!joues)
+    return h + '<div class="carte"><div class="vide-etat"><strong>Rien à moyenner.</strong>'+
+      'Dès qu\'un jeu est noté, ce classement se remplit.</div></div>';
+
+  h += cl.map(function(r,i){
+    var largeur = tete > 0 && r.moyenne ? Math.max(0,(r.moyenne/tete)*100) : 0;
+    return '<div class="ligne-classement'+(i===0 && r.moyenne ? ' tete' : '')+'">'+
+      '<div class="jauge" style="width:'+largeur+'%"></div>'+
+      '<span class="place chiffre">'+(i+1)+'</span>'+ jeton(r.joueur.id)+
+      '<span class="bloc-nom"><span class="nom">'+esc(r.joueur.nom)+'</span><span class="sous">'+
+        (r.jeux ? '<span class="chiffre">'+r.jeux+' jeu'+(r.jeux>1?'x':'')+' &middot; '+fmt(r.total)+' au cumul</span>'
+                : '<span>pas encore entré en jeu</span>')+
+      '</span></span><span class="total">'+(r.moyenne === null ? '&#8212;' : fmt(r.moyenne))+'</span></div>';
+  }).join("");
+
+  return h + '<div class="petit sourdine" style="margin-top:8px">'+
+    'Un jeu ne compte que si le joueur y a marqué, d\'une façon ou d\'une autre : en jouant, '+
+    'en suivant quelqu\'un ou en pariant juste.</div>';
 }
 
 function vueCeSoir(){
@@ -213,12 +261,7 @@ function vueCeSoir(){
   var h = "";
 
   if (aveugle){
-    var reste = epreuvesRestantes();
-    h += '<div class="scelle"><div class="sceau">&#9878;</div>'+
-      '<strong>Classement scellé</strong>'+
-      '<p>Il reste '+reste+' jeu'+(reste>1?'x':'')+'. Les points continuent d\'être comptés, mais personne ne voit '+
-      'où il en est — ni sur les téléphones, ni sur le téléviseur. Le classement se révélera à la fin.</p>'+
-      '<button class="btn primaire" data-act="reveler">Briser le sceau maintenant</button></div>';
+    h += blocScelle();
   } else {
     var cl = classement();
     var tete = cl.length ? cl[0].total : 0;

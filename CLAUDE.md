@@ -164,6 +164,20 @@ Cascade : points → jeux gagnés (en jouant seulement) → meilleure manche →
 nombre de jeux disputés → alphabétique. Le motif est **affiché**. Si tout
 est identique, l'application l'avoue plutôt que de trancher en silence.
 
+### Classement à la moyenne
+
+Troisième segment de la vue Classement, à côté de *Ce soir* et *La ligue*.
+`classementMoyenne()` divise les points par le nombre de jeux où le joueur
+a **marqué** — en jouant, en suivant ou en pariant juste. Un jeu où son
+porteur n'a pas eu de rang ne compte pas : on ne lui fait pas payer
+l'abandon d'un autre.
+
+C'est un **classement d'honneur**. Le vainqueur de la soirée reste celui
+du cumul, et le cumul s'affiche à côté de la moyenne pour qu'on ne les
+confonde pas. Il existe pour une seule raison : celui qui arrive au
+troisième jeu est mathématiquement hors course au cumul, ce qui est exact
+et socialement désastreux.
+
 ### Mode aveugle
 
 Quand il ne reste plus que N jeux, le classement général disparaît des
@@ -209,6 +223,20 @@ passé et comment le réparer.
 
 Pas de police web : pile système uniquement. Une PWA hors ligne ne
 dépend pas d'un CDN.
+
+### Grand écran
+
+Au-delà de 900 px, l'application cesse d'être un téléphone étiré : les
+onglets quittent le bas de l'écran pour une rangée de pastilles sous
+l'en-tête, l'en-tête s'aligne sur la colonne de contenu, et les tuiles de
+jeu passent à 214 px pour qu'on voie la photo. Tout tient dans une
+requête média à la fin de `styles.css` ; la mise en page téléphone n'est
+pas touchée.
+
+La largeur de la colonne est `--mesure` (1000 px, 1120 au-delà de
+1320 px). `main` garde `width:100%` : des marges automatiques sur un
+élément flex annulent l'étirement, et la colonne se réduirait à son
+contenu.
 
 ### Tactile
 
@@ -260,7 +288,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 103 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 111 vérifications, sortie non nulle si échec
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
 ```
 

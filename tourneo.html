@@ -72,7 +72,7 @@
   --argent:var(--color-silver); --bronze:var(--color-bronze);
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Cascadia Mono",monospace;
-  --r:14px; --tap:46px;
+  --r:14px; --tap:46px; --mesure:1000px;
 }
 *{box-sizing:border-box}
 html{-webkit-tap-highlight-color:transparent}
@@ -107,7 +107,7 @@ header.appbar .cadence{font-size:.7rem;letter-spacing:.14em;text-transform:upper
 #btn-annuler{border-color:var(--laiton-sombre);color:var(--laiton)}
 #btn-annuler:hover{background:var(--tint-ember)}
 @media (max-width:620px){ #btn-fenetre{display:none} }
-main{padding:0 16px 28px;max-width:1000px;margin:0 auto}
+main{padding:0 16px 28px;max-width:var(--mesure);margin:0 auto}
 section.vue{display:none}
 section.vue.actif{display:block}
 
@@ -490,6 +490,40 @@ table.matrice td.tot{color:var(--laiton);font-weight:700}
 #recap img{max-width:min(460px,92vw);max-height:66vh;border-radius:14px;border:1px solid var(--ligne);
   box-shadow:0 18px 50px rgba(0,0,0,.5)}
 #recap .actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+
+
+/* ── Grand écran ──────────────────────────────────────────────────────
+   Jusqu'ici l'application était un téléphone étiré : en-tête collé au
+   bord pendant que le contenu restait au centre, et une barre d'onglets
+   plaquée en bas d'un écran de quinze pouces, à mille lieues de ce qu'on
+   regarde. On recale l'en-tête sur la colonne, on remonte les onglets
+   sous le titre, et les tuiles reprennent une taille où la photo se voit. */
+@media (min-width:900px){
+  body{display:flex;flex-direction:column;padding-bottom:30px}
+  header.appbar{order:0}
+  nav.onglets{order:1}
+  /* width:100% : des marges automatiques sur un élément flex annulent
+     l'étirement, et la colonne se réduirait à son contenu. */
+  main{order:2;width:100%}
+
+  header.appbar{padding-inline:max(16px,calc((100% - var(--mesure)) / 2))}
+
+  nav.onglets{position:static;display:flex;justify-content:flex-start;gap:5px;
+    width:100%;background:none;border-top:none;
+    padding:0 16px 16px;padding-inline:max(16px,calc((100% - var(--mesure)) / 2))}
+  nav.onglets button{flex:0 0 auto;flex-direction:row;gap:9px;align-items:center;
+    min-height:40px;padding:9px 15px;margin-top:0;border-top:none;border-radius:11px}
+  nav.onglets button .g{font-size:.95rem}
+  nav.onglets button:hover{background:var(--surface)}
+  nav.onglets button[aria-current="true"]{background:var(--surface2);border-top-color:transparent}
+
+  /* Six tuiles de 150 px alignées, c'est un pense-bête ; quatre de 240,
+     c'est le programme de la soirée. */
+  .grille-jeux{grid-template-columns:repeat(auto-fill,minmax(214px,1fr))}
+  .grille-presets{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+}
+
+@media (min-width:1320px){ body{--mesure:1120px} }
 </style>
 </head>
 <body>
@@ -1009,6 +1043,30 @@ function classement(exclureId){
                          court: motif ? motif.court : "ex æquo" };
   }
   return out;
+}
+
+/* Classement d'honneur, à la moyenne par jeu où le joueur a marqué.
+   Celui qui arrive au troisième jeu ne peut plus rattraper le cumul : exact,
+   et socialement désastreux. À la moyenne il reste comparable. Le vainqueur
+   de la soirée reste celui du cumul — ceci ne décide de rien.
+   Un jeu où le joueur n'a rien touché (porteur sans rang, par exemple) ne
+   compte pas : on ne lui fait pas payer l'abandon d'un autre. */
+function classementMoyenne(){
+  return classement().map(function(r){
+    var n = 0, somme = 0;
+    E.epreuves.forEach(function(ep){
+      var d = r.detail[ep.id];
+      if (!d || typeof d.pts !== "number") return;
+      n++; somme += d.pts;
+    });
+    return { joueur:r.joueur, jeux:n, total:r.total,
+             moyenne: n ? arrondir(somme / n) : null };
+  }).sort(function(a,b){
+    var ma = a.moyenne === null ? -1 : a.moyenne, mb = b.moyenne === null ? -1 : b.moyenne;
+    if (mb !== ma) return mb - ma;
+    if (b.jeux !== a.jeux) return b.jeux - a.jeux;
+    return a.joueur.nom.localeCompare(b.joueur.nom, "fr");
+  });
 }
 
 function arrondir(n){
@@ -1736,8 +1794,56 @@ function panneauEpreuve(x){
 function vueClassement(){
   var h = '<div class="segments">'+
     '<button data-act="onglet-rang" data-v="soir" aria-pressed="'+(ongletRang==="soir")+'">Ce soir</button>'+
+    '<button data-act="onglet-rang" data-v="moyenne" aria-pressed="'+(ongletRang==="moyenne")+'">À la moyenne</button>'+
     '<button data-act="onglet-rang" data-v="ligue" aria-pressed="'+(ongletRang==="ligue")+'">La ligue</button></div>';
-  return h + (ongletRang === "ligue" ? vueLigue() : vueCeSoir());
+  if (ongletRang === "ligue") return h + vueLigue();
+  if (ongletRang === "moyenne") return h + vueMoyenne();
+  return h + vueCeSoir();
+}
+
+// Le sceau, montré partout où un total pourrait fuir.
+function blocScelle(){
+  var reste = epreuvesRestantes();
+  return '<div class="scelle"><div class="sceau">&#9878;</div>'+
+    '<strong>Classement scellé</strong>'+
+    '<p>Il reste '+reste+' jeu'+(reste>1?'x':'')+'. Les points continuent d\'être comptés, mais personne ne voit '+
+    'où il en est — ni sur les téléphones, ni sur le téléviseur. Le classement se révélera à la fin.</p>'+
+    '<button class="btn primaire" data-act="reveler">Briser le sceau maintenant</button></div>';
+}
+
+function vueMoyenne(){
+  if (!E.joueurs.length)
+    return '<div class="carte"><div class="vide-etat"><strong>Personne autour du feu.</strong>'+
+      'Ajoutez les personnes présentes dans l\'onglet Joueurs.</div></div>';
+  // Une moyenne, c'est un total déguisé : elle se tait sous le sceau.
+  if (estAveugle()) return blocScelle();
+
+  var cl = classementMoyenne();
+  var tete = cl.length && cl[0].moyenne ? cl[0].moyenne : 0;
+  var joues = cl.filter(function(r){ return r.jeux > 0; }).length;
+
+  var h = entete("À la moyenne", "Qui <em>performe</em>.",
+    "Points par jeu disputé, pour ceux qui n'étaient pas là depuis le début. "+
+    "C'est un classement d'honneur : le vainqueur de la soirée reste celui du cumul.");
+
+  if (!joues)
+    return h + '<div class="carte"><div class="vide-etat"><strong>Rien à moyenner.</strong>'+
+      'Dès qu\'un jeu est noté, ce classement se remplit.</div></div>';
+
+  h += cl.map(function(r,i){
+    var largeur = tete > 0 && r.moyenne ? Math.max(0,(r.moyenne/tete)*100) : 0;
+    return '<div class="ligne-classement'+(i===0 && r.moyenne ? ' tete' : '')+'">'+
+      '<div class="jauge" style="width:'+largeur+'%"></div>'+
+      '<span class="place chiffre">'+(i+1)+'</span>'+ jeton(r.joueur.id)+
+      '<span class="bloc-nom"><span class="nom">'+esc(r.joueur.nom)+'</span><span class="sous">'+
+        (r.jeux ? '<span class="chiffre">'+r.jeux+' jeu'+(r.jeux>1?'x':'')+' &middot; '+fmt(r.total)+' au cumul</span>'
+                : '<span>pas encore entré en jeu</span>')+
+      '</span></span><span class="total">'+(r.moyenne === null ? '&#8212;' : fmt(r.moyenne))+'</span></div>';
+  }).join("");
+
+  return h + '<div class="petit sourdine" style="margin-top:8px">'+
+    'Un jeu ne compte que si le joueur y a marqué, d\'une façon ou d\'une autre : en jouant, '+
+    'en suivant quelqu\'un ou en pariant juste.</div>';
 }
 
 function vueCeSoir(){
@@ -1751,12 +1857,7 @@ function vueCeSoir(){
   var h = "";
 
   if (aveugle){
-    var reste = epreuvesRestantes();
-    h += '<div class="scelle"><div class="sceau">&#9878;</div>'+
-      '<strong>Classement scellé</strong>'+
-      '<p>Il reste '+reste+' jeu'+(reste>1?'x':'')+'. Les points continuent d\'être comptés, mais personne ne voit '+
-      'où il en est — ni sur les téléphones, ni sur le téléviseur. Le classement se révélera à la fin.</p>'+
-      '<button class="btn primaire" data-act="reveler">Briser le sceau maintenant</button></div>';
+    h += blocScelle();
   } else {
     var cl = classement();
     var tete = cl.length ? cl[0].total : 0;

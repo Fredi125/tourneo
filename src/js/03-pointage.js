@@ -177,6 +177,30 @@ function classement(exclureId){
   return out;
 }
 
+/* Classement d'honneur, à la moyenne par jeu où le joueur a marqué.
+   Celui qui arrive au troisième jeu ne peut plus rattraper le cumul : exact,
+   et socialement désastreux. À la moyenne il reste comparable. Le vainqueur
+   de la soirée reste celui du cumul — ceci ne décide de rien.
+   Un jeu où le joueur n'a rien touché (porteur sans rang, par exemple) ne
+   compte pas : on ne lui fait pas payer l'abandon d'un autre. */
+function classementMoyenne(){
+  return classement().map(function(r){
+    var n = 0, somme = 0;
+    E.epreuves.forEach(function(ep){
+      var d = r.detail[ep.id];
+      if (!d || typeof d.pts !== "number") return;
+      n++; somme += d.pts;
+    });
+    return { joueur:r.joueur, jeux:n, total:r.total,
+             moyenne: n ? arrondir(somme / n) : null };
+  }).sort(function(a,b){
+    var ma = a.moyenne === null ? -1 : a.moyenne, mb = b.moyenne === null ? -1 : b.moyenne;
+    if (mb !== ma) return mb - ma;
+    if (b.jeux !== a.jeux) return b.jeux - a.jeux;
+    return a.joueur.nom.localeCompare(b.joueur.nom, "fr");
+  });
+}
+
 function arrondir(n){
   var d = Math.max(0, Math.min(3, Number(E.reglages.decimales) || 0));
   var f = Math.pow(10, d);

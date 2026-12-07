@@ -73,7 +73,7 @@ const EXPORTS = [
   "estAveugle", "pointsRestants", "epreuvesRestantes", "maxPointsEpreuve",
   "partenairesDe", "blocageAffiliation", "porteursPossibles", "porteursSansRang",
   "jeuActif", "carteJeuRepliee", "archiverSoiree",
-  "ligue", "lireArchives", "traiterClic", "instantane", "memoriser", "annuler",
+  "ligue", "classementMoyenne", "vueMoyenne", "lireArchives", "traiterClic", "instantane", "memoriser", "annuler",
   "historique", "APERCUS", "ICONES", "PRESETS", "PALETTE", "PROFILS", "profilActif",
   "apercuDe", "blason",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
@@ -162,6 +162,43 @@ groupe("Affiliation");
   verifie("le porteur doit jouer", !!A.blocageAffiliation(x, "j3", "j4"));
   x.affiliations = { j3: "j0", j4: "j0" };
   verifie("capacité d'accueil respectée", A.blocageAffiliation(x, "j2", "j0")?.court === "complet");
+}
+
+groupe("Classement à la moyenne");
+{
+  const E = neuf(["Ariane", "Bruno", "Carmen"]);
+  // Ariane et Bruno sont là depuis le début ; Carmen n'arrive qu'au
+  // quatrième jeu, et le gagne. Au cumul elle ferme la marche malgré ça.
+  const duel = (id, nom, premier, second) =>
+    A.normaliserEpreuve({ id, nom, statut: "terminee", participants: [premier, second],
+      manches: [{ id: "m", rangs: { [premier]: 1, [second]: 2 } }] });
+  E.epreuves = [
+    duel("g1", "Kart", "j0", "j1"),
+    duel("g2", "Tekken", "j1", "j0"),
+    duel("g3", "Échecs", "j0", "j1"),
+    A.normaliserEpreuve({ id: "g4", nom: "Dards", statut: "terminee", participants: ["j0", "j1", "j2"],
+      manches: [{ id: "m", rangs: { j2: 1, j0: 2, j1: 3 } }] }),
+  ];
+  const parNom = (l) => l.map((r) => r.joueur.nom);
+  egal("au cumul, la retardataire est dernière", parNom(A.classement()).at(-1), "Carmen");
+  const m = A.classementMoyenne();
+  egal("à la moyenne, elle passe devant", parNom(m)[0], "Carmen");
+  egal("seuls les jeux disputés comptent", m.find((r) => r.joueur.nom === "Carmen").jeux, 1);
+  egal("et le cumul reste lisible à côté",
+    m.find((r) => r.joueur.nom === "Carmen").total, 10);
+
+  // Un joueur qui n'a rien touché n'a pas de moyenne, et ferme la marche.
+  E.joueurs.push({ id: "j9", nom: "Zoé", couleur: A.PALETTE[3] });
+  const m2 = A.classementMoyenne();
+  egal("celui qui n'a rien joué n'a pas de moyenne", m2.at(-1).moyenne, null);
+  verifie("la vue le dit", /pas encore entré en jeu/.test(A.vueMoyenne()));
+
+  // Une moyenne est un total déguisé : elle se tait sous le sceau.
+  E.reglages.aveugleActif = true; E.reglages.aveugleDernieres = 2;
+  E.epreuves.push(A.normaliserEpreuve({ id: "g3", nom: "Catan", statut: "a_venir", participants: [] }));
+  verifie("le sceau couvre aussi la moyenne", A.estAveugle() && /Classement scell/.test(A.vueMoyenne()));
+  verifie("et aucun total ne fuit", !/au cumul/.test(A.vueMoyenne()));
+  E.reglages.aveugleActif = false;
 }
 
 groupe("Profils de règles");

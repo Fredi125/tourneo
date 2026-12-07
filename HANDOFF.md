@@ -159,19 +159,21 @@ est un invariant de l'application.
 
 ---
 
-## Les trois premières choses à faire
+## Les trois premières choses à faire — toutes faites
 
-Elles sont détaillées dans `DEVELOPMENT_PLAN.md`, phase 1.
+Elles étaient détaillées dans `DEVELOPMENT_PLAN.md`, phase 1, qui est
+close. La suite se trouve en phase 2 (les vraies couleurs de GameCrawler)
+et en phase 3 (décharger l'organisateur).
 
 1. ~~**Alerter quand un porteur n'a pas de rang.**~~ Fait : la carte du
    jeu le signale et la clôture demande confirmation en nommant les
    affiliés concernés. C'était le dernier trou fonctionnel connu.
-2. **Le classement à la moyenne par jeu disputé.** Un joueur qui arrive
-   au troisième jeu est déclaré « hors course » dès son arrivée, ce qui
-   est brutal et faux socialement.
+2. ~~**Le classement à la moyenne par jeu disputé.**~~ Fait : le segment
+   *À la moyenne* remet le retardataire dans la conversation, sans
+   toucher au vainqueur officiel, qui reste celui du cumul.
 3. ~~**Les profils de règles.**~~ Fait : *Amical*, *Compétitif* et
    *Chaos* posent un jeu de règles cohérent d'un coup, en tête des
-   réglages. Il ne reste donc que la 1.2 dans la phase 1.
+   réglages.
 
 ---
 

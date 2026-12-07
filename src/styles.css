@@ -60,7 +60,7 @@
   --argent:var(--color-silver); --bronze:var(--color-bronze);
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Cascadia Mono",monospace;
-  --r:14px; --tap:46px;
+  --r:14px; --tap:46px; --mesure:1000px;
 }
 *{box-sizing:border-box}
 html{-webkit-tap-highlight-color:transparent}
@@ -95,7 +95,7 @@ header.appbar .cadence{font-size:.7rem;letter-spacing:.14em;text-transform:upper
 #btn-annuler{border-color:var(--laiton-sombre);color:var(--laiton)}
 #btn-annuler:hover{background:var(--tint-ember)}
 @media (max-width:620px){ #btn-fenetre{display:none} }
-main{padding:0 16px 28px;max-width:1000px;margin:0 auto}
+main{padding:0 16px 28px;max-width:var(--mesure);margin:0 auto}
 section.vue{display:none}
 section.vue.actif{display:block}
 
@@ -478,3 +478,37 @@ table.matrice td.tot{color:var(--laiton);font-weight:700}
 #recap img{max-width:min(460px,92vw);max-height:66vh;border-radius:14px;border:1px solid var(--ligne);
   box-shadow:0 18px 50px rgba(0,0,0,.5)}
 #recap .actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+
+
+/* ── Grand écran ──────────────────────────────────────────────────────
+   Jusqu'ici l'application était un téléphone étiré : en-tête collé au
+   bord pendant que le contenu restait au centre, et une barre d'onglets
+   plaquée en bas d'un écran de quinze pouces, à mille lieues de ce qu'on
+   regarde. On recale l'en-tête sur la colonne, on remonte les onglets
+   sous le titre, et les tuiles reprennent une taille où la photo se voit. */
+@media (min-width:900px){
+  body{display:flex;flex-direction:column;padding-bottom:30px}
+  header.appbar{order:0}
+  nav.onglets{order:1}
+  /* width:100% : des marges automatiques sur un élément flex annulent
+     l'étirement, et la colonne se réduirait à son contenu. */
+  main{order:2;width:100%}
+
+  header.appbar{padding-inline:max(16px,calc((100% - var(--mesure)) / 2))}
+
+  nav.onglets{position:static;display:flex;justify-content:flex-start;gap:5px;
+    width:100%;background:none;border-top:none;
+    padding:0 16px 16px;padding-inline:max(16px,calc((100% - var(--mesure)) / 2))}
+  nav.onglets button{flex:0 0 auto;flex-direction:row;gap:9px;align-items:center;
+    min-height:40px;padding:9px 15px;margin-top:0;border-top:none;border-radius:11px}
+  nav.onglets button .g{font-size:.95rem}
+  nav.onglets button:hover{background:var(--surface)}
+  nav.onglets button[aria-current="true"]{background:var(--surface2);border-top-color:transparent}
+
+  /* Six tuiles de 150 px alignées, c'est un pense-bête ; quatre de 240,
+     c'est le programme de la soirée. */
+  .grille-jeux{grid-template-columns:repeat(auto-fill,minmax(214px,1fr))}
+  .grille-presets{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+}
+
+@media (min-width:1320px){ body{--mesure:1120px} }
