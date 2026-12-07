@@ -139,6 +139,19 @@ Un jeu contient une ou plusieurs manches, chacune avec ses rangs.
 - Un porteur qui bascule vers une affiliation emporte ses propres
   affiliés, qui retombent « sans camp ». Comportement voulu, signalé.
 
+### Façons de jouer
+
+`PROFILS` dans `02-etat.js` pose trois jeux de règles cohérents —
+*Amical*, *Compétitif*, *Chaos* — en tête des réglages. Ils ne touchent
+que **l'affiliation, les paris et le suspense** : jamais le barème, le
+chronomètre ni les avertissements, que Fred règle séparément. Un profil
+ajouté ou modifié doit respecter cette frontière.
+
+*Amical* vaut exactement `reglagesDefaut()` : une soirée neuve s'ouvre
+sur un profil nommé, pas sur « Personnalisé ». Changer l'un oblige à
+changer l'autre. `profilActif()` se tait dès qu'un réglage s'écarte, et
+c'est voulu : les profils dépannent, ils n'enferment pas.
+
 ### Paris
 
 N'importe qui mise sur le vainqueur d'un jeu, sauf sur soi-même. Bon
@@ -247,7 +260,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 92 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 103 vérifications, sortie non nulle si échec
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
 ```
 

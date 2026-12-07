@@ -40,6 +40,11 @@ function traiterClic(a, b){
   switch(a){
     case "exemple": chargerExemple(); return;
     case "onglet-rang": ongletRang = b.getAttribute("data-v"); break;
+    case "profil":
+      p = PROFILS.filter(function(q){ return q.cle === b.getAttribute("data-p"); })[0];
+      if (!p) return;
+      Object.keys(p.reglages).forEach(function(c){ E.reglages[c] = p.reglages[c]; });
+      break;
 
     case "joueur-ajoute":
       champ = document.getElementById("nouveau-joueur");

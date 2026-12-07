@@ -169,9 +169,9 @@ Elles sont détaillées dans `DEVELOPMENT_PLAN.md`, phase 1.
 2. **Le classement à la moyenne par jeu disputé.** Un joueur qui arrive
    au troisième jeu est déclaré « hors course » dès son arrivée, ce qui
    est brutal et faux socialement.
-3. **Les profils de règles.** Les réglages comptent quinze paramètres et
-   sont trop longs. Trois boutons — *Amical*, *Compétitif*, *Chaos* —
-   posent un jeu de règles cohérent d'un coup.
+3. ~~**Les profils de règles.**~~ Fait : *Amical*, *Compétitif* et
+   *Chaos* posent un jeu de règles cohérent d'un coup, en tête des
+   réglages. Il ne reste donc que la 1.2 dans la phase 1.
 
 ---
 

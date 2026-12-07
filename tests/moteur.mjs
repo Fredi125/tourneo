@@ -74,7 +74,8 @@ const EXPORTS = [
   "partenairesDe", "blocageAffiliation", "porteursPossibles", "porteursSansRang",
   "jeuActif", "carteJeuRepliee", "archiverSoiree",
   "ligue", "lireArchives", "traiterClic", "instantane", "memoriser", "annuler",
-  "historique", "APERCUS", "ICONES", "PRESETS", "PALETTE", "apercuDe", "blason",
+  "historique", "APERCUS", "ICONES", "PRESETS", "PALETTE", "PROFILS", "profilActif",
+  "apercuDe", "blason",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
@@ -161,6 +162,43 @@ groupe("Affiliation");
   verifie("le porteur doit jouer", !!A.blocageAffiliation(x, "j3", "j4"));
   x.affiliations = { j3: "j0", j4: "j0" };
   verifie("capacité d'accueil respectée", A.blocageAffiliation(x, "j2", "j0")?.court === "complet");
+}
+
+groupe("Profils de règles");
+{
+  // annuler() remplace l'objet E : on le relit à chaque fois, jamais capturé.
+  const R = () => A.getE().reglages;
+  neuf();
+  A.historique.length = 0;
+  egal("une soirée neuve s'ouvre sur Amical", A.profilActif(), "amical");
+
+  geste("profil", { "data-p": "competitif" });
+  egal("le profil choisi devient l'actif", A.profilActif(), "competitif");
+  egal("ses valeurs sont posées",
+    [R().tauxHeritage, R().capaciteAffilies, R().gainPari, R().aveugleActif, R().decimales],
+    [70, 1, 2, true, 1]);
+
+  geste("profil", { "data-p": "chaos" });
+  egal("Chaos lève les deux limites d'équipe",
+    [R().capaciteActive, R().plafondActif], [false, false]);
+
+  // Un profil ne touche ni le barème, ni le chrono, ni les avertissements.
+  R().ptsEtendue = 12; R().chronoActif = true;
+  geste("profil", { "data-p": "amical" });
+  egal("le barème et le chrono ne bougent pas", [R().ptsEtendue, R().chronoActif], [12, true]);
+  egal("et le profil reste reconnu", A.profilActif(), "amical");
+
+  R().gainPari = 4;
+  egal("un réglage qui s'en écarte rend la main", A.profilActif(), null);
+  verifie("la vue le dit", /ne correspondent à aucun des trois/.test(A.vueReglages()));
+
+  geste("profil", { "data-p": "amical" });
+  egal("le profil écrase bien le réglage isolé", R().gainPari, 3);
+  A.annuler();
+  egal("poser un profil s'annule", R().gainPari, 4);
+
+  geste("profil", { "data-p": "inconnu" });
+  egal("un profil inconnu ne casse rien", R().gainPari, 4);
 }
 
 groupe("Porteur sans rang");

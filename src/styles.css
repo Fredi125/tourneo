@@ -291,6 +291,17 @@ table.matrice td.tot{color:var(--laiton);font-weight:700}
 .manche .ok{color:var(--sauge);font-size:.9rem}
 .manche.ajout{border-style:dashed}
 
+/* Les trois façons de jouer : même langage visuel que le choix de
+   pictogramme, puisque c'est le même geste — on en prend une et c'est tout. */
+.profils{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:9px;margin:4px 0 12px}
+.profil{display:flex;flex-direction:column;gap:3px;text-align:left;padding:11px 13px;min-height:var(--tap);
+  background:var(--nuit);border:1px solid var(--ligne-douce);border-radius:12px;transition:border-color .14s ease}
+.profil:hover{border-color:var(--ligne)}
+.profil b{font-weight:700;font-size:.92rem}
+.profil span{font-size:.76rem;line-height:1.35;color:var(--sourdine)}
+.profil.actif{border-color:var(--laiton);background:var(--tint-ember)}
+.profil.actif b{color:var(--laiton)}
+
 .avis{border-left:3px solid var(--laiton);background:var(--tint-ember);padding:10px 13px;border-radius:0 9px 9px 0;
   font-size:.84rem;line-height:1.5;margin-bottom:12px}
 .avis.info{border-color:var(--pervenche);background:var(--tint-cool)}

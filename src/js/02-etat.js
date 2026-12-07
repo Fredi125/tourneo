@@ -19,6 +19,54 @@ function reglagesDefaut(){
   };
 }
 
+/* Trois façons de jouer, posées d'un geste. Quinze paramètres, personne ne
+   sait quelle combinaison se tient : celles-là se tiennent. Elles ne
+   touchent que les règles sociales — barème, chronomètre et avertissements
+   restent où Fred les a laissés.
+
+   « Amical » reprend exactement les valeurs par défaut : une soirée neuve
+   doit s'ouvrir sur un profil nommé, pas sur « Personnalisé ». */
+var PROFILS = [
+  { cle:"amical", nom:"Amical",
+    note:"Suivre rapporte autant que jouer. Personne ne décroche.",
+    reglages:{ tauxHeritage:100, bonusPorteur:0, decimales:0,
+               capaciteActive:true, capaciteAffilies:2,
+               plafondActif:true, plafondPartenaires:3, plafondBidirectionnel:true,
+               parisActifs:true, gainPari:3,
+               aveugleActif:false, aveugleDernieres:2 } },
+
+  { cle:"competitif", nom:"Compétitif",
+    note:"Suivre coûte le tiers des points, et la fin se joue à l'aveugle.",
+    reglages:{ tauxHeritage:70, bonusPorteur:0, decimales:1,
+               capaciteActive:true, capaciteAffilies:1,
+               plafondActif:true, plafondPartenaires:3, plafondBidirectionnel:true,
+               parisActifs:true, gainPari:2,
+               aveugleActif:true, aveugleDernieres:2 } },
+
+  { cle:"chaos", nom:"Chaos",
+    note:"Aucune limite d'équipe, porter rapporte, les paris pèsent lourd.",
+    reglages:{ tauxHeritage:100, bonusPorteur:2, decimales:0,
+               capaciteActive:false, capaciteAffilies:2,
+               plafondActif:false, plafondPartenaires:3, plafondBidirectionnel:true,
+               parisActifs:true, gainPari:5,
+               aveugleActif:true, aveugleDernieres:3 } }
+];
+
+// La clé du profil en place, ou null dès qu'un réglage s'en écarte. Les
+// valeurs relues d'un fichier peuvent être des chaînes : on compare mou.
+function profilActif(){
+  var trouve = null;
+  PROFILS.forEach(function(p){
+    if (trouve) return;
+    var pareil = Object.keys(p.reglages).every(function(c){
+      var a = E.reglages[c], b = p.reglages[c];
+      return typeof b === "boolean" ? !!a === b : Number(a) === Number(b);
+    });
+    if (pareil) trouve = p.cle;
+  });
+  return trouve;
+}
+
 function etatVierge(){
   return { version:3, nom:"Tournoi maison", reglages:reglagesDefaut(),
            joueurs:[], epreuves:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi" };

@@ -303,6 +303,17 @@ table.matrice td.tot{color:var(--laiton);font-weight:700}
 .manche .ok{color:var(--sauge);font-size:.9rem}
 .manche.ajout{border-style:dashed}
 
+/* Les trois façons de jouer : même langage visuel que le choix de
+   pictogramme, puisque c'est le même geste — on en prend une et c'est tout. */
+.profils{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:9px;margin:4px 0 12px}
+.profil{display:flex;flex-direction:column;gap:3px;text-align:left;padding:11px 13px;min-height:var(--tap);
+  background:var(--nuit);border:1px solid var(--ligne-douce);border-radius:12px;transition:border-color .14s ease}
+.profil:hover{border-color:var(--ligne)}
+.profil b{font-weight:700;font-size:.92rem}
+.profil span{font-size:.76rem;line-height:1.35;color:var(--sourdine)}
+.profil.actif{border-color:var(--laiton);background:var(--tint-ember)}
+.profil.actif b{color:var(--laiton)}
+
 .avis{border-left:3px solid var(--laiton);background:var(--tint-ember);padding:10px 13px;border-radius:0 9px 9px 0;
   font-size:.84rem;line-height:1.5;margin-bottom:12px}
 .avis.info{border-color:var(--pervenche);background:var(--tint-cool)}
@@ -643,6 +654,54 @@ function reglagesDefaut(){
     aveugleActif: false, aveugleDernieres: 2,
     chronoActif: false
   };
+}
+
+/* Trois façons de jouer, posées d'un geste. Quinze paramètres, personne ne
+   sait quelle combinaison se tient : celles-là se tiennent. Elles ne
+   touchent que les règles sociales — barème, chronomètre et avertissements
+   restent où Fred les a laissés.
+
+   « Amical » reprend exactement les valeurs par défaut : une soirée neuve
+   doit s'ouvrir sur un profil nommé, pas sur « Personnalisé ». */
+var PROFILS = [
+  { cle:"amical", nom:"Amical",
+    note:"Suivre rapporte autant que jouer. Personne ne décroche.",
+    reglages:{ tauxHeritage:100, bonusPorteur:0, decimales:0,
+               capaciteActive:true, capaciteAffilies:2,
+               plafondActif:true, plafondPartenaires:3, plafondBidirectionnel:true,
+               parisActifs:true, gainPari:3,
+               aveugleActif:false, aveugleDernieres:2 } },
+
+  { cle:"competitif", nom:"Compétitif",
+    note:"Suivre coûte le tiers des points, et la fin se joue à l'aveugle.",
+    reglages:{ tauxHeritage:70, bonusPorteur:0, decimales:1,
+               capaciteActive:true, capaciteAffilies:1,
+               plafondActif:true, plafondPartenaires:3, plafondBidirectionnel:true,
+               parisActifs:true, gainPari:2,
+               aveugleActif:true, aveugleDernieres:2 } },
+
+  { cle:"chaos", nom:"Chaos",
+    note:"Aucune limite d'équipe, porter rapporte, les paris pèsent lourd.",
+    reglages:{ tauxHeritage:100, bonusPorteur:2, decimales:0,
+               capaciteActive:false, capaciteAffilies:2,
+               plafondActif:false, plafondPartenaires:3, plafondBidirectionnel:true,
+               parisActifs:true, gainPari:5,
+               aveugleActif:true, aveugleDernieres:3 } }
+];
+
+// La clé du profil en place, ou null dès qu'un réglage s'en écarte. Les
+// valeurs relues d'un fichier peuvent être des chaînes : on compare mou.
+function profilActif(){
+  var trouve = null;
+  PROFILS.forEach(function(p){
+    if (trouve) return;
+    var pareil = Object.keys(p.reglages).every(function(c){
+      var a = E.reglages[c], b = p.reglages[c];
+      return typeof b === "boolean" ? !!a === b : Number(a) === Number(b);
+    });
+    if (pareil) trouve = p.cle;
+  });
+  return trouve;
 }
 
 function etatVierge(){
@@ -2081,9 +2140,22 @@ function vueJoueurs(){
 function vueReglages(){
   var R = E.reglages;
   var h = entete("Réglages", "Comment ça <em>compte</em>.",
-    "Quinze paramètres, tous facultatifs. Les valeurs par défaut font une soirée amicale équilibrée.");
+    "Quinze paramètres, tous facultatifs. Posez une façon de jouer et n'y revenez plus, ou réglez tout au détail.");
   h += '<div class="carte"><label class="champ"><span class="nom">Nom du tournoi</span>'+
     '<input type="text" value="'+esc(E.nom)+'" data-act="r-nom" data-focus="r-nom"></label></div>';
+
+  var actif = profilActif();
+  h += '<h2 class="titre">Façon de jouer</h2><div class="carte">'+
+    '<p class="petit sourdine" style="margin-top:0">Trois jeux de règles complets, qui se tiennent. '+
+    'Choisissez-en un, ajustez le détail ensuite : rien n\'est verrouillé, et <strong>Annuler</strong> revient en arrière.</p>'+
+    '<div class="profils">'+ PROFILS.map(function(p){
+      return '<button class="profil'+(actif === p.cle ? ' actif' : '')+'" data-act="profil" data-p="'+esc(p.cle)+'" '+
+        'aria-pressed="'+(actif === p.cle)+'"><b>'+esc(p.nom)+'</b><span>'+esc(p.note)+'</span></button>';
+    }).join("")+'</div>'+
+    '<p class="petit sourdine" style="margin-bottom:0">'+(actif
+      ? 'Ils ne touchent que l\'affiliation, les paris et le suspense. Le barème, le chronomètre et les avertissements restent comme vous les avez laissés.'
+      : 'Vos réglages ne correspondent à aucun des trois. C\'est très bien aussi — ils sont là pour dépanner, pas pour enfermer.')+
+    '</p></div>';
 
   h += '<h2 class="titre">Barème automatique</h2><div class="carte">'+
     '<div class="avis info">Points d\'un jeu = <strong>base + étendue &#215; (N &#8722; rang) &#247; (N &#8722; 1)</strong>, '+
@@ -2585,6 +2657,11 @@ function traiterClic(a, b){
   switch(a){
     case "exemple": chargerExemple(); return;
     case "onglet-rang": ongletRang = b.getAttribute("data-v"); break;
+    case "profil":
+      p = PROFILS.filter(function(q){ return q.cle === b.getAttribute("data-p"); })[0];
+      if (!p) return;
+      Object.keys(p.reglages).forEach(function(c){ E.reglages[c] = p.reglages[c]; });
+      break;
 
     case "joueur-ajoute":
       champ = document.getElementById("nouveau-joueur");

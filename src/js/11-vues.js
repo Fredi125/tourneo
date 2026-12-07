@@ -602,9 +602,22 @@ function vueJoueurs(){
 function vueReglages(){
   var R = E.reglages;
   var h = entete("Réglages", "Comment ça <em>compte</em>.",
-    "Quinze paramètres, tous facultatifs. Les valeurs par défaut font une soirée amicale équilibrée.");
+    "Quinze paramètres, tous facultatifs. Posez une façon de jouer et n'y revenez plus, ou réglez tout au détail.");
   h += '<div class="carte"><label class="champ"><span class="nom">Nom du tournoi</span>'+
     '<input type="text" value="'+esc(E.nom)+'" data-act="r-nom" data-focus="r-nom"></label></div>';
+
+  var actif = profilActif();
+  h += '<h2 class="titre">Façon de jouer</h2><div class="carte">'+
+    '<p class="petit sourdine" style="margin-top:0">Trois jeux de règles complets, qui se tiennent. '+
+    'Choisissez-en un, ajustez le détail ensuite : rien n\'est verrouillé, et <strong>Annuler</strong> revient en arrière.</p>'+
+    '<div class="profils">'+ PROFILS.map(function(p){
+      return '<button class="profil'+(actif === p.cle ? ' actif' : '')+'" data-act="profil" data-p="'+esc(p.cle)+'" '+
+        'aria-pressed="'+(actif === p.cle)+'"><b>'+esc(p.nom)+'</b><span>'+esc(p.note)+'</span></button>';
+    }).join("")+'</div>'+
+    '<p class="petit sourdine" style="margin-bottom:0">'+(actif
+      ? 'Ils ne touchent que l\'affiliation, les paris et le suspense. Le barème, le chronomètre et les avertissements restent comme vous les avez laissés.'
+      : 'Vos réglages ne correspondent à aucun des trois. C\'est très bien aussi — ils sont là pour dépanner, pas pour enfermer.')+
+    '</p></div>';
 
   h += '<h2 class="titre">Barème automatique</h2><div class="carte">'+
     '<div class="avis info">Points d\'un jeu = <strong>base + étendue &#215; (N &#8722; rang) &#247; (N &#8722; 1)</strong>, '+

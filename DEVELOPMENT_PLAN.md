@@ -42,32 +42,35 @@ aveugle, comme les faits saillants.
 |---|---|
 | 2 – 3 h | 40 – 60 min |
 
-### 1.3 Profils de règles
+### 1.3 Profils de règles — **fait**
 
-**Problème.** Quinze paramètres dans les réglages. Trop long à parcourir
-en soirée, et personne ne sait quelle combinaison est cohérente.
+`PROFILS` dans `02-etat.js`, trois boutons en tête des réglages,
+`profilActif()` dit lequel est en place et se tait dès qu'un réglage s'en
+écarte. Ils ne touchent que l'affiliation, les paris et le suspense : le
+barème, le chronomètre et les avertissements restent où Fred les a mis.
 
-**À faire.** Trois boutons en tête des réglages — *Amical*, *Compétitif*,
-*Chaos* — qui posent un jeu complet de valeurs. Les détails restent
-modifiables ensuite. Suggestions de départ :
+**Un écart assumé par rapport au tableau ci-dessous :** *Amical* garde le
+bonus au porteur à 0, c'est-à-dire exactement les valeurs par défaut. Une
+soirée neuve s'ouvre ainsi sur un profil nommé plutôt que sur
+« Personnalisé ». Passer le bonus à 1 est une ligne dans `PROFILS`, mais
+il faudrait alors soit décaler les défauts, soit accepter qu'une
+installation neuve n'ait aucun profil actif.
 
 | | Amical | Compétitif | Chaos |
 |---|---|---|---|
 | Héritage | 100 % | 70 % | 100 % |
-| Bonus porteur | 1 | 0 | 2 |
+| Bonus porteur | 0 | 0 | 2 |
+| Décimales | 0 | 1 | 0 |
 | Capacité d'accueil | 2 | 1 | illimitée |
-| Plafond de coéquipiers | 3 | 3 | 0 |
+| Plafond de coéquipiers | 3 | 3 | aucun |
 | Paris | oui, 3 pts | oui, 2 pts | oui, 5 pts |
 | Mode aveugle | non | oui, 2 jeux | oui, 3 jeux |
 
-**Règle.** Le prochain travail sur les réglages doit en **retirer** un,
-pas en ajouter.
+**Règle, toujours valable.** Le prochain travail sur les réglages doit en
+**retirer** un, pas en ajouter. Les profils sont un raccourci, pas un
+seizième paramètre.
 
-| Solo | Assisté |
-|---|---|
-| 1 h 30 – 2 h | 30 – 45 min |
-
-**Total phase 1 : 4 h 30 – 6 h 30 solo · 1 h 30 – 2 h 15 assisté**
+**Reste en phase 1 : la 1.2, le classement à la moyenne.**
 
 ---
 
