@@ -82,3 +82,16 @@ function indexManche(x){
   if (i === undefined || i < 0 || i >= x.manches.length) i = x.manches.length - 1;
   return i;
 }
+
+// Le jeu déployé dans « En jeu ». À défaut de choix explicite, celui qu'on
+// est en train de jouer : la partie lancée d'abord, sinon celle qui prend
+// les déclarations, sinon la prochaine. Fred ouvre l'onglet et il y est.
+function jeuActif(){
+  if (jeuDeploye && E.epreuves.some(function(x){ return x.id === jeuDeploye; })) return jeuDeploye;
+  var ordre = ["en_jeu", "declarations", "a_venir"], t = null;
+  ordre.forEach(function(s){
+    if (!t) t = E.epreuves.filter(function(x){ return x.statut === s; })[0] || null;
+  });
+  if (t) return t.id;
+  return E.epreuves.length ? E.epreuves[E.epreuves.length - 1].id : null;
+}

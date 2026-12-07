@@ -120,6 +120,26 @@ nav.onglets button .g{font-size:1.15rem;line-height:1}
 nav.onglets button[aria-current="true"]{color:var(--laiton);border-top-color:var(--laiton)}
 
 .carte{background:var(--surface);border:1px solid var(--ligne-douce);border-radius:var(--r);padding:15px;margin-bottom:12px}
+
+/* « En jeu » n'ouvre qu'un jeu à la fois : six cartes complètes empilées,
+   il fallait descendre pour retrouver celui qu'on joue. Les autres tiennent
+   en une ligne, assez pour se reconnaître, et s'ouvrent d'une touche. */
+.jeu-replie{display:flex;align-items:center;gap:11px;width:100%;text-align:left;min-height:var(--tap)}
+.jeu-replie:hover{border-color:var(--ligne)}
+.jeu-replie:active{transform:scale(.995)}
+.jeu-replie .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.jeu-replie .t b{font-weight:700;font-size:.94rem;letter-spacing:-.01em}
+.jeu-replie .t b,.jeu-replie .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jeu-replie .chevron{color:var(--sourdine);font-size:.75rem;flex:0 0 auto}
+
+/* Quand la manche est classée, la rangée d'actions flotte au bas de l'écran
+   tant que la carte est à l'écran, puis se range à sa place. */
+/* Même réserve que le padding du body, plus un cran : la barre d'onglets
+   mange le bas de l'écran, encoche d'iPhone comprise. */
+.actions-jeu.pret{position:sticky;bottom:calc(90px + env(safe-area-inset-bottom));z-index:3;
+  margin:13px -15px 0;padding:10px 15px;background:var(--surface);
+  border-top:1px solid var(--ligne-douce);
+  box-shadow:0 -10px 22px color-mix(in srgb,var(--color-bg) 70%,transparent)}
 .carte.mince{padding:12px 13px}
 h2.titre{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--sourdine);font-weight:700;margin:22px 0 10px}
 h2.titre:first-child{margin-top:12px}
@@ -639,6 +659,7 @@ var epreuveOuverte = null;  // id de l'épreuve dont les réglages sont affiché
 var choixPreset    = false;
 var mancheActive   = {};    // { epId: index }
 var ongletRang     = "soir";// "soir" | "ligue"
+var jeuDeploye     = null;  // id du jeu ouvert dans « En jeu » ; null = au choix de jeuActif()
 
 /* --- Pile d'annulation ---------------------------------------------------
    On photographie l'état AVANT chaque geste, puis on compare : si rien n'a
@@ -1078,6 +1099,27 @@ function roleDans(ep, jid){
   return "absent";
 }
 
+/* Un porteur qui n'a reçu aucun rang — il a abandonné, ou on l'a oublié —
+   fait tomber ses affiliés à rien du tout. Sans ce signal, ils l'apprennent
+   au classement, une heure plus tard, et c'est là que la soirée tourne.
+   Retourne [{ porteur, affilies:[ids] }], vide tant que rien n'est classé. */
+function porteursSansRang(ep, res){
+  var r = res || calculerEpreuve(ep);
+  if (!r.classee) return [];
+  var par = {};
+  Object.keys(ep.affiliations || {}).forEach(function(aff){
+    if (!trouverJoueur(aff)) return;
+    var port = ep.affiliations[aff];
+    var v = r.parJoueur[port];
+    if (v && v.manches > 0) return;
+    (par[port] = par[port] || []).push(aff);
+  });
+  return Object.keys(par)
+    .filter(function(p){ return trouverJoueur(p); })
+    .map(function(p){ return { porteur:p, affilies:par[p] }; })
+    .sort(function(a,b){ return nomDe(a.porteur).localeCompare(nomDe(b.porteur),"fr"); });
+}
+
 function pairesAlliance(){
   var m = {};
   E.epreuves.forEach(function(ep){
@@ -1420,6 +1462,19 @@ function indexManche(x){
   var i = mancheActive[x.id];
   if (i === undefined || i < 0 || i >= x.manches.length) i = x.manches.length - 1;
   return i;
+}
+
+// Le jeu déployé dans « En jeu ». À défaut de choix explicite, celui qu'on
+// est en train de jouer : la partie lancée d'abord, sinon celle qui prend
+// les déclarations, sinon la prochaine. Fred ouvre l'onglet et il y est.
+function jeuActif(){
+  if (jeuDeploye && E.epreuves.some(function(x){ return x.id === jeuDeploye; })) return jeuDeploye;
+  var ordre = ["en_jeu", "declarations", "a_venir"], t = null;
+  ordre.forEach(function(s){
+    if (!t) t = E.epreuves.filter(function(x){ return x.statut === s; })[0] || null;
+  });
+  if (t) return t.id;
+  return E.epreuves.length ? E.epreuves[E.epreuves.length - 1].id : null;
 }
 
 /* ==========================================================================
@@ -1771,7 +1826,32 @@ function vueDeroulement(){
   if (!E.epreuves.length)
     return '<div class="carte"><div class="vide-etat"><strong>Rien au programme.</strong>'+
       'Choisissez vos jeux dans l\'onglet Jeux. Chacun devient une manche notée séparément.</div></div>';
-  return E.epreuves.map(carteJeu).join("");
+  var ouvert = jeuActif();
+  var h = E.epreuves.length > 1
+    ? '<div class="petit sourdine" style="margin:0 0 11px">Touchez un jeu replié pour l\'ouvrir.</div>' : '';
+  return h + E.epreuves.map(function(x){
+    return x.id === ouvert ? carteJeu(x) : carteJeuRepliee(x);
+  }).join("");
+}
+
+// Ce qu'un jeu replié dit de lui en une ligne : assez pour le reconnaître
+// sans l'ouvrir.
+function resumeJeu(x){
+  if (x.statut === "a_venir") return "Déclarations pas encore ouvertes";
+  if (x.statut === "declarations")
+    return x.participants.length+' inscrit'+(x.participants.length>1?'s':'')+
+           ', '+Object.keys(x.affiliations).length+' affilié'+(Object.keys(x.affiliations).length>1?'s':'');
+  var p = podium(x, 1);
+  if (p.length) return nomDe(p[0].jid)+' en tête &middot; '+fmt(p[0].v.pts)+' pts';
+  return "Aucun rang saisi";
+}
+
+function carteJeuRepliee(x){
+  return '<button class="carte jeu-replie" data-act="deployer-jeu" data-ep="'+x.id+'" aria-expanded="false">'+
+    blason(x, 18, 'mini')+
+    '<span class="t"><b>'+esc(x.nom)+'</b><span class="petit sourdine">'+resumeJeu(x)+'</span></span>'+
+    '<span class="pastille etat '+x.statut+'">'+LIB_STATUT[x.statut]+'</span>'+
+    '<span class="chevron" aria-hidden="true">&#9662;</span></button>';
 }
 
 function carteJeu(x){
@@ -1843,6 +1923,16 @@ function carteJeu(x){
       'aria-label="Rang de '+esc(nomDe(p))+'">'+opts.join("")+'</select></div>';
   }).join("") + '</div>';
 
+  var orphelins = porteursSansRang(x, res);
+  if (orphelins.length){
+    h += '<div class="avis grave" style="margin-top:13px"><strong>Un porteur sans rang.</strong> '+
+      orphelins.map(function(o){
+        return esc(nomDe(o.porteur))+' porte '+
+               o.affilies.map(function(a){ return esc(nomDe(a)); }).join(", ");
+      }).join(' &middot; ')+
+      '. Tant qu\'il n\'est pas classé, ses affiliés ne marquent rien.</div>';
+  }
+
   var suiveurs = Object.keys(x.affiliations);
   if (suiveurs.length){
     h += '<div class="etiq" style="margin:15px 0 8px">Affiliations verrouillées</div><div class="pile">'+
@@ -1871,12 +1961,21 @@ function carteJeu(x){
 
   h += '<div class="petit sourdine" style="margin-top:11px">'+N+' joueur'+(N>1?'s':'')+' classé'+(N>1?'s':'')+
        ' sur '+parts.length+' dans cette manche. Les égalités sont permises : donnez le même rang à deux joueurs.</div>';
-  h += '<div class="rangee" style="gap:9px;margin-top:13px;flex-wrap:wrap">';
-  h += x.statut === "en_jeu"
-    ? '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="terminee"'+(res.classee?'':' disabled')+'>Clôturer le jeu</button>'
-    : '<button class="btn" data-act="statut" data-ep="'+x.id+'" data-val="en_jeu">Corriger les résultats</button>';
-  h += '<button class="btn lien" data-act="manche-vider" data-ep="'+x.id+'" data-k="'+iM+'">Effacer cette manche</button>'+
-       '<button class="btn lien" data-act="deverrouiller" data-ep="'+x.id+'">Rouvrir les déclarations</button></div>';
+  // Une fois la manche classée, clôturer est le geste suivant : la rangée
+  // colle au bas de l'écran pour ne pas se mériter en redescendant toute la
+  // liste des affiliations et des paris. Seul le geste principal flotte —
+  // effacer et rouvrir sont des corrections qu'on va chercher exprès.
+  var pret = x.statut === "en_jeu" && res.classee;
+  var liens = '<button class="btn lien" data-act="manche-vider" data-ep="'+x.id+'" data-k="'+iM+'">Effacer cette manche</button>'+
+              '<button class="btn lien" data-act="deverrouiller" data-ep="'+x.id+'">Rouvrir les déclarations</button>';
+
+  h += '<div class="rangee actions-jeu'+(pret ? ' pret' : '')+'" style="gap:9px;margin-top:13px;flex-wrap:wrap">'+
+    (x.statut === "en_jeu"
+      ? '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="terminee"'+(res.classee?'':' disabled')+'>Clôturer le jeu</button>'
+      : '<button class="btn" data-act="statut" data-ep="'+x.id+'" data-val="en_jeu">Corriger les résultats</button>')+
+    (pret ? '' : liens)+'</div>';
+  if (pret)
+    h += '<div class="rangee" style="gap:9px;margin-top:9px;flex-wrap:wrap">'+liens+'</div>';
   return h + '</div>';
 }
 
@@ -2481,7 +2580,7 @@ document.addEventListener("click", function(evt){
 
 function traiterClic(a, b){
   var e = b.getAttribute("data-ep") ? ep(b.getAttribute("data-ep")) : null;
-  var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch;
+  var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch, val, orphelins;
 
   switch(a){
     case "exemple": chargerExemple(); return;
@@ -2532,8 +2631,15 @@ function traiterClic(a, b){
       break;
     case "ouvrir-epreuve": epreuveOuverte = e.id; choixPreset = false; break;
     case "fermer-epreuve": epreuveOuverte = null; break;
+    case "deployer-jeu":
+      jeuDeploye = e.id;
+      rendre();
+      c2 = document.getElementById("jeu-" + e.id);
+      if (c2) c2.scrollIntoView({ behavior:"smooth", block:"start" });
+      return;
     case "aller-jeu":
       E.onglet = "deroulement"; epreuveOuverte = null; choixPreset = false;
+      jeuDeploye = e.id;
       rendre();
       c2 = document.getElementById("jeu-" + e.id);
       if (c2) c2.scrollIntoView({ behavior:"smooth", block:"start" });
@@ -2630,7 +2736,20 @@ function traiterClic(a, b){
 
     /* déroulement */
     case "statut":
-      e.statut = b.getAttribute("data-val");
+      val = b.getAttribute("data-val");
+      // Clôturer avec un porteur sans rang condamne ses affiliés à zéro,
+      // sans que personne le voie passer. On le dit, on laisse trancher.
+      if (val === "terminee"){
+        orphelins = porteursSansRang(e);
+        if (orphelins.length && !confirm(
+            "Ces porteurs n'ont aucun rang : leurs affiliés ne marqueront rien.\n\n" +
+            orphelins.map(function(o){
+              return nomDe(o.porteur) + " porte " +
+                     o.affilies.map(function(x){ return nomDe(x); }).join(", ");
+            }).join("\n") +
+            "\n\nClôturer quand même ?")) return;
+      }
+      e.statut = val;
       if (e.statut === "terminee"){
         E.compteurFin = (E.compteurFin||0) + 1;
         e.rangFin = E.compteurFin;

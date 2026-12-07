@@ -35,7 +35,7 @@ document.addEventListener("click", function(evt){
 
 function traiterClic(a, b){
   var e = b.getAttribute("data-ep") ? ep(b.getAttribute("data-ep")) : null;
-  var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch;
+  var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch, val, orphelins;
 
   switch(a){
     case "exemple": chargerExemple(); return;
@@ -86,8 +86,15 @@ function traiterClic(a, b){
       break;
     case "ouvrir-epreuve": epreuveOuverte = e.id; choixPreset = false; break;
     case "fermer-epreuve": epreuveOuverte = null; break;
+    case "deployer-jeu":
+      jeuDeploye = e.id;
+      rendre();
+      c2 = document.getElementById("jeu-" + e.id);
+      if (c2) c2.scrollIntoView({ behavior:"smooth", block:"start" });
+      return;
     case "aller-jeu":
       E.onglet = "deroulement"; epreuveOuverte = null; choixPreset = false;
+      jeuDeploye = e.id;
       rendre();
       c2 = document.getElementById("jeu-" + e.id);
       if (c2) c2.scrollIntoView({ behavior:"smooth", block:"start" });
@@ -184,7 +191,20 @@ function traiterClic(a, b){
 
     /* déroulement */
     case "statut":
-      e.statut = b.getAttribute("data-val");
+      val = b.getAttribute("data-val");
+      // Clôturer avec un porteur sans rang condamne ses affiliés à zéro,
+      // sans que personne le voie passer. On le dit, on laisse trancher.
+      if (val === "terminee"){
+        orphelins = porteursSansRang(e);
+        if (orphelins.length && !confirm(
+            "Ces porteurs n'ont aucun rang : leurs affiliés ne marqueront rien.\n\n" +
+            orphelins.map(function(o){
+              return nomDe(o.porteur) + " porte " +
+                     o.affilies.map(function(x){ return nomDe(x); }).join(", ");
+            }).join("\n") +
+            "\n\nClôturer quand même ?")) return;
+      }
+      e.statut = val;
       if (e.statut === "terminee"){
         E.compteurFin = (E.compteurFin||0) + 1;
         e.rangFin = E.compteurFin;

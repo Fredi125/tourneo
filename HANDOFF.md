@@ -163,10 +163,9 @@ est un invariant de l'application.
 
 Elles sont détaillées dans `DEVELOPMENT_PLAN.md`, phase 1.
 
-1. **Alerter quand un porteur n'a pas de rang.** Si quelqu'un accueille
-   deux affiliés puis abandonne la partie, ses affiliés touchent zéro
-   sans le moindre avertissement, et ne le découvrent qu'au classement.
-   C'est le dernier trou fonctionnel connu.
+1. ~~**Alerter quand un porteur n'a pas de rang.**~~ Fait : la carte du
+   jeu le signale et la clôture demande confirmation en nommant les
+   affiliés concernés. C'était le dernier trou fonctionnel connu.
 2. **Le classement à la moyenne par jeu disputé.** Un joueur qui arrive
    au troisième jeu est déclaré « hors course » dès son arrivée, ce qui
    est brutal et faux socialement.

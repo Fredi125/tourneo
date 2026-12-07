@@ -65,6 +65,27 @@ function roleDans(ep, jid){
   return "absent";
 }
 
+/* Un porteur qui n'a reçu aucun rang — il a abandonné, ou on l'a oublié —
+   fait tomber ses affiliés à rien du tout. Sans ce signal, ils l'apprennent
+   au classement, une heure plus tard, et c'est là que la soirée tourne.
+   Retourne [{ porteur, affilies:[ids] }], vide tant que rien n'est classé. */
+function porteursSansRang(ep, res){
+  var r = res || calculerEpreuve(ep);
+  if (!r.classee) return [];
+  var par = {};
+  Object.keys(ep.affiliations || {}).forEach(function(aff){
+    if (!trouverJoueur(aff)) return;
+    var port = ep.affiliations[aff];
+    var v = r.parJoueur[port];
+    if (v && v.manches > 0) return;
+    (par[port] = par[port] || []).push(aff);
+  });
+  return Object.keys(par)
+    .filter(function(p){ return trouverJoueur(p); })
+    .map(function(p){ return { porteur:p, affilies:par[p] }; })
+    .sort(function(a,b){ return nomDe(a.porteur).localeCompare(nomDe(b.porteur),"fr"); });
+}
+
 function pairesAlliance(){
   var m = {};
   E.epreuves.forEach(function(ep){

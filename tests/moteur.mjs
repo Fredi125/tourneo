@@ -30,7 +30,7 @@ const source = bloc[1];
 
 /* ── DOM minimal : assez pour que le module se charge sans navigateur ── */
 const faux = {
-  addEventListener() {}, click() {}, focus() {}, setAttribute() {},
+  addEventListener() {}, click() {}, focus() {}, setAttribute() {}, scrollIntoView() {},
   classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
   style: {}, querySelectorAll: () => [], querySelector: () => null,
   hidden: false, textContent: "", innerHTML: "",
@@ -71,7 +71,8 @@ const EXPORTS = [
   "getE:()=>E", "reglagesDefaut", "etatVierge", "normaliserEpreuve", "barmeAutoPour",
   "calculerEpreuve", "classement", "criteresTous", "podium", "faitsSaillants",
   "estAveugle", "pointsRestants", "epreuvesRestantes", "maxPointsEpreuve",
-  "partenairesDe", "blocageAffiliation", "porteursPossibles", "archiverSoiree",
+  "partenairesDe", "blocageAffiliation", "porteursPossibles", "porteursSansRang",
+  "jeuActif", "carteJeuRepliee", "archiverSoiree",
   "ligue", "lireArchives", "traiterClic", "instantane", "memoriser", "annuler",
   "historique", "APERCUS", "ICONES", "PRESETS", "PALETTE", "apercuDe", "blason",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
@@ -160,6 +161,54 @@ groupe("Affiliation");
   verifie("le porteur doit jouer", !!A.blocageAffiliation(x, "j3", "j4"));
   x.affiliations = { j3: "j0", j4: "j0" };
   verifie("capacité d'accueil respectée", A.blocageAffiliation(x, "j2", "j0")?.court === "complet");
+}
+
+groupe("Porteur sans rang");
+{
+  const E = neuf();
+  const x = A.normaliserEpreuve({
+    id: "e", nom: "Tekken", statut: "en_jeu", participants: ["j0", "j1"],
+    manches: [{ id: "a", rangs: { j1: 1 } }], affiliations: { j2: "j0", j3: "j0" },
+  });
+  E.epreuves = [x];
+  const o = A.porteursSansRang(x);
+  egal("le porteur sans rang est signalé", o.map((v) => v.porteur), ["j0"]);
+  egal("ses deux affiliés sont nommés", o[0].affilies, ["j2", "j3"]);
+  verifie("la carte le dit avant la clôture", /Un porteur sans rang/.test(A.carteJeu(x)));
+  verifie("les affiliés sont nommés dans la carte",
+    /Carmen/.test(A.carteJeu(x)) && /Dorval/.test(A.carteJeu(x)));
+
+  x.manches[0].rangs.j0 = 2;
+  egal("plus rien à signaler une fois le porteur classé", A.porteursSansRang(x), []);
+
+  // Rien n'est classé : tout le monde est sans rang, ce n'est pas une alerte.
+  const y = A.normaliserEpreuve({
+    id: "f", statut: "en_jeu", participants: ["j0", "j1"], affiliations: { j2: "j0" },
+  });
+  egal("aucune alerte tant que rien n'est classé", A.porteursSansRang(y), []);
+}
+
+groupe("Un seul jeu déployé");
+{
+  const E = neuf();
+  E.epreuves = [
+    A.normaliserEpreuve({ id: "a", nom: "Catan", statut: "terminee", participants: ["j0"],
+                          manches: [{ id: "m", rangs: { j0: 1 } }] }),
+    A.normaliserEpreuve({ id: "b", nom: "Tekken", statut: "en_jeu", participants: ["j1"] }),
+    A.normaliserEpreuve({ id: "c", nom: "Dards", statut: "a_venir", participants: [] }),
+  ];
+  egal("la partie lancée s'ouvre d'office", A.jeuActif(), "b");
+  const vue = A.vueDeroulement();
+  egal("un seul jeu déployé", (vue.match(/class="carte" id="jeu-/g) || []).length, 1);
+  egal("les autres sont repliés", (vue.match(/jeu-replie/g) || []).length, 2);
+  verifie("un replié se résume en une ligne", /en tête/.test(A.carteJeuRepliee(E.epreuves[0])));
+
+  geste("deployer-jeu", { "data-ep": "c" });
+  egal("une touche ouvre le jeu choisi", A.jeuActif(), "c");
+  verifie("et le jeu lancé se replie", /jeu-replie[^]*Tekken/.test(A.vueDeroulement()));
+
+  E.epreuves = E.epreuves.filter((x) => x.id !== "c");
+  egal("un jeu supprimé rend la main au choix automatique", A.jeuActif(), "b");
 }
 
 groupe("Plafond de coéquipiers (bidirectionnel)");

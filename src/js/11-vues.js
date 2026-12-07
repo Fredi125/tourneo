@@ -347,7 +347,32 @@ function vueDeroulement(){
   if (!E.epreuves.length)
     return '<div class="carte"><div class="vide-etat"><strong>Rien au programme.</strong>'+
       'Choisissez vos jeux dans l\'onglet Jeux. Chacun devient une manche notée séparément.</div></div>';
-  return E.epreuves.map(carteJeu).join("");
+  var ouvert = jeuActif();
+  var h = E.epreuves.length > 1
+    ? '<div class="petit sourdine" style="margin:0 0 11px">Touchez un jeu replié pour l\'ouvrir.</div>' : '';
+  return h + E.epreuves.map(function(x){
+    return x.id === ouvert ? carteJeu(x) : carteJeuRepliee(x);
+  }).join("");
+}
+
+// Ce qu'un jeu replié dit de lui en une ligne : assez pour le reconnaître
+// sans l'ouvrir.
+function resumeJeu(x){
+  if (x.statut === "a_venir") return "Déclarations pas encore ouvertes";
+  if (x.statut === "declarations")
+    return x.participants.length+' inscrit'+(x.participants.length>1?'s':'')+
+           ', '+Object.keys(x.affiliations).length+' affilié'+(Object.keys(x.affiliations).length>1?'s':'');
+  var p = podium(x, 1);
+  if (p.length) return nomDe(p[0].jid)+' en tête &middot; '+fmt(p[0].v.pts)+' pts';
+  return "Aucun rang saisi";
+}
+
+function carteJeuRepliee(x){
+  return '<button class="carte jeu-replie" data-act="deployer-jeu" data-ep="'+x.id+'" aria-expanded="false">'+
+    blason(x, 18, 'mini')+
+    '<span class="t"><b>'+esc(x.nom)+'</b><span class="petit sourdine">'+resumeJeu(x)+'</span></span>'+
+    '<span class="pastille etat '+x.statut+'">'+LIB_STATUT[x.statut]+'</span>'+
+    '<span class="chevron" aria-hidden="true">&#9662;</span></button>';
 }
 
 function carteJeu(x){
@@ -419,6 +444,16 @@ function carteJeu(x){
       'aria-label="Rang de '+esc(nomDe(p))+'">'+opts.join("")+'</select></div>';
   }).join("") + '</div>';
 
+  var orphelins = porteursSansRang(x, res);
+  if (orphelins.length){
+    h += '<div class="avis grave" style="margin-top:13px"><strong>Un porteur sans rang.</strong> '+
+      orphelins.map(function(o){
+        return esc(nomDe(o.porteur))+' porte '+
+               o.affilies.map(function(a){ return esc(nomDe(a)); }).join(", ");
+      }).join(' &middot; ')+
+      '. Tant qu\'il n\'est pas classé, ses affiliés ne marquent rien.</div>';
+  }
+
   var suiveurs = Object.keys(x.affiliations);
   if (suiveurs.length){
     h += '<div class="etiq" style="margin:15px 0 8px">Affiliations verrouillées</div><div class="pile">'+
@@ -447,12 +482,21 @@ function carteJeu(x){
 
   h += '<div class="petit sourdine" style="margin-top:11px">'+N+' joueur'+(N>1?'s':'')+' classé'+(N>1?'s':'')+
        ' sur '+parts.length+' dans cette manche. Les égalités sont permises : donnez le même rang à deux joueurs.</div>';
-  h += '<div class="rangee" style="gap:9px;margin-top:13px;flex-wrap:wrap">';
-  h += x.statut === "en_jeu"
-    ? '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="terminee"'+(res.classee?'':' disabled')+'>Clôturer le jeu</button>'
-    : '<button class="btn" data-act="statut" data-ep="'+x.id+'" data-val="en_jeu">Corriger les résultats</button>';
-  h += '<button class="btn lien" data-act="manche-vider" data-ep="'+x.id+'" data-k="'+iM+'">Effacer cette manche</button>'+
-       '<button class="btn lien" data-act="deverrouiller" data-ep="'+x.id+'">Rouvrir les déclarations</button></div>';
+  // Une fois la manche classée, clôturer est le geste suivant : la rangée
+  // colle au bas de l'écran pour ne pas se mériter en redescendant toute la
+  // liste des affiliations et des paris. Seul le geste principal flotte —
+  // effacer et rouvrir sont des corrections qu'on va chercher exprès.
+  var pret = x.statut === "en_jeu" && res.classee;
+  var liens = '<button class="btn lien" data-act="manche-vider" data-ep="'+x.id+'" data-k="'+iM+'">Effacer cette manche</button>'+
+              '<button class="btn lien" data-act="deverrouiller" data-ep="'+x.id+'">Rouvrir les déclarations</button>';
+
+  h += '<div class="rangee actions-jeu'+(pret ? ' pret' : '')+'" style="gap:9px;margin-top:13px;flex-wrap:wrap">'+
+    (x.statut === "en_jeu"
+      ? '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="terminee"'+(res.classee?'':' disabled')+'>Clôturer le jeu</button>'
+      : '<button class="btn" data-act="statut" data-ep="'+x.id+'" data-val="en_jeu">Corriger les résultats</button>')+
+    (pret ? '' : liens)+'</div>';
+  if (pret)
+    h += '<div class="rangee" style="gap:9px;margin-top:9px;flex-wrap:wrap">'+liens+'</div>';
   return h + '</div>';
 }
 

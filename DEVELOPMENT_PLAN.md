@@ -17,22 +17,12 @@ avec de vrais joueurs.
 Rien de spectaculaire. C'est ce qui évite qu'une soirée réussie se
 termine sur une engueulade.
 
-### 1.1 Alerter quand un porteur n'a pas de rang
+### 1.1 Alerter quand un porteur n'a pas de rang — **fait**
 
-**Problème.** Un participant accueille deux affiliés, puis abandonne en
-cours de partie et ne reçoit aucun rang. Ses affiliés touchent zéro, en
-silence, et l'apprennent au classement une heure plus tard.
-
-**À faire.** Dans `carteJeu()`, signaler tout porteur sans rang alors que
-la manche est notée. Bloquer la clôture, ou au minimum avertir dans la
-boîte de confirmation, comme pour les joueurs sans camp.
-
-**Test à ajouter.** Un porteur sans rang, deux affiliés : la clôture
-avertit et les affiliés sont nommés.
-
-| Solo | Assisté |
-|---|---|
-| 1 h – 1 h 30 | 20 – 30 min |
+`porteursSansRang()` dans `05-affiliation.js` ; la carte du jeu l'affiche
+en avis grave et la clôture demande confirmation en nommant les affiliés
+qui ne marqueraient rien. Couvert par le groupe de tests
+`Porteur sans rang`.
 
 ### 1.2 Classement à la moyenne par jeu disputé
 

@@ -33,6 +33,7 @@ var epreuveOuverte = null;  // id de l'épreuve dont les réglages sont affiché
 var choixPreset    = false;
 var mancheActive   = {};    // { epId: index }
 var ongletRang     = "soir";// "soir" | "ligue"
+var jeuDeploye     = null;  // id du jeu ouvert dans « En jeu » ; null = au choix de jeuActif()
 
 /* --- Pile d'annulation ---------------------------------------------------
    On photographie l'état AVANT chaque geste, puis on compare : si rien n'a

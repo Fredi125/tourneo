@@ -217,8 +217,14 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
   vues et restaure le focus. Pas de diff, pas de réactivité. Suffisant
   pour douze joueurs, et beaucoup plus simple à raisonner.
 - **L'état d'interface ne se sauvegarde pas.** `panneauOuvert`,
-  `epreuveOuverte`, `choixPreset`, `mancheActive`, `ongletRang` sont des
-  variables de module, jamais sérialisées ni exportées.
+  `epreuveOuverte`, `choixPreset`, `mancheActive`, `ongletRang`,
+  `jeuDeploye` sont des variables de module, jamais sérialisées ni
+  exportées.
+- **« En jeu » n'ouvre qu'un jeu à la fois.** `jeuActif()` choisit la
+  partie lancée, sinon celle qui prend les déclarations, sinon la
+  prochaine ; `jeuDeploye` l'emporte quand Fred en touche un autre. Les
+  autres se replient en une ligne. Ne pas revenir à six cartes
+  complètes : c'est l'écran qu'on tient debout, une main.
 - **Clés de stockage.** `tourneo-v1` et `tourneo-archives`. `Stockage.lire`
   reprend automatiquement les anciennes clés `tournoi-maison-*` la
   première fois, sans effacer l'original. Ce pont pourra disparaître
@@ -241,7 +247,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 79 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 92 vérifications, sortie non nulle si échec
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
 ```
 
