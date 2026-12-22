@@ -66,6 +66,8 @@ function ouvrirEnLigne(){
   });
 }
 function adopterSoiree(r){
+  // Rien à copier ici : le serveur a déjà ce qu'on reprend, et l'annulation
+  // garde ce que ce navigateur avait.
   var avant = E.joueurs.length || E.epreuves.length ? instantane() : null, onglet = E.onglet;
   Stockage.ecrire(CLE, JSON.stringify(r.etat));
   charger();

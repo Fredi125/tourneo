@@ -147,6 +147,15 @@ Ne pas contourner `traiterClic` / `traiterChangement` — ni
 gestes consécutifs d'une même personne sur un même jeu n'en font qu'un
 dans la pile, et le bouton dit de qui vient ce qu'on va défaire.
 
+**Les copies de sûreté** (`14-sauvegardes.js`) prennent le relais quand la page
+a été fermée. Une toutes les dix minutes au plus, et une avant tout ce qui
+remplace la soirée d'un coup : ce code-là appelle `copieAvant()`. En ligne, le
+serveur copie ce qu'il a avant de l'écraser, dans `copies/` : les 24 dernières,
+puis une par jour pendant deux semaines. Il ne lit pas ce qu'il copie ; l'écran
+principal lui donne la phrase à afficher (`resume`). Sans lui, huit copies dans le
+navigateur. Y revenir se copie et s'annule aussi, et ne fait rien perdre à la
+ligue. Le nettoyage des images épargne celles d'une copie.
+
 **INVARIANT — Un seul arbitre.** L'écran principal est le seul à modifier
 la soirée. Les téléphones demandent, il applique ou refuse avec le motif,
 il publie. Le relais ne connaît aucune règle et ne doit jamais en
@@ -685,8 +694,8 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 447 vérifications, sortie non nulle si échec
-python3 tests/relais.py          # 82 vérifications du relais, à la maison et en ligne
+node tests/moteur.mjs            # 457 vérifications, sortie non nulle si échec
+python3 tests/relais.py          # 91 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)
 python3 outils/jaquettes.py --essai  # la liste des jaquettes connues, sans rien télécharger

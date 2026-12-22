@@ -85,6 +85,7 @@ const EXPORTS = [
   "confirmerEnLigne", "declarerPasse", "pointsPasse", "proposer", "retirerProposition", "manqueApport", "enPreparation", "etatDepuis", "appliquerFile",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
   "enEquipes", "membres", "lesEquipes", "changerEquipes", "changerDEquipe", "partisansEquipe", "nomCamp", "podiumEquipes", "declarerJoue", "declarerSuit", "tvDuel", "faitsSaillants", "ouvrirDeclarations",
+  "copies", "lireCopies", "copieAvant", "reprendreCopie", "archiverSoiree", "ecrireArchives", "momentDe",
   "PETITS", "totaux", "horsCourse", "toucherPetit", "lancerPetit", "rouvrirPetit", "changerPetit", "verdictPetit", "direPetit", "tuilesRegles",
   "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
@@ -960,6 +961,31 @@ groupe("Équipes");
   egal("Pictionary déjà au programme passe en équipes, Dards non", ["Pictionary", "Dards"].map((nom) => A.etatDepuis({ version: 5, joueurs: [], epreuves: [{ nom }] }).epreuves[0].equipes), [2, 0]);
   egal("pas s'il est commencé, ni dans une soirée récente", [{ version: 5, epreuves: [{ nom: "Tabou", statut: "terminee" }] }, { version: 6, epreuves: [{ nom: "Tabou" }] }].map((o) => A.etatDepuis(o).epreuves[0].equipes), [0, 0]);
   pret(); verifie("la télé montre deux camps", /Les bleus[\s\S]*contre[\s\S]*Les rouges/.test(A.tvDuel(x)));
+}
+
+/* ── Sauvegardes ────────────────────────────────────────────────────── */
+groupe("Sauvegardes");
+{
+  const E = neuf(["Ariane", "Bruno"]);
+  E.epreuves = [A.jeuDepuisNom("Dards"), A.jeuDepuisNom("Catan")]; E.epreuves[0].statut = "terminee";
+  window.localStorage.removeItem("tourneo-copies"); A.ecrireArchives([]);
+  geste("r-nom-faux", {}); egal("un clic qui ne change rien ne copie rien", A.lireCopies().length, 0);
+  geste("envie", { "data-ep": E.epreuves[1].id, "data-j": "j0" });
+  egal("le premier geste garde la soirée d'avant", A.lireCopies().map((c) => c.resume), ["2 joueurs · 1 jeu sur 2"]);
+  geste("envie", { "data-ep": E.epreuves[1].id, "data-j": "j1" });
+  egal("pas une autre avant dix minutes", A.lireCopies().length, 1);
+  A.archiverSoiree(); const s = A.lireArchives()[0]; verifie("la ligue sait de quelle soirée il s'agit", s.soiree === E.soiree);
+  geste("reinit", {});
+  egal("tout effacer en garde une de plus", [A.getE().joueurs.length, A.lireCopies().length], [0, 2]);
+  A.copies.liste = A.lireCopies(); A.reprendreCopie(A.copies.liste[0].q);
+  egal("on y revient", [A.getE().joueurs.length, A.getE().epreuves[1].envies], [2, ["j0", "j1"]]);
+  verifie("sans compter deux fois la soirée dans la ligue", A.lireArchives().length === 1 && A.lireArchives()[0].id === s.id);
+  A.copies.liste = A.lireCopies(); A.reprendreCopie(A.copies.liste.at(-1).q);
+  egal("une soirée archivée puis rouverte quitte la ligue", A.lireArchives().length, 0);
+  A.annuler(); egal("et ça s'annule", [A.getE().epreuves[1].envies, A.lireArchives().length], [["j0", "j1"], 1]);
+  for (let i = 0; i < 20; i++){ A.getE().nom = "S" + i; A.copieAvant(); }
+  egal("huit au plus dans le navigateur", A.lireCopies().length, 8);
+  A.ecrireArchives([]); window.localStorage.removeItem("tourneo-copies");
 }
 
 /* ── Portraits ──────────────────────────────────────────────────────── */

@@ -188,6 +188,10 @@ input[type=text],input[type=search],input[type=password],input[type=number],sele
 input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
 input[type=color]{background:none;border:1px solid var(--ligne);border-radius:9px;width:46px;height:44px;padding:3px;flex:0 0 auto}
 .champ{display:block;margin-bottom:14px}
+.copies{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:14px;max-height:340px;overflow-y:auto}
+.copie{display:flex;flex-direction:column;gap:2px;min-height:var(--tap);padding:10px 13px;border:1px solid var(--ligne);border-radius:12px;text-align:left}
+.copie b{font-size:.9rem;font-weight:700} .copie b::first-letter{text-transform:uppercase} .copie span{font-size:.78rem;color:var(--sourdine)}
+.copie:active{transform:scale(.98)}
 .champ .nom{display:block;margin-bottom:6px;font-size:.82rem;font-weight:650}
 label.champ .aide{display:block;margin-top:6px;font-size:.77rem;color:var(--sourdine);line-height:1.45}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -1533,7 +1537,7 @@ var LIB_ACTION = {
   "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
   "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",
   "prop-retenir":"l'ajout d'un jeu", "prop-ecarter":"le retrait d'une proposition",
-  "prop-bascule":"l'ouverture des propositions", "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne"
+  "prop-bascule":"l'ouverture des propositions", "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne", "copie":"le retour à une copie"
 };
 // Douze gestes suffisaient quand Fred était seul à toucher l'écran. Avec dix
 // téléphones, sa propre erreur disparaîtrait sous les choix des autres.
@@ -1549,6 +1553,7 @@ function instantane(){
 function memoriser(avant, action, auteur, serie){
   if (avant === null || SPECTATEUR) return;
   if (instantane() === avant) return;
+  copierIci(avant);
   var haut = historique[historique.length-1];
   if (auteur && haut && haut.auteur === auteur && haut.serie === serie){ majAnnuler(); return; }
   historique.push({ etat:avant, libelle: LIB_ACTION[action] || "la dernière modification",
@@ -2891,6 +2896,7 @@ function archiverSoiree(){
   var a = lireArchives();
   a.unshift({
     id: id(),
+    soiree: E.soiree,
     nom: E.nom,
     date: new Date().toISOString().slice(0,10),
     nbJeux: E.epreuves.filter(function(x){ return calculerEpreuve(x).classee; }).length,
@@ -4310,11 +4316,12 @@ function vueReglages(){
 
   h += blocAcces() + '<h2 class="titre">Données</h2><div class="carte"><p class="petit sourdine" style="margin-top:0">'+(!Stockage.dispo
       ? 'La sauvegarde est bloquée dans ce navigateur. Exportez régulièrement, ou téléchargez ce fichier et ouvrez-le directement.'
-      : LIGNE ? 'Gardées ici et sur votre serveur, au fil de la saisie.' : 'Gardées dans ce navigateur. Exportez avant de changer d\'appareil.')+'</p>'+
+      : LIGNE ? 'Gardées ici et sur votre serveur.' : 'Gardées dans ce navigateur. Exportez avant de changer d\'appareil.')+'</p>'+
     '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+
       '<button class="btn" data-act="exporte">Exporter</button><button class="btn" data-act="importe">Importer</button>'+
+      (MIROIR ? '' : '<button class="btn" data-act="copies" data-focus="copies" aria-expanded="'+copies.ouvert+'">'+(copies.ouvert ? 'Fermer les copies' : 'Revenir en arrière')+'</button>')+
       (LIGNE && HOTE ? '<button class="btn" data-act="quitter-appareil">Oublier sur cet appareil</button>' : '')+
-      '<button class="btn danger pousse" data-act="reinit">Tout effacer</button></div>'+
+      '<button class="btn danger pousse" data-act="reinit">Tout effacer</button></div>'+listeCopies()+
     '<input type="file" id="fichier-import" accept="application/json,.json" hidden></div>';
 
   return h + '<div class="petit sourdine" style="text-align:center;padding:10px 0 20px">'+
@@ -6509,6 +6516,7 @@ function traiterClic(a, b){
     case "archiver":
       if (!confirm("Verser le classement dans la ligue, puis effacer les résultats de la soirée ?\n\n" +
                    "Les joueurs et les jeux sont conservés pour la prochaine fois.")) return;
+      copieAvant();
       if (!archiverSoiree()){ alert("Rien à archiver : ajoutez des joueurs d'abord."); return; }
       // Les défis appartiennent à la soirée, pas au programme.
       E.epreuves = E.epreuves.filter(function(x){ return !x.defi; });
@@ -6530,10 +6538,13 @@ function traiterClic(a, b){
       ecrireArchives(arch);
       break;
 
+    case "copies": ouvrirCopies(); break;
+    case "copie-reprendre": reprendreCopie(b.getAttribute("data-q")); return;
     case "exporte": exporter(); return;
     case "importe": document.getElementById("fichier-import").click(); return;
     case "reinit":
       if (!confirm("Effacer entièrement la soirée en cours ? Les archives de ligue sont conservées.")) return;
+      copieAvant();
       Stockage.effacer(CLE);
       E = etatVierge();
       fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
@@ -6654,6 +6665,7 @@ function importer(input){
     try {
       var o = JSON.parse(fr.result);
       if (!o || !Array.isArray(o.joueurs)) throw new Error("format");
+      copieAvant();
       reprendreArchives(o.archives);
       reprendreImages(o.images);
       delete o.archives; delete o.images;
@@ -6673,6 +6685,7 @@ function importer(input){
 /* --- soirée d'exemple --- */
 function chargerExemple(){
   if (E.joueurs.length && !confirm("Remplacer le contenu actuel par la soirée d'exemple ?")) return;
+  copieAvant();
   E = etatVierge();
   ["Fred","Marie","Tommy","Sophie","Ludo","Ariane"].forEach(function(n,i){
     E.joueurs.push({ id:id(), nom:n, couleur:PALETTE[i % PALETTE.length], portrait:":"+PERSONNAGES[i][0] });
@@ -6753,6 +6766,8 @@ function ouvrirEnLigne(){
   });
 }
 function adopterSoiree(r){
+  // Rien à copier ici : le serveur a déjà ce qu'on reprend, et l'annulation
+  // garde ce que ce navigateur avait.
   var avant = E.joueurs.length || E.epreuves.length ? instantane() : null, onglet = E.onglet;
   Stockage.ecrire(CLE, JSON.stringify(r.etat));
   charger();
@@ -7163,14 +7178,14 @@ function publier(prise){
   var etat = etatPublic(), codes = {};
   E.joueurs.forEach(function(j){ codes[codeDe(j.id)] = j.id; });
   var empreinte = JSON.stringify([etat, codes]);
-  var plus = LIGNE ? supplementEnLigne(prise) : null;
+  var plus = LIGNE ? supplementEnLigne(prise) : null, jalon = !!lien.jalon;
   var paquet = paquetImages();
   if (!prise && empreinte === lien.publie && !plus && !paquet.poids) return;
   bravosPublies = JSON.stringify(direct.bravos);
   etiqueterClameur();
   envoyer(Object.assign({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur },
-                          refs:paquet.refs, images:paquet.images }, plus),
-          function(r){ lien.publie = empreinte; if (imagesRecues(paquet, r.manque)) lien.sale = true; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
+                          refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon } : null),
+          function(r){ lien.publie = empreinte; if (jalon) lien.jalon = false; if (imagesRecues(paquet, r.manque)) lien.sale = true; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
 }
 function envoyer(corps, fait){
   lien.enCours = true; lien.sale = false;
@@ -7392,6 +7407,94 @@ function montrerCode(titre, description, u){
   document.getElementById("code-fermer").focus();
 }
 function fermerCode(){ document.getElementById("code-grand").classList.remove("actif"); }
+
+/* ==========================================================================
+   13 quinquies. LES SAUVEGARDES
+   L'annulation défait les derniers gestes, tant que la page reste ouverte. Ceci
+   sert au reste : la soirée effacée par erreur, ou découverte abîmée le
+   lendemain. Une copie se prend toute seule, au plus aux dix minutes, et juste
+   avant tout ce qui remplace la soirée d'un coup. En ligne, c'est le serveur qui
+   les garde ; ailleurs, ce navigateur.
+   ========================================================================== */
+var CLE_COPIES = "tourneo-copies";
+var COPIES_ICI = 8, DELAI_COPIE = 10 * 60 * 1000;
+var copies = { ouvert:false, liste:null, message:"" };
+
+function resumeSoiree(e){
+  var jeux = (e.epreuves || []).length, joues = (e.epreuves || []).filter(function(x){ return x.statut === "terminee"; }).length, j = (e.joueurs || []).length;
+  if (!j && !jeux && !(e.propositions || []).length) return "";       // rien à garder
+  return pluriel(j, "joueur") + " · " + (joues ? pluriel(joues, "jeu", "x") + " sur " + jeux : pluriel(jeux, "jeu", "x"));
+}
+function lireCopies(){
+  try { var l = JSON.parse(Stockage.lire(CLE_COPIES) || "[]"); return Array.isArray(l) ? l : []; } catch(e){ return []; }
+}
+// `photo` : ce que rend instantane(). Celle de la soirée d'avant le geste.
+function copierIci(photo, force){
+  if (LIGNE || SPECTATEUR || !photo) return;
+  var l = lireCopies(), dernier = l[0], o;
+  if (dernier && (!force && Date.now() - dernier.quand < DELAI_COPIE || dernier.photo === photo)) return;
+  try { o = JSON.parse(photo); } catch(e){ return; }
+  var r = resumeSoiree(o.e);
+  if (!r) return;
+  l = [{ q:id(), quand:Date.now(), resume:r, photo:photo }].concat(l).slice(0, COPIES_ICI);
+  // Les jaquettes prennent peut-être déjà toute la place : on garde ce qui entre.
+  while (l.length && !Stockage.ecrire(CLE_COPIES, JSON.stringify(l)) && Stockage.dispo) l.pop();
+}
+/* À appeler juste avant d'effacer, d'archiver ou de remplacer la soirée. En
+   ligne, la prochaine publication dit au serveur de copier ce qu'il a avant
+   de l'écraser : la soirée d'avant, justement. */
+function copieAvant(){ if (LIGNE) lien.jalon = true; else copierIci(instantane(), true); }
+
+/* --- Y revenir ------------------------------------------------------------- */
+function ouvrirCopies(){
+  copies.ouvert = !copies.ouvert; copies.liste = null; copies.message = "";
+  if (!copies.ouvert) return;
+  if (!LIGNE){ copies.liste = lireCopies(); return; }
+  appel("/api/hote/sauvegardes").then(function(r){ copies.liste = r.copies || []; rendreDoux(); })
+    .catch(function(){ copies.message = "Le serveur ne répond pas. Réessayez dans un instant."; rendreDoux(); });
+}
+function reprendreCopie(q){
+  var c = (copies.liste || []).filter(function(o){ return o.q === q; })[0];
+  if (!c || !confirm("Revenir à la soirée " + momentDe(c.quand) + " ?\n\nCelle de maintenant est gardée aussi : vous pourrez y revenir.")) return;
+  if (!LIGNE){ var o = JSON.parse(c.photo); poserCopie({ etat:o.e, prive:{ archives:o.a } }); return; }
+  appel("/api/hote/sauvegarde?q=" + encodeURIComponent(q)).then(poserCopie)
+    .catch(function(){ copies.message = "Cette copie n'a pas pu être lue."; rendreDoux(); });
+}
+function poserCopie(r){
+  if (!r || !r.etat) return;
+  var avant = instantane(), onglet = E.onglet, prive = r.prive || {};
+  copieAvant();
+  E = etatDepuis(r.etat);
+  E.onglet = onglet;
+  var c = lireCodes();
+  Object.keys(r.codes || {}).forEach(function(code){ c[r.codes[code]] = code; });
+  Stockage.ecrire(CLE_CODES, JSON.stringify(c));
+  // La ligue ne perd rien de ce qui s'est ajouté depuis, sauf cette soirée-ci :
+  // rouverte, elle y compterait deux fois.
+  var connues = (prive.archives || []).map(function(s){ return s.id; });
+  ecrireArchives(lireArchives().filter(function(s){ return !s.soiree || s.soiree !== E.soiree || connues.indexOf(s.id) !== -1; }));
+  reprendreArchives(prive.archives);
+  if (prive.images){ var im = lireImages(); im.noms = Object.assign({}, prive.images, im.noms); garderImages(); }
+  adopterClameur(r.direct && r.direct.clameur);
+  copies.ouvert = false; copies.liste = null;
+  fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
+  memoriser(avant, "copie");
+  rendre();
+}
+
+function momentDe(t){
+  var d = new Date(t), jour = new Date(d).setHours(0,0,0,0), aujourdhui = new Date().setHours(0,0,0,0), ecart = Math.round((aujourdhui - jour) / 86400000);
+  return (ecart === 0 ? "d'aujourd'hui" : ecart === 1 ? "d'hier" : "du " + d.toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" })) + ", " + heureDe(d);
+}
+function heureDe(d){ return d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2); }
+function listeCopies(){
+  if (!copies.ouvert) return "";
+  if (copies.message) return '<p class="petit" style="margin:12px 0 0;color:var(--alerte)">'+esc(copies.message)+'</p>';
+  if (!copies.liste) return '<p class="petit sourdine" style="margin:12px 0 0">Un instant…</p>';
+  if (!copies.liste.length) return '<p class="petit sourdine" style="margin:12px 0 0">Aucune copie encore. La première se prend toute seule, dans les dix minutes.</p>';
+  return '<div class="copies">'+copies.liste.map(function(c){
+    return '<button class="copie" data-act="copie-reprendre" data-q="'+esc(c.q)+'"><b>'+esc(momentDe(c.quand).replace(/^(d'|du )/, ""))+'</b><span>'+esc(c.resume)+'</span></button>'; }).join("")+'</div>';
+}
 
 /* ==========================================================================
    13 ter. LA PAGE DU JOUEUR — sur son téléphone

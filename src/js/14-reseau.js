@@ -78,14 +78,14 @@ function publier(prise){
   var etat = etatPublic(), codes = {};
   E.joueurs.forEach(function(j){ codes[codeDe(j.id)] = j.id; });
   var empreinte = JSON.stringify([etat, codes]);
-  var plus = LIGNE ? supplementEnLigne(prise) : null;
+  var plus = LIGNE ? supplementEnLigne(prise) : null, jalon = !!lien.jalon;
   var paquet = paquetImages();
   if (!prise && empreinte === lien.publie && !plus && !paquet.poids) return;
   bravosPublies = JSON.stringify(direct.bravos);
   etiqueterClameur();
   envoyer(Object.assign({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur },
-                          refs:paquet.refs, images:paquet.images }, plus),
-          function(r){ lien.publie = empreinte; if (imagesRecues(paquet, r.manque)) lien.sale = true; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
+                          refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon } : null),
+          function(r){ lien.publie = empreinte; if (jalon) lien.jalon = false; if (imagesRecues(paquet, r.manque)) lien.sale = true; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
 }
 function envoyer(corps, fait){
   lien.enCours = true; lien.sale = false;

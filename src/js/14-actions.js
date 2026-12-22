@@ -383,6 +383,7 @@ function traiterClic(a, b){
     case "archiver":
       if (!confirm("Verser le classement dans la ligue, puis effacer les résultats de la soirée ?\n\n" +
                    "Les joueurs et les jeux sont conservés pour la prochaine fois.")) return;
+      copieAvant();
       if (!archiverSoiree()){ alert("Rien à archiver : ajoutez des joueurs d'abord."); return; }
       // Les défis appartiennent à la soirée, pas au programme.
       E.epreuves = E.epreuves.filter(function(x){ return !x.defi; });
@@ -404,10 +405,13 @@ function traiterClic(a, b){
       ecrireArchives(arch);
       break;
 
+    case "copies": ouvrirCopies(); break;
+    case "copie-reprendre": reprendreCopie(b.getAttribute("data-q")); return;
     case "exporte": exporter(); return;
     case "importe": document.getElementById("fichier-import").click(); return;
     case "reinit":
       if (!confirm("Effacer entièrement la soirée en cours ? Les archives de ligue sont conservées.")) return;
+      copieAvant();
       Stockage.effacer(CLE);
       E = etatVierge();
       fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
@@ -528,6 +532,7 @@ function importer(input){
     try {
       var o = JSON.parse(fr.result);
       if (!o || !Array.isArray(o.joueurs)) throw new Error("format");
+      copieAvant();
       reprendreArchives(o.archives);
       reprendreImages(o.images);
       delete o.archives; delete o.images;
@@ -547,6 +552,7 @@ function importer(input){
 /* --- soirée d'exemple --- */
 function chargerExemple(){
   if (E.joueurs.length && !confirm("Remplacer le contenu actuel par la soirée d'exemple ?")) return;
+  copieAvant();
   E = etatVierge();
   ["Fred","Marie","Tommy","Sophie","Ludo","Ariane"].forEach(function(n,i){
     E.joueurs.push({ id:id(), nom:n, couleur:PALETTE[i % PALETTE.length], portrait:":"+PERSONNAGES[i][0] });

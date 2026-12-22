@@ -53,11 +53,12 @@ function vueReglages(){
 
   h += blocAcces() + '<h2 class="titre">Données</h2><div class="carte"><p class="petit sourdine" style="margin-top:0">'+(!Stockage.dispo
       ? 'La sauvegarde est bloquée dans ce navigateur. Exportez régulièrement, ou téléchargez ce fichier et ouvrez-le directement.'
-      : LIGNE ? 'Gardées ici et sur votre serveur, au fil de la saisie.' : 'Gardées dans ce navigateur. Exportez avant de changer d\'appareil.')+'</p>'+
+      : LIGNE ? 'Gardées ici et sur votre serveur.' : 'Gardées dans ce navigateur. Exportez avant de changer d\'appareil.')+'</p>'+
     '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+
       '<button class="btn" data-act="exporte">Exporter</button><button class="btn" data-act="importe">Importer</button>'+
+      (MIROIR ? '' : '<button class="btn" data-act="copies" data-focus="copies" aria-expanded="'+copies.ouvert+'">'+(copies.ouvert ? 'Fermer les copies' : 'Revenir en arrière')+'</button>')+
       (LIGNE && HOTE ? '<button class="btn" data-act="quitter-appareil">Oublier sur cet appareil</button>' : '')+
-      '<button class="btn danger pousse" data-act="reinit">Tout effacer</button></div>'+
+      '<button class="btn danger pousse" data-act="reinit">Tout effacer</button></div>'+listeCopies()+
     '<input type="file" id="fichier-import" accept="application/json,.json" hidden></div>';
 
   return h + '<div class="petit sourdine" style="text-align:center;padding:10px 0 20px">'+

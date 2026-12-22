@@ -173,6 +173,10 @@ input[type=text],input[type=search],input[type=password],input[type=number],sele
 input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
 input[type=color]{background:none;border:1px solid var(--ligne);border-radius:9px;width:46px;height:44px;padding:3px;flex:0 0 auto}
 .champ{display:block;margin-bottom:14px}
+.copies{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:14px;max-height:340px;overflow-y:auto}
+.copie{display:flex;flex-direction:column;gap:2px;min-height:var(--tap);padding:10px 13px;border:1px solid var(--ligne);border-radius:12px;text-align:left}
+.copie b{font-size:.9rem;font-weight:700} .copie b::first-letter{text-transform:uppercase} .copie span{font-size:.78rem;color:var(--sourdine)}
+.copie:active{transform:scale(.98)}
 .champ .nom{display:block;margin-bottom:6px;font-size:.82rem;font-weight:650}
 label.champ .aide{display:block;margin-top:6px;font-size:.77rem;color:var(--sourdine);line-height:1.45}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}

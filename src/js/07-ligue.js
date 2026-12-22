@@ -23,6 +23,7 @@ function archiverSoiree(){
   var a = lireArchives();
   a.unshift({
     id: id(),
+    soiree: E.soiree,
     nom: E.nom,
     date: new Date().toISOString().slice(0,10),
     nbJeux: E.epreuves.filter(function(x){ return calculerEpreuve(x).classee; }).length,

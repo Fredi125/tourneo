@@ -53,6 +53,9 @@ ECOUTES_MAX = 300     # au-delà, ce n'est plus une soirée d'amis
 # Ce qui peut attendre l'ouverture de la soirée : rien qui touche une partie.
 DIFFERABLES = ("envie", "apporte", "propose", "propose-retire", "nom", "couleur", "cri", "portrait")
 INSCRIPTIONS_EN_ATTENTE = 60
+# Les copies de sûreté : une aux dix minutes au plus, les dernières au complet,
+# puis une par jour.
+COPIE_DELAI, COPIES_RECENTES, COPIES_JOURS = 10 * 60, 24, 14
 DEMANDES_PAR_PERSONNE = 80
 # Un mot de passe d'homme se devine, une clé non : on compte les essais ratés,
 # tous visiteurs confondus, puisque derrière un serveur web ils se ressemblent.
@@ -135,6 +138,36 @@ class Coffre:
     def garder(self, texte):
         self._ecrire(self.fichier, texte)
 
+    # Les copies de sûreté. Le nom du fichier dit quand ; il fait aussi l'ordre.
+    def _copies(self):
+        d = self.dossier / "copies"
+        d.mkdir(exist_ok=True, mode=0o700)
+        return sorted((f for f in d.glob("*.json") if f.stem.isdigit()), key=lambda f: int(f.stem), reverse=True)
+
+    def copier(self, o):
+        """Pose une copie, puis fait le ménage : les plus récentes restent
+        toutes, les autres à raison d'une par jour."""
+        faites = self._copies()
+        q = max([int(time.time() * 1000)] + [int(f.stem) + 1 for f in faites[:1]])
+        self._ecrire(self.dossier / "copies" / f"{q}.json", json.dumps(o, ensure_ascii=False, separators=(",", ":")))
+        jours = set()
+        for i, f in enumerate(self._copies()):
+            jour = time.strftime("%Y-%m-%d", time.localtime(int(f.stem) / 1000))
+            if i >= COPIES_RECENTES and (jour in jours or len(jours) >= COPIES_JOURS):
+                f.unlink(missing_ok=True)
+            jours.add(jour)
+
+    def lire_copie(self, q):
+        try:
+            o = json.loads((self.dossier / "copies" / f"{int(q)}.json").read_text(encoding="utf-8"))
+            return o if isinstance(o, dict) else None
+        except (OSError, ValueError):
+            return None
+
+    def lire_copies(self):
+        """[(q, copie)] de la plus récente à la plus ancienne."""
+        return [(f.stem, o) for f in self._copies() for o in [self.lire_copie(f.stem)] if o]
+
     # Les images à part : la soirée se réécrit à chaque point, elles jamais.
     def lire_images(self):
         try:
@@ -171,13 +204,16 @@ class Relais:
         self.portier, self.rates, self.codes_rates = threading.Lock(), [], []
         self.images, self.images_sales = coffre.lire_images() if coffre else {}, False
         self.refs, self.deposees = set(), {}   # images que l'hôte réclame ; portraits tout juste arrivés
+        self.resume, self.copies = "", []      # ce que l'hôte dit de la soirée ; [{q, resume, refs}]
         if coffre:
             self._reprendre_du_disque(coffre.lire())
+            self._relire_les_copies()
 
     def _reprendre_du_disque(self, o):
         self.etat, self.prive = o.get("etat"), o.get("prive")
         self.codes, self.direct = o.get("codes") or {}, o.get("direct") or {}
         self.invitation, self.code_court = o.get("invitation") or "", o.get("code_court") or ""
+        self.resume, self.refs = o.get("resume") or "", set(o.get("refs") or [])
         self.file = o.get("file") or []
         self.v_etat, self.v_file, self.numero = (int(o.get(k) or 0) for k in ("v_etat", "v_file", "numero"))
 
@@ -190,8 +226,9 @@ class Relais:
                     return
                 self.sale = False
                 images, self.images_sales = dict(self.images) if self.images_sales else None, False
-                texte = json.dumps({k: getattr(self, k) for k in (
-                    "etat", "prive", "codes", "direct", "invitation", "code_court", "file", "v_etat", "v_file", "numero")},
+                texte = json.dumps(dict({k: getattr(self, k) for k in (
+                    "etat", "prive", "codes", "direct", "invitation", "code_court", "file", "v_etat", "v_file", "numero", "resume")},
+                    refs=sorted(self.refs)),
                     ensure_ascii=False, separators=(",", ":"))
             try:
                 if images is not None:
@@ -246,6 +283,9 @@ class Relais:
             if session != self.session:
                 return {"releve": True}
             self.hote_vu = time.monotonic()
+            if "etat" in corps:
+                self._copier_avant(bool(corps.get("jalon")))
+                self.resume = court(corps.get("resume"), 80)
             # Avant l'état : un téléphone prévenu trop tôt demanderait une
             # image qui n'est pas encore là.
             manque = self._ranger_images(corps)
@@ -266,6 +306,31 @@ class Relais:
             self._bouge()
             return {"ok": True, "v": self.v_etat, "manque": manque}
 
+    # ── les copies de sûreté ────────────────────────────────────────────
+    def _relire_les_copies(self):
+        self.copies = [{"q": q, "resume": o.get("resume") or "", "refs": o.get("refs") or []} for q, o in self.coffre.lire_copies()]
+
+    def _copier_avant(self, jalon):
+        """Garde la soirée telle qu'elle est, avant que la suivante l'écrase.
+        L'écran principal dit quand c'est important ; le reste du temps, une
+        copie aux dix minutes suffit."""
+        if not self.coffre or not self.etat or not self.resume:
+            return
+        derniere = int(self.copies[0]["q"]) / 1000 if self.copies else 0
+        if not jalon and time.time() - derniere < COPIE_DELAI:
+            return
+        prive = {k: v for k, v in (self.prive or {}).items() if k != "invitation"}
+        try:
+            self.coffre.copier({"resume": self.resume, "etat": self.etat, "codes": self.codes, "direct": self.direct,
+                                "prive": prive, "refs": sorted(self.refs)})
+            self._relire_les_copies()
+        except OSError as e:
+            print("La copie de sûreté n'a pas pu se faire :", e, file=sys.stderr)
+
+    def lister_copies(self):
+        with self.verrou:
+            return {"copies": [{"q": c["q"], "quand": int(c["q"]), "resume": c["resume"]} for c in self.copies]}
+
     def _ranger_images(self, corps):
         """Prend les images qui arrivent, oublie celles dont plus personne ne
         se sert, et dit lesquelles manquent."""
@@ -281,7 +346,7 @@ class Relais:
         # Un portrait qui attend dans la file, ou qui vient d'arriver, n'est
         # pas encore connu de l'écran principal : ce n'est pas une raison pour
         # le jeter.
-        garde = self.refs | self._refs_de_la_file() | set(self.deposees)
+        garde = self.refs | self._refs_de_la_file() | set(self.deposees) | {r for c in self.copies for r in c["refs"]}
         gardees = {r: d for r, d in self.images.items() if r in garde}
         if len(gardees) != len(self.images):
             self.images, self.images_sales = gardees, True
@@ -705,6 +770,15 @@ def fabrique_guichet(relais, port, adresses, domaine=None, cle=None, version="")
             if en_ligne and url.path == "/api/hote/reprendre":
                 if self._admis(True):
                     self._json(relais.reprendre())
+                return
+            if en_ligne and url.path == "/api/hote/sauvegardes":
+                if self._admis(True):
+                    self._json(relais.lister_copies())
+                return
+            if en_ligne and url.path == "/api/hote/sauvegarde":
+                if self._admis(True):
+                    o = relais.coffre.lire_copie(nombre("q"))
+                    self._json(o or {"erreur": "introuvable"}, 200 if o else 404)
                 return
             if en_ligne and url.path == "/api/invite/programme":
                 if self._admis(False):

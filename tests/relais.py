@@ -261,7 +261,7 @@ verifie("il se choisit avec la clé, pas autrement", ligne("POST", "/api/hote/ac
         and ligne("POST", "/api/hote/acces", {"nom": "Lou", "mdp": "canard-boiteux"}, CLE)[1] == {"ok": True, "acces": "Lou"})
 r = entrer(" lou ", "canard-boiteux")
 verifie("le bon mot de passe donne la clé", r == {"ok": True, "cle": CLE})
-verifie("rien de lisible n'est gardé", b"canard" not in b"".join(f.read_bytes() for f in pathlib.Path(dossier.name).iterdir()))
+verifie("rien de lisible n'est gardé", b"canard" not in b"".join(f.read_bytes() for f in pathlib.Path(dossier.name).rglob("*") if f.is_file()))
 r = [entrer("Lou", "canard-boiteuz"), entrer("Max", "canard-boiteux")]
 verifie("un mauvais nom et un mauvais mot de passe se ressemblent", r[0] == r[1] and "cle" not in r[0], r)
 for _ in range(S.ESSAIS_MAX - 2):
@@ -273,6 +273,42 @@ ligne("POST", "/api/hote/acces", {"nom": "", "mdp": ""}, CLE)
 verifie("on peut le retirer", "encore choisi" in entrer("Lou", "canard-boiteux")["texte"])
 s, _, r = ligne("GET", "/admin", brut=True)
 verifie("/admin mène à la porte", s == 302 and r.getheader("Location") == "/#admin")
+
+# ── Les copies de sûreté ──
+def pose(nom, **plus):
+    return ligne("POST", "/api/hote/publier", dict({"session": "C", "etat": {"nom": nom}, "resume": nom, "codes": {"CA": "a"}}, **plus), CLE)[1]
+
+
+def copies():
+    return ligne("GET", "/api/hote/sauvegardes", cle=CLE)[1]["copies"]
+
+
+def reprise(q):
+    return ligne("GET", f"/api/hote/sauvegarde?q={q}", cle=CLE)
+
+
+pose("un", prise=True, prive={"archives": [7], "invitation": {"code": "SECRET"}, "images": {}}, refs=[R1], images={R1: W})
+pose("deux", refs=[R1])
+verifie("une copie se prend, puis pas une autre avant dix minutes", [c["resume"] for c in copies()] == ["un"] and pose("trois") and len(copies()) == 1, copies())
+pose("", jalon=True, refs=[])
+c = copies()
+verifie("tout effacer garde d'abord ce qu'il y avait", [x["resume"] for x in c] == ["trois", "un"], c)
+s, r = reprise(c[0]["q"])
+verifie("elle se relit au complet, sans l'invitation", s == 200 and r["etat"] == {"nom": "trois"} and r["codes"] == {"CA": "a"}
+        and r["prive"] == {"archives": [7], "images": {}}, r)
+verifie("ses images ne sont pas jetées", srv.relais.images.get(R1) == W)
+verifie("une soirée vide ne fait pas de copie", pose("quatre", jalon=True) and len(copies()) == 2)
+verifie("personne d'autre ne les voit", [ligne("GET", x)[0] for x in ("/api/hote/sauvegardes", f"/api/hote/sauvegarde?q={c[0]['q']}")] == [403, 403])
+verifie("une copie inconnue ne casse rien", [reprise(q)[0] for q in ("1", "../organisateur", "")] == [404] * 3)
+srv.relais.garder(); srv.shutdown(); srv = allumer()
+verifie("elles survivent à un redémarrage, images comprises", len(copies()) == 2 and srv.relais.images.get(R1) == W and srv.relais.resume == "quatre")
+d = pathlib.Path(dossier.name) / "copies"
+for j in range(1, 20):
+    for h in range(3):
+        (d / f"{int((time.time() - j * 86400 - h * 60) * 1000)}.json").write_text('{"resume":"x"}', encoding="utf-8")
+srv.relais.coffre.copier({"resume": "neuve"})
+reste = srv.relais.coffre.lire_copies()
+verifie("les récentes restent, puis une par jour, deux semaines", 24 < len(reste) <= 24 + 14 and reste[0][1]["resume"] == "neuve", len(reste))
 (pathlib.Path(dossier.name) / "soiree.json").write_text("{cassé", encoding="utf-8")
 verifie("une soirée illisible est mise de côté, pas effacée", S.Coffre(dossier.name).lire() == {}
         and (pathlib.Path(dossier.name) / "soiree.abimee.json").exists())

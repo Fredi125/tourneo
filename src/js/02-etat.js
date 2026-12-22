@@ -186,7 +186,7 @@ var LIB_ACTION = {
   "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
   "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",
   "prop-retenir":"l'ajout d'un jeu", "prop-ecarter":"le retrait d'une proposition",
-  "prop-bascule":"l'ouverture des propositions", "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne"
+  "prop-bascule":"l'ouverture des propositions", "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne", "copie":"le retour à une copie"
 };
 // Douze gestes suffisaient quand Fred était seul à toucher l'écran. Avec dix
 // téléphones, sa propre erreur disparaîtrait sous les choix des autres.
@@ -202,6 +202,7 @@ function instantane(){
 function memoriser(avant, action, auteur, serie){
   if (avant === null || SPECTATEUR) return;
   if (instantane() === avant) return;
+  copierIci(avant);
   var haut = historique[historique.length-1];
   if (auteur && haut && haut.auteur === auteur && haut.serie === serie){ majAnnuler(); return; }
   historique.push({ etat:avant, libelle: LIB_ACTION[action] || "la dernière modification",
