@@ -84,6 +84,7 @@ const EXPORTS = [
   "recevoirFile", "trancherHomonyme", "file:()=>file", "blocInvitation", "invitationOuverte", "LIGNE",
   "confirmerEnLigne", "declarerPasse", "pointsPasse", "proposer", "retirerProposition", "manqueApport", "enPreparation", "etatDepuis", "appliquerFile",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
+  "PETITS", "totaux", "horsCourse", "toucherPetit", "lancerPetit", "rouvrirPetit", "changerPetit", "verdictPetit", "direPetit", "tuilesRegles",
   "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
   "reprendreImages", "CONSOLES", "VEDETTES", "SYNONYMES", "cleNom", "jeuDepuisNom", "retirable", "vueDe", "normaliserDefis:()=>0",
@@ -841,6 +842,65 @@ groupe("Gestes venus des téléphones");
   verifie("un code tient d'une fois à l'autre", code === A.codeDe("j2") && /^[A-HJKMNP-Z2-9]{10}$/.test(code));
   verifie("il ne voyage ni vers les téléphones ni dans la photo d'annulation",
     !JSON.stringify(A.etatPublic()).includes(code) && !A.instantane().includes(code));
+}
+
+/* ── Petits jeux ────────────────────────────────────────────────────── */
+groupe("Petits jeux");
+{
+  let E = neuf();
+  const pret = (nom, qui = ["j0", "j1", "j2", "j3"]) => { E = neuf(); const x = A.jeuDepuisNom(nom); x.envies = qui.slice(); E.epreuves = [x]; geste("petit-lancer", { "data-ep": x.id }); return x; };
+  const pts = (x) => { const r = A.calculerEpreuve(x).parJoueur; return Object.keys(r).map((j) => r[j].pts); };
+  let x = pret("Jenga");
+  egal("on lance sans déclarations : il n'y a rien à déclarer", [x.petit, x.statut, x.participants.length, x.manches.length], ["perdant", "en_jeu", 4, 1]);
+  egal("rien de touché, rien de compté", [A.calculerEpreuve(x).classee, pts(x)], [false, [null, null, null, null]]);
+  geste("petit-toucher", { "data-ep": x.id, "data-j": "j2" });
+  egal("le perdant perd deux points, les autres en gagnent un", pts(x), [1, 1, -2, 1]);
+  egal("qui ne joue pas n'y gagne ni n'y perd", [A.calculerEpreuve(x).parJoueur.j4, A.totaux().j4.total], [undefined, 0]);
+  egal("il se dit en trois mots", A.direPetit(x), "Carmen a perdu");
+  geste("manche-plus", { "data-ep": x.id }); geste("petit-toucher", { "data-ep": x.id, "data-j": "j0" });
+  egal("une deuxième tour s'additionne", pts(x), [-1, 2, -1, 2]);
+  geste("petit-toucher", { "data-ep": x.id, "data-j": "j0" });
+  egal("toucher encore efface", pts(x), [1, 1, -2, 1]);
+  A.annuler(); x = A.getE().epreuves[0];
+  egal("INVARIANT : ça s'annule", pts(x), [-1, 2, -1, 2]);
+
+  x = pret("UNO"); geste("petit-toucher", { "data-ep": x.id, "data-j": "j1" });
+  egal("un gagnant prend trois points, personne n'en perd", pts(x), [0, 3, 0, 0]);
+  geste("petit-toucher", { "data-ep": x.id, "data-j": "j3" });
+  egal("ils peuvent être deux, comme au loup-garou", [pts(x), A.direPetit(x)], [[0, 3, 0, 3], "Bruno et Dorval ont gagné"]);
+  geste("petit-toucher", { "data-ep": x.id, "data-j": "j3" });
+  geste("joueur-retire", { "data-j": "j1" });
+  egal("si le gagnant s'en va, personne n'hérite de sa victoire", pts(x), [0, 0, 0]);
+  const espere = (t, n) => (A.PETITS[t].touche + (n - 1) * A.PETITS[t].autres) / n;
+  verifie("dès trois joueurs, participer ne fait rien perdre en moyenne", [3, 4, 6, 10].every((n) => espere("perdant", n) >= 0 && espere("gagnant", n) >= 0));
+
+  x = pret("Jenga");
+  const g = (type, j, plus = {}) => A.traiterGeste({ type, j, ep: x.id, ...plus });
+  verifie("ni camp, ni pari, ni tour à passer, même demandés du téléphone", [g("suit", "j4", { p: "j0" }), g("parie", "j4", { p: "j0" }), g("passe", "j4"), g("envie", "j4", { val: true })].every(Boolean) &&
+    !Object.keys(x.affiliations).length && !Object.keys(x.paris).length && !x.abstentions.length);
+  x.manches[0].rangs = { j0: 1, j1: 1, j2: 1, j3: 2 }; x.statut = "terminee"; x.rangFin = 1;
+  const gros = A.normaliserEpreuve({ id: "k", nom: "Catan", statut: "terminee", rangFin: 2, participants: ["j0", "j1"], manches: [{ id: "m", rangs: { j0: 1, j1: 2 } }] });
+  E.epreuves.push(gros);
+  egal("le bonus compte au cumul, sans plomber la moyenne", [A.totaux().j0.total, A.classementMoyenne()[0].moyenne, A.classementMoyenne()[0].jeux], [11, 10, 1]);
+  egal("il ne départage personne", A.classement()[0].crit.victoires, 1);
+  E.epreuves = [x, A.normaliserEpreuve({ id: "u", nom: "Jenga", petit: "perdant" })]; x.manches[0].rangs = { j0: 1, j3: 2 }; x.participants = ["j0", "j3"];
+  verifie("trois points se rattrapent encore : personne n'est hors course trop tôt", !A.horsCourse(A.classement()).j3);
+
+  E = neuf(); x = A.jeuDepuisNom("Jenga"); E.epreuves = [x];
+  geste("ep-petit", { "data-ep": x.id, "data-v": "" });
+  egal("un bouton le remet au classement", [x.petit, A.aEstrades(x)], ["", false]);
+  x.statut = "declarations"; x.participants = ["j0", "j1"]; x.affiliations = { j2: "j0" }; x.paris = { j3: "j1" };
+  geste("ep-petit", { "data-ep": x.id, "data-v": "gagnant" });
+  egal("ou le change pendant les déclarations, sans perdre les inscrits", [x.statut, x.envies, x.affiliations, x.paris], ["a_venir", ["j0", "j1"], {}, {}]);
+  geste("petit-lancer", { "data-ep": x.id });
+  verifie("une fois lancé, ça ne bouge plus", !!A.changerPetit(x, "perdant") && x.petit === "gagnant");
+
+  const avant = (o, version = 4) => A.etatDepuis({ version, joueurs: [], epreuves: [Object.assign({ nom: "Jenga", manches: [{ rangs: {} }, { rangs: {} }, { rangs: {} }] }, o)] }).epreuves[0];
+  egal("un Jenga déjà au programme prend la règle", [avant({}).petit, avant({}).manches.length], ["perdant", 1]);
+  egal("pas s'il est commencé, réglé à la main ou d'une soirée récente", [avant({ statut: "terminee" }), avant({ poids: 2 }), avant({ mode: "manuel" }), avant({}, 5)].map((e) => e.petit), ["", "", "", ""]);
+  egal("un défi reste un duel, même à UNO", A.normaliserEpreuve({ nom: "Défi : UNO", petit: "gagnant", defi: { de: "j0", a: "j1" }, places: 2 }).petit, "");
+  verifie("les joueurs lisent la règle avec les autres", /Petits jeux/.test(A.tuilesRegles(false)) && /\u22122/.test(A.tuilesRegles(false)));
+  egal("chaque petit jeu du catalogue est d'un type connu, sans poids ni places", A.catalogue().filter((o) => o.g.petit && (!A.PETITS[o.g.petit] || o.g.poids !== 1 || o.g.places)).map((o) => o.g.nom), []);
 }
 
 /* ── Portraits ──────────────────────────────────────────────────────── */

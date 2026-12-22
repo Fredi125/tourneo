@@ -43,7 +43,7 @@ function chercherJeux(texte){
    jamais joué. Un jeu inventé par la gang n'en a pas, et c'est correct. */
 function ficheJeu(nom){
   var f = familleDuNom(nom), o = f && catalogue().filter(function(c){ return c.cle === f.cle; })[0];
-  return o ? { nom:o.g.nom, joueurs:combienJouent(o.g), resume:o.g.resume, icone:o.g.icone } : null;
+  return o ? { nom:o.g.nom, joueurs:combienJouent(o.g), resume:o.g.resume, icone:o.g.icone, petit:o.g.petit || "" } : null;
 }
 function combienJouent(g){
   var min = g.joueurs[0], max = g.joueurs[1];
@@ -64,7 +64,7 @@ function agir(quoi){ return (TELEPHONE ? 'data-tel="' : 'data-act="')+quoi+'"'; 
 function tuileCatalogue(o){
   if (TELEPHONE) return telTuile(o);
   var g = o.g, x = auProgramme(o.cle), idee = !x && jeuNomme(g.nom), libre = !x || retirable(x);
-  var details = [g.console ? CONSOLES[g.console].court : "", g.places === 2 ? "duel" : "", g.poids > 1 ? "compte double" : ""].filter(Boolean);
+  var details = [g.console ? CONSOLES[g.console].court : "", g.places === 2 ? "duel" : "", g.petit ? "petit jeu" : "", g.poids > 1 ? "compte double" : ""].filter(Boolean);
   return '<button class="jeu-cat'+(x ? ' pris' : '')+'" data-act="'+(x ? 'retirer-preset' : 'ajouter-preset')+'" data-nom="'+esc(g.nom)+'" data-depot="'+esc(g.nom)+'" '+
     'aria-pressed="'+!!x+'" title="'+esc(combienJouent(g)+". "+g.resume)+'"'+(libre ? '' : ' disabled')+'><span class="v">'+balise({ nom:g.nom, image:imageDuNom(g.nom), icone:g.icone })+
       (x ? '<span class="coche" aria-hidden="true">&#10003;</span>' : idee && proposition(idee.id) ? '<span class="ruban">Idée de la gang</span>' : '')+'</span>'+
@@ -124,7 +124,7 @@ function catalogueJeux(){
     (imagesOuvertes || importEnCours ? blocImages() : '')+
     '<div id="cat-resultats">'+resultatsCatalogue()+'</div>'+
     '<div class="cat-pied'+(vu ? ' avec-fiche' : '')+'">'+(vu ? '<div class="cat-fiche" role="status">'+
-        balise({ nom:vu.nom, image:imageDuNom(vu.nom), icone:vu.icone })+'<span class="t"><b>'+esc(vu.nom)+'</b> <em>'+esc(vu.joueurs)+'</em><span>'+esc(vu.resume)+'</span></span></div>' : '')+
+        balise({ nom:vu.nom, image:imageDuNom(vu.nom), icone:vu.icone })+'<span class="t"><b>'+esc(vu.nom)+'</b> <em>'+esc(vu.joueurs)+(vu.petit ? ' &middot; petit jeu' : '')+'</em><span>'+esc(vu.resume)+'</span></span></div>' : '')+
       '<span><b>'+n+'</b> '+(n > 1 ? 'jeux' : 'jeu')+' au programme</span><button class="btn primaire" data-act="fermer-preset">Terminé</button></div>';
 }
 

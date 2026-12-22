@@ -220,6 +220,30 @@ récompenser le pouce le plus rapide. On retient seulement combien chacun
 en a tapé, à côté de la soirée (`tourneo-clameur`), pour le prix du
 vacarme.
 
+### Les petits jeux
+
+`05-petits.js`, et `11-petits.js` pour l'écran principal. Jenga n'a qu'un
+perdant, UNO n'a qu'un gagnant : au barème, ils donnaient presque dix points à
+tout le monde, trois fois de suite. Fred a voulu un bonus ou un malus, sans
+pénaliser qui ne joue pas.
+
+- `x.petit` vaut `"gagnant"` (+3, 0 aux autres), `"perdant"` (−2, +1 aux
+  autres) ou rien. Trois points d'écart, autant qu'un pari réussi, et **dès
+  trois joueurs participer ne fait rien perdre en moyenne** : un test le garde.
+- **Qui ne joue pas touche zéro**, dans les deux sens. Ni camp, ni pari, ni tour
+  à passer ; le poids, les places et le barème ne s'y appliquent pas.
+- Il passe donc de `a_venir` à `en_jeu` **sans déclarations** : il n'y a rien à
+  verrouiller. `refusVerrou()` refuse tout choix, même venu d'un téléphone.
+- On touche une personne et c'est noté ; plusieurs, si une équipe gagne. Les
+  rangs 1 et 2 servent de marque, pour que manches et exports ne changent pas.
+- **Il compte au cumul, jamais dans la moyenne ni dans le départage** : trois
+  points feraient chuter la moyenne de qui ose y jouer.
+- Le total peut descendre sous zéro. `horsCourse()` compte aussi ce que le
+  meneur peut perdre.
+- Le récapitulatif ne garde pas le nom des perdants.
+- Réservé aux jeux courts. Catan n'a qu'un gagnant aussi, mais il prend la
+  soirée : il reste au classement.
+
 ### Les défis
 
 `05-defis.js`. Quelqu'un en défie un autre à un jeu de la soirée, ou à un
@@ -324,6 +348,7 @@ est identique, l'application l'avoue plutôt que de trancher en silence.
 ### Classement à la moyenne
 
 Troisième segment de la vue Classement, à côté de *Ce soir* et *La ligue*.
+Les petits jeux n'y comptent pas.
 `classementMoyenne()` divise les points par le nombre de jeux où le joueur
 a **marqué** — en jouant, en suivant ou en pariant juste. Un jeu où son
 porteur n'a pas eu de rang ne compte pas : on ne lui fait pas payer
@@ -633,7 +658,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 396 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 420 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 82 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)

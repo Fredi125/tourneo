@@ -144,7 +144,8 @@ var VEDETTES = ["Mario Kart", "Super Smash Bros.", "GoldenEye 007", "Mario Party
 /* `joueurs` : combien de personnes autour d'une seule partie, dans le même
    salon — sur une console, sans compter ce qui se joue en ligne. Zéro au
    bout veut dire « et plus ». `resume` se lit d'un coup d'œil : une phrase,
-   cent caractères, et elle dit comment on gagne. */
+   cent caractères, et elle dit comment on gagne. `petit` : un jeu court qui
+   n'a qu'un gagnant ou qu'un perdant (05-petits.js). */
 var PRESETS = [
   { cat:"Course & sport", rayon:"Sport", teinte:"#DC4E41", jeux:[
     { nom:"Mario Kart", icone:"kart", poids:1, manches:3, console:"wiiu", boite:"Mario Kart 8 (USA)", joueurs:[2,4],
@@ -367,7 +368,7 @@ var PRESETS = [
         resume:"On lance des rondelles de métal dans une boîte : en plein centre, ça paie plus." },
     { nom:"Shuffleboard", icone:"disque", poids:1, manches:2, joueurs:[2,4],
         resume:"On fait glisser ses palets au bout de la table, sans qu'ils tombent." },
-    { nom:"Jenga", icone:"tour", poids:1, manches:3, joueurs:[2,0],
+    { nom:"Jenga", icone:"tour", poids:1, petit:"perdant", manches:1, joueurs:[2,0],
         resume:"On retire un bloc, on le pose en haut : celui qui fait tomber la tour perd." },
     { nom:"Dr. Mario 64", icone:"blocs", poids:1, manches:3, console:"n64", boite:"Dr. Mario 64 (USA)", joueurs:[2,4],
         resume:"On aligne des pilules de couleur pour éliminer ses virus avant les autres." },
@@ -405,7 +406,7 @@ var PRESETS = [
         resume:"Deux équipes : un seul mot d'indice pour faire deviner plusieurs mots à la fois." },
     { nom:"Rummikub", icone:"domino", poids:1, manches:2, joueurs:[2,4],
         resume:"On pose ses tuiles en suites et en groupes : le premier à vider son chevalet gagne." },
-    { nom:"Dominos", icone:"domino", poids:1, manches:3, joueurs:[2,4],
+    { nom:"Dominos", icone:"domino", poids:1, petit:"gagnant", manches:1, joueurs:[2,4],
         resume:"On accote les chiffres pareils : le premier à vider sa main gagne." },
     { nom:"Qwirkle", icone:"carreaux", poids:1, manches:1, joueurs:[2,4],
         resume:"On aligne des tuiles de même couleur ou de même forme : six d'affilée, ça paie gros." },
@@ -413,7 +414,7 @@ var PRESETS = [
         resume:"Cinq dés, trois lancers par tour : on remplit sa feuille de combinaisons." },
     { nom:"Toc", icone:"pion", poids:1, manches:1, joueurs:[2,6],
         resume:"Une course de billes menée par des cartes : on rentre les siennes et on retourne celles des autres." },
-    { nom:"Serpents et échelles", icone:"de", poids:1, manches:1, joueurs:[2,4],
+    { nom:"Serpents et échelles", icone:"de", poids:1, petit:"gagnant", manches:1, joueurs:[2,4],
         resume:"On lance le dé : l'échelle fait grimper, le serpent fait redescendre. De la chance pure." },
     { nom:"Quiz maison", icone:"question", poids:1, manches:3, joueurs:[3,0],
         resume:"Des questions maison et quelqu'un qui anime : le plus de bonnes réponses gagne." },
@@ -445,11 +446,11 @@ var PRESETS = [
   { cat:"Cartes", rayon:"Cartes", teinte:"#14899B", jeux:[
     { nom:"Poker", icone:"jetons", poids:2, manches:1, joueurs:[2,10],
         resume:"On mise, on bluffe, et la meilleure main de cinq cartes ramasse les jetons." },
-    { nom:"UNO", icone:"cartes", poids:1, manches:3, joueurs:[2,10],
+    { nom:"UNO", icone:"cartes", poids:1, petit:"gagnant", manches:1, joueurs:[2,10],
         resume:"Même couleur ou même chiffre : on vide sa main, et on crie UNO à la dernière carte." },
     { nom:"500", icone:"pique", poids:1, manches:1, joueurs:[4,4],
         resume:"Deux équipes de deux : on annonce ses levées, on choisit l'atout, premiers à 500." },
-    { nom:"Huit américain", icone:"coeur", poids:1, manches:3, joueurs:[2,7],
+    { nom:"Huit américain", icone:"coeur", poids:1, petit:"gagnant", manches:1, joueurs:[2,7],
         resume:"Même sorte ou même valeur, et le huit passe partout : le premier sans carte gagne." },
     { nom:"Trou de cul", icone:"cartes", poids:1, manches:3, joueurs:[4,0],
         resume:"On vide sa main au plus vite : le premier devient président, le dernier lui cède ses cartes." },
@@ -467,9 +468,9 @@ var PRESETS = [
         resume:"On s'approche de 21 sans dépasser, chacun contre le croupier." },
     { nom:"Dobble", icone:"cartes", poids:1, manches:3, joueurs:[2,8],
         resume:"Un seul symbole en commun entre deux cartes : le premier à le nommer gagne." },
-    { nom:"Exploding Kittens", icone:"cartes", poids:1, manches:2, joueurs:[2,5],
+    { nom:"Exploding Kittens", icone:"cartes", poids:1, petit:"gagnant", manches:1, joueurs:[2,5],
         resume:"On pige jusqu'à tomber sur un chat qui explose : le dernier en vie gagne." },
-    { nom:"Love Letter", icone:"coeur", poids:1, manches:2, joueurs:[2,6],
+    { nom:"Love Letter", icone:"coeur", poids:1, petit:"gagnant", manches:1, joueurs:[2,6],
         resume:"Une carte en main, une pigée : on devine celle des autres pour les éliminer." },
     { nom:"Mille Bornes", icone:"cartes", poids:1, manches:1, joueurs:[2,6],
         resume:"On roule jusqu'à 1000 km en collant des crevaisons et des feux rouges aux autres." }
@@ -491,7 +492,7 @@ var PRESETS = [
         resume:"Faire deviner un film, un métier ou un animal sans dire un mot." },
     { nom:"Dixit", icone:"crayon", poids:1, manches:1, joueurs:[3,8],
         resume:"Une carte de rêve, un indice ni trop clair ni trop flou, et chacun devine laquelle." },
-    { nom:"Loup-garou", icone:"loup", poids:1, manches:2, joueurs:[8,18],
+    { nom:"Loup-garou", icone:"loup", poids:1, petit:"gagnant", manches:1, joueurs:[8,18],
         resume:"La nuit, les loups dévorent ; le jour, le village vote pour les démasquer." },
     { nom:"Guitar Hero", icone:"guitare", poids:1, manches:3, console:"ps2", boite:"Guitar Hero (USA)", joueurs:[2,2],
         resume:"On suit les notes sur une guitare en plastique : le meilleur score l'emporte." },

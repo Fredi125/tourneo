@@ -33,6 +33,7 @@ function sommetEpreuve(ep){
 function pointsPasse(ep){ return moitie(sommetEpreuve(ep) * (Number(ep.poids) || 1)); }
 
 function maxPointsEpreuve(ep){
+  if (ep.petit) return sommetPetit(ep);
   var poids = Number(ep.poids) || 1, base = sommetEpreuve(ep);
   if (aEstrades(ep)) return base * poids;   // ni bonus au porteur, ni pari
   var cap = (E.reglages.capaciteActive && Number(E.reglages.capaciteAffilies) > 0)
@@ -49,7 +50,10 @@ function pointsRestants(){
 function horsCourse(cl){
   var out = {};
   if (!cl.length) return out;
-  var reste = pointsRestants(), meneur = cl[0].total;
+  // Le meneur peut aussi perdre des points : on compte l'écart qui reste à
+  // faire, pas seulement ce qu'on peut gagner.
+  var reste = E.epreuves.filter(function(ep){ return ep.statut !== "terminee"; })
+    .reduce(function(s, ep){ return s + (ep.petit ? ecartPetit(ep) : maxPointsEpreuve(ep)); }, 0), meneur = cl[0].total;
   cl.forEach(function(r){ out[r.joueur.id] = (r.total + reste) < meneur; });
   return out;
 }

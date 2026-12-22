@@ -85,7 +85,8 @@ function traiterClic(a, b){
         return !(x.defi && x.statut === "a_venir" && (x.defi.de === j.id || x.defi.a === j.id)); });
       E.epreuves.forEach(function(x){
         x.participants = x.participants.filter(function(q){ return q !== j.id; });
-        x.manches.forEach(function(mm){ delete mm.rangs[j.id]; reindexerRangs(mm); });
+        // Le gagnant d'un petit jeu qui s'en va ne laisse pas sa place aux autres.
+        x.manches.forEach(function(mm){ delete mm.rangs[j.id]; if (!x.petit) reindexerRangs(mm); });
         x.abstentions = x.abstentions.filter(function(q){ return q !== j.id; });
         delete x.affiliations[j.id];
         delete x.paris[j.id];
@@ -343,6 +344,20 @@ function traiterClic(a, b){
       m = e.manches[indexManche(e)];
       if (m.rangs[j]){ delete m.rangs[j]; reindexerRangs(m); }
       else m.rangs[j] = prochainRangLibre(m);
+      break;
+
+    /* petits jeux */
+    case "ep-petit": changerPetit(e, b.getAttribute("data-v")); fermerPanneaux(); break;
+    case "petit-lancer":
+      if (lancerPetit(e)) return;
+      if (E.reglages.chronoActif && !e.debutA) e.debutA = Date.now();
+      fermerPanneaux();
+      break;
+    case "petit-toucher": toucherPetit(e, e.manches[indexManche(e)], b.getAttribute("data-j")); break;
+    case "petit-rouvrir":
+      if (calculerEpreuve(e).classee && !confirm("Changer qui joue ? Le résultat déjà noté sera effacé.")) return;
+      rouvrirPetit(e);
+      delete mancheActive[e.id];
       break;
 
     /* suspense, récap, ligue */

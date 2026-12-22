@@ -38,6 +38,7 @@ function mancheClassee(m){
  * Résultats complets d'une épreuve : points de chacun, rôle, pari.
  */
 function calculerEpreuve(ep){
+  if (ep.petit) return calculerPetit(ep);
   var poids = Number(ep.poids) || 1;
   var estrades = aEstrades(ep);
   var parJoueur = {};
@@ -163,7 +164,8 @@ function criteresTous(exclureId){
   E.epreuves.forEach(function(x){
     if (exclureId && x.id === exclureId) return;
     var r = calculerEpreuve(x);
-    r.vainqueurs.forEach(function(v){ if (c[v]) c[v].victoires++; });
+    // Gagner une main de UNO ne départage pas une soirée.
+    if (!x.petit) r.vainqueurs.forEach(function(v){ if (c[v]) c[v].victoires++; });
     Object.keys(r.parJoueur).forEach(function(jid){
       if (!c[jid]) return;
       var v = r.parJoueur[jid];
@@ -214,7 +216,9 @@ function classementMoyenne(){
     var n = 0, somme = 0;
     E.epreuves.forEach(function(ep){
       var d = r.detail[ep.id];
-      if (!d || typeof d.pts !== "number") return;
+      // Un bonus de trois points n'est pas une performance : il se compte au
+      // cumul, mais il ferait chuter la moyenne de qui ose y jouer.
+      if (!d || typeof d.pts !== "number" || ep.petit) return;
       n++; somme += d.pts;
     });
     return { joueur:r.joueur, jeux:n, total:r.total,
@@ -235,5 +239,5 @@ function arrondir(n){
 function fmt(n){
   if (n === null || n === undefined) return "—";
   var d = Math.max(0, Math.min(3, Number(E.reglages.decimales) || 0));
-  return Number(n).toFixed(d);
+  return Number(n).toFixed(d).replace("-", "\u2212");
 }

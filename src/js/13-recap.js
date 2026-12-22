@@ -173,7 +173,8 @@ function dessinerRecap(tetes){
     y += 178;
   }
 
-  // Vainqueurs par jeu
+  // Vainqueurs par jeu. Un souvenir ne garde pas le nom de qui a fait tomber la tour.
+  jouees = jouees.filter(function(x){ return podium(x, 1).length && x.petit !== "perdant"; });
   if (jouees.length){
     y += 34;
     c.fillStyle = T.muet; c.font = "700 23px "+S;

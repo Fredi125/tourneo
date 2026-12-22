@@ -83,13 +83,13 @@ function vueTournoi(){
     var t = '<button class="tuile-jeu" data-act="aller-jeu" data-ep="'+x.id+'" data-depot="'+esc(x.nom)+'">'+
       '<span class="visuel" style="background:'+esc(x.teinte)+'">'+(balise(x) || svgIcone(x.icone, 40))+'</span>'+
       '<div><div class="nom-jeu">'+esc(x.nom)+'</div><div class="etat-jeu">'+LIB_STATUT[x.statut]+
-        (aEstrades(x) && !x.defi ? ' &middot; duel' : '') + (nbM>1 ? ' &middot; '+nbM+' manches' : '') + (fois(x) ? ' &middot; '+fois(x) : '')+
+        (aEstrades(x) && !x.defi ? ' &middot; duel' : '') + (x.petit ? ' &middot; petit jeu' : '') + (nbM>1 ? ' &middot; '+nbM+(x.petit ? ' parties' : ' manches') : '') + (fois(x) ? ' &middot; '+fois(x) : '')+
       '</div></div><div class="podium-mini">';
     if (p.length){
       t += p.map(function(o,i){
-        return '<span class="pl'+(o.v.role==="suit"?" suit":"")+'"><span class="n">'+(i+1)+'</span>'+
+        return '<span class="pl '+(o.v.role==="suit" ? "suit" : x.petit)+'"><span class="n">'+marqueRang(x, i)+'</span>'+
           '<span class="q">'+esc(nomDe(o.jid))+(o.v.role==="suit"?' &#8627;':'')+'</span>'+
-          '<span class="p">'+fmt(o.v.pts)+'</span></span>';
+          '<span class="p">'+(x.petit ? signe(o.v.pts) : fmt(o.v.pts))+'</span></span>';
       }).join("");
     } else {
       t += '<span class="creux">'+(x.statut==="declarations"
@@ -173,7 +173,9 @@ function panneauEpreuve(x){
 
   h += '<div class="carte"><div class="rangee" style="gap:11px;margin-bottom:13px">'+ blason(x, 30)+
     '<input type="text" value="'+esc(x.nom)+'" data-act="ep-nom" data-ep="'+x.id+'" data-focus="en-'+x.id+'" aria-label="Nom du jeu">'+
-    '</div><div class="duo">'+
+    '</div>'+choixPetit(x);
+  if (!x.petit){
+  h += '<div class="duo">'+
     '<label class="champ"><span class="nom">Poids</span>'+
     '<input type="number" step="any" min="0" value="'+esc(x.poids)+'" data-act="ep-poids" data-ep="'+x.id+'" data-focus="ep-'+x.id+'">'+
     '<span class="aide">Multiplie les points de ce jeu. Les flèches avancent d\'un cran ; les décimales restent permises au clavier.</span></label>'+
@@ -215,6 +217,7 @@ function panneauEpreuve(x){
       '<button class="btn mini" data-act="bareme-plus" data-ep="'+x.id+'">Ajouter une position</button>'+
       '<button class="btn mini" data-act="bareme-moins" data-ep="'+x.id+'">Retirer la dernière</button></div>'+
       '<div class="petit sourdine" style="margin-top:8px">Les flèches montent par point entier. Tapez 6,5 si vous voulez une demie.</div>';
+  }
   }
   h += '</div>';
 
@@ -411,7 +414,7 @@ function vueCeSoir(){
             if (!d || d.pts === null) return '<td class="val vide">&middot;</td>';
             var suit = d.role === "suit", passe = d.role === "abstient";
             return '<td class="val'+(suit?' herite':passe?' passe':'')+'" title="'+(suit?'Hérité de '+esc(nomDe(d.porteur)):passe?'A passé son tour':'')+'">'+
-              (suit?'&#8627;':'')+fmt(d.pts)+'</td>';
+              (suit?'&#8627;':'')+(x.petit ? signe(d.pts) : fmt(d.pts))+'</td>';
           }).join("")+'<td class="val tot">'+fmt(r.total)+'</td></tr>';
       }).join("")+'</tbody></table></div>'+
       '<div class="petit sourdine" style="margin-top:8px">&#8627; = points hérités d\'un porteur. En gris : a passé son tour.</div>';
@@ -532,8 +535,9 @@ function resumeInscrits(x){
 function resumeJeu(x){
   if (x.statut === "a_venir" && x.defi) return esc(affiche(x));
   if (x.statut === "a_venir")
-    return x.envies.length ? pluriel(x.envies.length, "intéressé")+" déjà" : "Déclarations pas encore ouvertes";
+    return x.envies.length ? pluriel(x.envies.length, "intéressé")+" déjà" : x.petit ? "Petit jeu" : "Déclarations pas encore ouvertes";
   if (x.statut === "declarations") return resumeInscrits(x);
+  if (x.petit) return esc(direPetit(x)) || "Partie en cours";
   var p = podium(x, 1);
   if (p.length) return nomDe(p[0].jid)+' en tête &middot; '+fmt(p[0].v.pts)+' pts';
   return "Aucun rang saisi";
@@ -547,20 +551,22 @@ function carteJeuRepliee(x){
     '<span class="chevron" aria-hidden="true">&#9662;</span></button>';
 }
 
-function carteJeu(x){
-  var res = calculerEpreuve(x);
+function teteJeu(x){
   var nbM = (x.manches||[]).length;
-
-  var h = '<div class="carte" id="jeu-'+x.id+'">'+(vueDe(x.ecran) ? '<div class="bandeau-jeu"><img src="'+esc(vueDe(x.ecran))+'" data-secours="" alt="" decoding="sync"></div>' : '')+
+  return '<div class="carte" id="jeu-'+x.id+'">'+(vueDe(x.ecran) ? '<div class="bandeau-jeu"><img src="'+esc(vueDe(x.ecran))+'" data-secours="" alt="" decoding="sync"></div>' : '')+
     '<div class="rangee" style="margin-bottom:12px;gap:11px">'+
     blason(x, 20, 'mini')+
     '<div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(x.nom)+'</div>'+
-    '<div class="petit sourdine">'+(x.mode==="manuel"?"Barème manuel":"Barème automatique")+
-      (fois(x)?" &middot; poids "+fois(x):"")+
-      (nbM>1 ? " &middot; "+(x.cumul==="moyenne"?"moyenne":"somme")+" de "+nbM+" manches" : "")+
+    '<div class="petit sourdine">'+(x.petit ? "Petit jeu : "+reglePetit(x) : x.mode==="manuel"?"Barème manuel":"Barème automatique")+
+      (fois(x) && !x.petit ?" &middot; poids "+fois(x):"")+
+      (nbM>1 && !x.petit ? " &middot; "+(x.cumul==="moyenne"?"moyenne":"somme")+" de "+nbM+" manches" : "")+
       (E.reglages.chronoActif && x.debutA ? ' &middot; <span data-chrono="'+x.id+'">'+chronoTexte(x)+'</span>' : '')+
     '</div></div>'+
     '<span class="pastille etat '+x.statut+'">'+LIB_STATUT[x.statut]+'</span></div>';
+}
+function carteJeu(x){
+  if (x.petit) return cartePetit(x);
+  var res = calculerEpreuve(x), nbM = (x.manches||[]).length, h = teteJeu(x);
 
   if (x.statut === "a_venir"){
     if (x.defi)

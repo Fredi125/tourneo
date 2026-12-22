@@ -196,8 +196,13 @@ function tvDerniere(x){
     else if (v.role === "parie") note = ' <span class="sourdine" style="font-weight:400">pronostic gagnant</span>';
     else if (v.gainPari) note = ' <span class="sourdine" style="font-weight:400">+'+fmt(v.gainPari)+' pronostic</span>';
     else if (v.bonus) note = ' <span class="sourdine" style="font-weight:400">+'+fmt(v.bonus)+' porteur</span>';
+    if (x.petit){
+      var fort = x.petit === "gagnant" ? v.pts > 0 : v.pts < 0;
+      marque = fort ? marqueRang(x) : x.petit === "gagnant" ? "&#8211;" : "&#10003;";
+      cls = fort ? " "+x.petit : "";
+    }
     return '<div class="tv-r'+cls+'" data-jid="d-'+jid+'"><span class="rg">'+marque+'</span>'+ jeton(jid, true)+
-      '<span class="nm">'+esc(nomDe(jid))+note+'</span><span class="pt">'+fmt(v.pts)+'</span></div>';
+      '<span class="nm">'+esc(nomDe(jid))+note+'</span><span class="pt">'+(x.petit ? signe(v.pts) : fmt(v.pts))+'</span></div>';
   }).join("") + '</div>';
 }
 
@@ -210,7 +215,7 @@ function tvJeux(){
       (fois(x) ? '<span class="creux">'+fois(x)+'</span>' : '')+'</div>';
     if (p.length){
       c += p.map(function(o,i){
-        return '<span class="pl'+(o.v.role==="suit"?" suit":"")+'"><span class="n">'+(i+1)+'</span>'+
+        return '<span class="pl'+(o.v.role==="suit"?" suit":"")+'"><span class="n">'+marqueRang(x, i)+'</span>'+
           '<span class="q">'+esc(nomDe(o.jid))+(o.v.role==="suit"?' &#8627;':'')+'</span></span>';
       }).join("");
     } else c += '<span class="creux">'+LIB_STATUT[x.statut]+'</span>';

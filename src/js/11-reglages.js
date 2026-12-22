@@ -77,7 +77,7 @@ function tuilesRegles(ouvert){
 
   function tuile(classe, titre, dessin, dit, boutons){
     return '<section class="regle '+classe+'"><h3>'+titre+'</h3><div class="dessin">'+dessin+'</div><p>'+dit+'</p>'+
-      (ouvert ? '<div class="boutons">'+boutons+'</div>' : '')+'</section>';
+      (ouvert && boutons ? '<div class="boutons">'+boutons+'</div>' : '')+'</section>';
   }
   function points(n, plein){ for (var t = "", i = 0; i < n; i++) t += '<i'+(plein && i >= plein ? ' class="creux"' : '')+'></i>'; return t; }
 
@@ -111,6 +111,11 @@ function tuilesRegles(ouvert){
     R.abstentionActive ? "La moitié, sans jouer" : "Ne rien choisir ne donne rien",
     inter("abstentionActive", "Passer son tour", R.abstentionActive));
 
+  h += tuile("tuile-petits", "Petits jeux",
+    '<div class="petits"><div><b class="chiffre">'+signe(PETITS.gagnant.touche)+'</b><span>le gagnant</span></div><div class="malus"><b class="chiffre">'+signe(PETITS.perdant.touche)+
+      '</b><span>le perdant</span></div></div>',
+    "Et au jeu du perdant, "+signe(PETITS.perdant.autres)+" aux autres", "");
+
   h += tuile("fin", "La fin",
     '<div class="jeux-fin">'+points(5, 5 - fin || -1)+'</div>',
     fin ? (fin > 1 ? "Classement caché, "+fin+" derniers jeux" : "Classement caché au dernier jeu") : "Classement toujours visible",
@@ -122,7 +127,7 @@ function tuilesRegles(ouvert){
     '<div class="egalite"><b>À égalité</b><span>jeux gagnés</span><span>meilleure manche</span><span>jeux joués</span></div></section>';
   // Deux colonnes sous les barres. Un nombre impair laisserait un trou : la
   // dernière tuile prend alors toute la largeur.
-  var petites = 3 + (ouvert || R.plafondActif ? 1 : 0) + (ouvert || R.abstentionActive ? 1 : 0);
+  var petites = 4 + (ouvert || R.plafondActif ? 1 : 0) + (ouvert || R.abstentionActive ? 1 : 0);
   return '<div class="regles'+(ouvert ? ' ouvertes' : '')+(petites % 2 ? ' impair' : '')+'">'+h+'</div>';
 }
 function fmtPas(n){ return String(arrondiPropre(Number(n) || 0)).replace(".", ","); }

@@ -93,6 +93,7 @@ function parPoints(r){
 // Les trois premiers d'un jeu, participants et affiliés confondus. Un duel,
 // lui, ne montre que ses joueurs : la foule remplirait le podium à elle seule.
 function podium(x, combien){
+  if (x.petit) return verdictPetit(x).slice(0, combien || 3);
   var r = calculerEpreuve(x), duel = aEstrades(x);
   return Object.keys(r.parJoueur)
     .filter(function(k){
@@ -103,6 +104,9 @@ function podium(x, combien){
     .slice(0, combien || 3)
     .map(function(k){ return { jid:k, v:r.parJoueur[k] }; });
 }
+
+// Un petit jeu n'a pas de deuxième place : une étoile, ou la chute.
+function marqueRang(x, i){ return x.petit ? (x.petit === "gagnant" ? "&#9733;" : "&#9660;") : String(i + 1); }
 
 function blason(x, taille, classe){
   var im = balise(x);

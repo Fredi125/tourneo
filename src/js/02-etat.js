@@ -89,7 +89,7 @@ function profilActif(){
 }
 
 function etatVierge(){
-  return { version:4, nom:"Tournoi maison", reglages:reglagesDefaut(),
+  return { version:5, nom:"Tournoi maison", reglages:reglagesDefaut(),
            joueurs:[], epreuves:[], defis:[], propositions:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
@@ -116,6 +116,8 @@ function etatDepuis(o){
         Object.keys(PROFILS[0].reglages).every(function(k){ return k === "plafondActif" || R[k] === neuf[k]; })) R.plafondActif = false;
     e.version = 4;
   }
+  // Avant la version 5, Jenga se comptait comme une course.
+  if ((Number(o.version) || 0) < 5){ e.epreuves.concat(e.propositions).forEach(adopterPetit); e.version = 5; }
   rangerImages(e);
   if (!TELEPHONE) delete e.jaquettes;   // l'écran principal a les siennes, voir jaquettesPubliques()
   return e;
@@ -175,6 +177,7 @@ var LIB_ACTION = {
   "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
   "joueur-cri":"le changement de cri de ralliement", "portrait":"le changement de photo",
+  "petit-toucher":"le résultat", "petit-lancer":"le lancement du jeu", "petit-rouvrir":"le retour à la préparation", "ep-petit":"la façon de compter",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
   "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
   "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",
@@ -251,6 +254,7 @@ function normaliserEpreuve(ep){
     icone:"manette", teinte:"#2F7FD1", image:"", ecran:"", blasonManuel:false,
     statut:"a_venir", participants:[], affiliations:{}, paris:{},
     places:0,     // 0 = joue qui veut ; 2 ou 3 = les autres montent dans les estrades
+    petit:"",     // "gagnant" ou "perdant" : un bonus ou un malus, hors barème (05-petits.js)
     defi:null,    // { de, a } quand le jeu vient d'un défi
     envies:null,  // ceux qui ont dit vouloir jouer avant l'ouverture des déclarations
     propose:null, // qui en a eu l'idée ; null = Fred l'a mis lui-même
@@ -258,6 +262,7 @@ function normaliserEpreuve(ep){
     abstentions:[], // ceux qui passent leur tour
     manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0
   }, ep || {});
+  x.petit = x.defi ? "" : typePetit(x.petit);
   x.apporte = Array.isArray(x.apporte) ? x.apporte.slice() : [];
   x.abstentions = Array.isArray(x.abstentions) ? x.abstentions.slice() : [];
   if (!Array.isArray(x.envies)) x.envies = x.statut === "a_venir" ? x.participants.slice() : [];

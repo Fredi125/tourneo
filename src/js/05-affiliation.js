@@ -11,7 +11,7 @@
 var PLACES_ESTRADES = 3;
 function aEstrades(x){
   var n = Number(x.places) || 0;
-  return n > 0 && n <= PLACES_ESTRADES;
+  return !x.petit && n > 0 && n <= PLACES_ESTRADES;
 }
 function placesLibres(x){
   var n = Number(x.places) || 0;
@@ -129,6 +129,7 @@ function pairesAlliance(){
 // Le verrou vit ici, pas seulement dans l'affichage : un téléphone en retard
 // d'une seconde ne doit pas pouvoir choisir son camp une fois la partie lancée.
 function refusVerrou(x){
+  if (x.petit) return "« "+x.nom+" » est un petit jeu : il n'y a rien à choisir.";
   if (x.statut === "declarations") return null;
   if (x.statut === "a_venir") return "Les choix ne sont pas encore ouverts pour « "+x.nom+" ».";
   return "La partie est lancée : les choix sont figés.";
@@ -207,6 +208,7 @@ function declarerVide(x, j){
 /* Avant l'ouverture, on peut seulement dire « ça me tente ». Ce n'est ni une
    affiliation ni un pari : le verrou des déclarations reste entier. */
 function declarerEnvie(x, j, veut){
+  if (x.statut !== "a_venir" && x.petit) return "« "+x.nom+" » est déjà commencé.";
   if (x.statut !== "a_venir") return "« "+x.nom+" » est déjà ouvert : le choix se fait directement dans la partie.";
   if (x.defi) return "C'est un défi : "+affiche(x)+". Tu pourras choisir ton camp.";
   x.envies = x.envies.filter(function(q){ return q !== j; });
