@@ -39,6 +39,20 @@ function chercherJeux(texte){
     .sort(function(a, b){ return a.r - b.r || a.i - b.i; }).map(function(t){ return t.o; });
 }
 
+/* La fiche d'un jeu, montrée quand on le touche : de quoi décider si on n'y a
+   jamais joué. Un jeu inventé par la gang n'en a pas, et c'est correct. */
+function ficheJeu(nom){
+  var f = familleDuNom(nom), o = f && catalogue().filter(function(c){ return c.cle === f.cle; })[0];
+  return o ? { nom:o.g.nom, joueurs:combienJouent(o.g), resume:o.g.resume, icone:o.g.icone } : null;
+}
+function combienJouent(g){
+  var min = g.joueurs[0], max = g.joueurs[1];
+  if (!max) return min+" joueurs et plus";
+  if (min !== max) return min+" à "+max+" joueurs";
+  // Deux manettes, mais tout le salon peut s'inscrire : on se relaie.
+  return max === 2 && g.places !== 2 ? "2 à la fois" : max+" joueurs";
+}
+
 function auProgramme(cle){ return E.epreuves.filter(function(x){ return !x.defi && cleNom(x.nom) === cle; })[0] || null; }
 // Retirer d'un doigt ne doit rien faire perdre à personne.
 function retirable(x){
@@ -52,7 +66,7 @@ function tuileCatalogue(o){
   var g = o.g, x = auProgramme(o.cle), idee = !x && jeuNomme(g.nom), libre = !x || retirable(x);
   var details = [g.console ? CONSOLES[g.console].court : "", g.places === 2 ? "duel" : "", g.poids > 1 ? "compte double" : ""].filter(Boolean);
   return '<button class="jeu-cat'+(x ? ' pris' : '')+'" data-act="'+(x ? 'retirer-preset' : 'ajouter-preset')+'" data-nom="'+esc(g.nom)+'" data-depot="'+esc(g.nom)+'" '+
-    'aria-pressed="'+!!x+'"'+(libre ? '' : ' disabled')+'><span class="v">'+balise({ nom:g.nom, image:imageDuNom(g.nom), icone:g.icone })+
+    'aria-pressed="'+!!x+'" title="'+esc(combienJouent(g)+". "+g.resume)+'"'+(libre ? '' : ' disabled')+'><span class="v">'+balise({ nom:g.nom, image:imageDuNom(g.nom), icone:g.icone })+
       (x ? '<span class="coche" aria-hidden="true">&#10003;</span>' : idee && proposition(idee.id) ? '<span class="ruban">Idée de la gang</span>' : '')+'</span>'+
     '<b>'+esc(g.nom)+'</b><span class="m">'+esc(x ? 'au programme' : details.join(' · ') || o.f.rayon)+'</span></button>';
 }
@@ -101,7 +115,7 @@ function montrerPuces(){
   });
 }
 function catalogueJeux(){
-  var n = E.epreuves.length;
+  var n = E.epreuves.length, vu = jeuTouche && auProgramme(cleNom(jeuTouche)) ? ficheJeu(jeuTouche) : null;
   return entete("Le catalogue", "Choisissez vos jeux.")+
     '<div class="cat-barre"><div class="rangee" style="gap:9px">'+
       '<input type="search" id="nouvelle-epreuve" data-focus="nouvelle-epreuve" value="'+esc(chercheJeu)+'" placeholder="Chercher ou créer un jeu" aria-label="Chercher ou créer un jeu" autocomplete="off" enterkeyhint="search">'+
@@ -109,7 +123,9 @@ function catalogueJeux(){
       pucesRayons()+'</div>'+
     (imagesOuvertes || importEnCours ? blocImages() : '')+
     '<div id="cat-resultats">'+resultatsCatalogue()+'</div>'+
-    '<div class="cat-pied"><span><b>'+n+'</b> '+(n > 1 ? 'jeux' : 'jeu')+' au programme</span><button class="btn primaire" data-act="fermer-preset">Terminé</button></div>';
+    '<div class="cat-pied'+(vu ? ' avec-fiche' : '')+'">'+(vu ? '<div class="cat-fiche" role="status">'+
+        balise({ nom:vu.nom, image:imageDuNom(vu.nom), icone:vu.icone })+'<span class="t"><b>'+esc(vu.nom)+'</b> <em>'+esc(vu.joueurs)+'</em><span>'+esc(vu.resume)+'</span></span></div>' : '')+
+      '<span><b>'+n+'</b> '+(n > 1 ? 'jeux' : 'jeu')+' au programme</span><button class="btn primaire" data-act="fermer-preset">Terminé</button></div>';
 }
 
 /* Un dossier façon RetroArch habille tout le catalogue d'un coup ; pour un

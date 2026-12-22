@@ -389,11 +389,13 @@ function telAutreJeu(t){
   return '<button class="tel-choix" data-tel="cat-jeu" data-val="'+esc(t)+'"><span class="t"><b>&#171;&#160;'+esc(t)+'&#160;&#187;</b><span>Pas au catalogue ? Propose-le quand même.</span></span></button>';
 }
 function telChoisi(moi){
-  var x = jeuNomme(tel.choisi), f = familleDuNom(tel.choisi) || { icone:"manette" }, mien = x && x.envies.indexOf(moi.id) !== -1, refus = refusProposer(moi.id, tel.choisi), dit;
+  var x = jeuNomme(tel.choisi), f = familleDuNom(tel.choisi) || { icone:"manette" }, mien = x && x.envies.indexOf(moi.id) !== -1, refus = refusProposer(moi.id, tel.choisi), fiche = ficheJeu(tel.choisi), dit;
   dit = mien ? "Tu es dans la liste." : x ? (x.envies.length ? pluriel(x.envies.length, "intéressé") : "Personne encore") : "";
+  dit = [fiche ? fiche.joueurs : "", dit].filter(Boolean).join(" · ");
   return '<div class="tel-choisi" role="region" aria-label="'+esc(tel.choisi)+'"><div class="rangee" style="gap:12px">'+
       balise({ nom:tel.choisi, image:imageDuNom(tel.choisi), icone:f.icone })+'<span class="t"><b>'+esc(x ? x.nom : tel.choisi)+'</b>'+(dit ? '<span>'+esc(dit)+'</span>' : '')+'</span>'+
       '<button class="btn" data-tel="cat-jeu" data-val="" aria-label="Fermer">&#10005;</button></div>'+
+    (fiche ? '<p class="resume">'+esc(fiche.resume)+'</p>' : '')+
     (mien ? '' : refus ? '<p class="tel-aide">'+esc(refus)+'</p>' : '<div class="tel-grille">'+
       telBouton({ type:"propose", val:"1", cle:"propose1", ton:"joue plein", titre:(x ? "Je veux jouer" : "Je le propose")+" et je l'apporte" })+
       telBouton({ type:"propose", cle:"propose0", titre:x ? "Je veux jouer" : "Je le propose", note:"Mais je ne l'ai pas" })+'</div>')+'</div>';

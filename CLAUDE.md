@@ -515,6 +515,11 @@ ajoute, toucher encore retire, et on ne quitte pas l'écran entre les deux.
 - Les jeux vidéo portent `console` et se rangent par console ; `boite` est le
   titre exact de l'archive RetroArch, à la lettre. Vérifier un titre neuf
   dans l'arborescence du dépôt `libretro-thumbnails` avant de l'écrire.
+- **Toucher un jeu montre sa fiche** (`ficheJeu`) : combien jouent, et une phrase
+  de cent caractères au plus qui dit comment on gagne. Au téléphone dans le
+  panneau du bas, à l'écran principal dans la barre du bas. Jamais sous les
+  tuiles. `joueurs:[min, max]` compte une partie dans le même salon, pas en
+  ligne ; vérifier avant d'écrire, l'archive RetroArch se trompe parfois.
 - Retirer un jeu d'un doigt est refusé dès que quelqu'un s'y intéresse
   (`retirable`), et ajouter un jeu déjà proposé retient la proposition avec
   ses inscrits.
@@ -608,7 +613,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 375 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 380 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 75 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)

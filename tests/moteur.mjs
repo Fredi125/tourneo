@@ -84,7 +84,7 @@ const EXPORTS = [
   "recevoirFile", "trancherHomonyme", "file:()=>file", "blocInvitation", "invitationOuverte", "LIGNE",
   "confirmerEnLigne", "declarerPasse", "pointsPasse", "proposer", "retirerProposition", "manqueApport", "enPreparation", "etatDepuis", "appliquerFile",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
-  "catalogue", "chercherJeux", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
+  "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
   "reprendreImages", "CONSOLES", "VEDETTES", "SYNONYMES", "cleNom", "jeuDepuisNom", "retirable", "vueDe", "normaliserDefis:()=>0",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
@@ -517,6 +517,11 @@ groupe("Catalogue");
   egal("chaque jeu vidéo a une console connue", tous.filter((o) => o.g.console && !A.CONSOLES[o.g.console]).map((o) => o.g.nom), []);
   egal("une jaquette connue suppose un dossier RetroArch", tous.filter((o) => o.g.boite && !A.CONSOLES[o.g.console].archive).map((o) => o.g.nom), []);
   egal("ni solo ni coopératif", ["Pac-Man", "Duck Hunt", "Overcooked", "Crazy Taxi", "Rock Band"].filter((n) => noms.includes(A.cleNom(n))), []);
+  egal("chaque jeu a son résumé, en cent caractères au plus", tous.filter((o) => !o.g.resume || o.g.resume.length > 100 || !/[.!?]$/.test(o.g.resume)).map((o) => o.g.nom), []);
+  egal("et son nombre de joueurs, jamais un jeu solo", tous.filter((o) => !(o.g.joueurs?.[0] >= 2 && (o.g.joueurs[1] === 0 || o.g.joueurs[1] >= o.g.joueurs[0]))).map((o) => o.g.nom), []);
+  egal("un duel se joue à deux, et le dit", tous.filter((o) => o.g.places === 2 && A.combienJouent(o.g) !== "2 joueurs").map((o) => o.g.nom), []);
+  egal("le nombre se lit comme on le dit", ["Love Letter", "Dards", "500", "Guitar Hero", "Échecs"].map((n) => A.ficheJeu(n).joueurs), ["2 à 6 joueurs", "2 joueurs et plus", "4 joueurs", "2 à la fois", "2 joueurs"]);
+  verifie("un petit nom mène à la fiche, un jeu inventé n'en a pas", A.ficheJeu("cribbage").nom === "Crible" && A.ficheJeu("Tir à la corde") === null);
   const cherche = (t) => A.chercherJeux(t).map((o) => o.g.nom);
   egal("le nom exact d'abord", cherche("mario kart")[0], "Mario Kart");
   egal("un petit nom suffit", cherche("smash")[0], "Super Smash Bros.");

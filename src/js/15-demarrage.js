@@ -94,6 +94,14 @@ if (!TELEPHONE){
   }
 }
 
+// Sur un petit téléphone, « Annuler » fait passer l'en-tête sur deux lignes :
+// ce qui colle dessous doit connaître sa vraie hauteur.
+if (window.ResizeObserver){
+  new ResizeObserver(function(l){
+    document.documentElement.style.setProperty("--haut", l[0].target.offsetHeight+"px");
+  }).observe(document.querySelector("header.appbar"));
+}
+
 // Servie par le relais, la page est toujours à jour : la garder en cache
 // montrerait la version d'hier après un assemblage.
 if (!SERVEUR && "serviceWorker" in navigator && location.protocol.indexOf("http") === 0){

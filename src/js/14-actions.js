@@ -89,10 +89,11 @@ function traiterClic(a, b){
       choixPreset = false; epreuveOuverte = p.id;
       break;
     case "ouvrir-preset": choixPreset = true; epreuveOuverte = null; chercheJeu = ""; bilanImages = null; imagesOuvertes = false; rendre(); window.scrollTo(0,0); return;
-    case "fermer-preset": choixPreset = false; rendre(); window.scrollTo(0,0); return;
+    case "fermer-preset": choixPreset = false; jeuTouche = ""; rendre(); window.scrollTo(0,0); return;
     case "ajouter-preset":
       nom = b.getAttribute("data-nom"); k = cleNom(nom);
       if (auProgramme(k)) return;
+      jeuTouche = nom;
       // Quelqu'un en a déjà eu l'idée : on la retient, avec ses inscrits.
       p = E.propositions.filter(function(x){ return cleNom(x.nom) === k; })[0];
       if (p) retenirProposition(p.id); else E.epreuves.push(jeuDepuisNom(nom));
@@ -442,7 +443,7 @@ function traiterChangement(a, el){
 function hautDuCatalogue(){
   montrerPuces();
   var b = document.querySelector(".cat-barre");
-  if (b && b.getBoundingClientRect().top < 90) window.scrollTo(0, window.scrollY + document.getElementById("cat-resultats").getBoundingClientRect().top - b.getBoundingClientRect().bottom - 8);
+  if (b && b.getBoundingClientRect().top < document.querySelector("header.appbar").offsetHeight + 32) window.scrollTo(0, window.scrollY + document.getElementById("cat-resultats").getBoundingClientRect().top - b.getBoundingClientRect().bottom - 8);
 }
 // Les résultats suivent la frappe, sans redessiner la page sous le clavier.
 document.addEventListener("input", function(evt){

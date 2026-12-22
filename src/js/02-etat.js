@@ -127,7 +127,7 @@ var panneauOuvert  = null;  // { type:"porteur"|"pari", ep, j }
 var motifRefus     = null;  // { ep, j, texte }
 var epreuveOuverte = null;  // id de l'épreuve dont les réglages sont affichés
 var choixPreset    = false;
-var rayonVu = "", consoleVue = "", chercheJeu = "", imagesOuvertes = false;   // où l'on en est dans le catalogue
+var rayonVu = "", consoleVue = "", chercheJeu = "", jeuTouche = "", imagesOuvertes = false;   // où l'on en est dans le catalogue
 var mancheActive   = {};    // { epId: index }
 var ongletRang     = "soir";// "soir" | "ligue"
 var brouillonDefi  = null;  // { de, a, jeu } pendant qu'on compose un défi à l'écran principal
