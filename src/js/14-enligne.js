@@ -89,7 +89,11 @@ function supplementEnLigne(prise){
 function confirmerEnLigne(plus, empreinte, v){
   if (plus && plus.h) privePublie = plus.h;
   if (plus && plus.faits) file.faits = file.faits.filter(function(n){ return plus.faits.indexOf(n) === -1; });
-  Stockage.ecrire(CLE_ACCORD, JSON.stringify({ v:v }));
+  // L'ordre compte. L'accord dit « ce navigateur a au moins ceci » : il ne
+  // s'écrit donc qu'une fois la soirée posée ici. Sans ça, une page fermée
+  // avant la sauvegarde différée se croirait à jour en se rouvrant, et
+  // publierait sa vieille copie par-dessus la bonne.
+  if (Stockage.ecrire(CLE, JSON.stringify(E))) Stockage.ecrire(CLE_ACCORD, JSON.stringify({ v:v }));
 }
 
 /* --- La file --------------------------------------------------------------
@@ -101,25 +105,27 @@ function joueurDuCode(code){
   for (var i=0;i<E.joueurs.length;i++) if (c[E.joueurs[i].id] === code) return E.joueurs[i];
   return null;
 }
-function memeNom(a, b){
-  function nu(t){ t = String(t).toLowerCase().trim(); return t.normalize ? t.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : t; }
-  return nu(a) === nu(b);
+function homonyme(nom){
+  // Un nom fait seulement d'emojis n'a pas de clé : on le compare tel quel.
+  var k = cleNom(nom);
+  return E.joueurs.filter(function(j){ return k ? cleNom(j.nom) === k : j.nom === nom; })[0] || null;
 }
-function homonyme(nom){ return E.joueurs.filter(function(j){ return memeNom(j.nom, nom); })[0] || null; }
 
 function recevoirFile(recue, instance){
   if (file.instance !== instance){ file.instance = instance; file.traites = {}; file.faits = []; }
   var avant = JSON.stringify(E), faits = file.faits.length, attente = file.attente.length;
   file.recue = recue; file.attente = [];
+  var suspens = {};       // les jeux proposés par quelqu'un dont l'inscription n'est pas tranchée
   recue.forEach(function(g){
     if (file.traites[g.n]) return;
     var j = joueurDuCode(g.code);
+    if (g.ep && suspens[g.ep]) return;
     if (g.type === "inscription"){
       if (!j && homonyme(g.nom)){ file.attente.push(g); return; }   // à Fred de dire si c'est la même personne
       if (!j) inscrire(g, null);
     } else {
-      if (!j) return;                                               // son inscription n'est pas tranchée
-      try { traiterGeste({ type:g.type, ep:g.ep, val:g.val, j:j.id }); } catch(e){}
+      if (!j){ if (g.cle) suspens[g.cle] = 1; return; }             // son inscription n'est pas tranchée
+      try { traiterGeste({ type:g.type, ep:g.ep, val:g.val, p:g.p, cle:g.cle, j:j.id }); } catch(e){}
     }
     faitDansLaFile(g);
   });
@@ -134,7 +140,7 @@ function poserInscription(g, j, identite){
     j = { id:identite || id(), nom:g.nom, couleur:g.couleur || PALETTE[E.joueurs.length % PALETTE.length], cri:"" };
     E.joueurs.push(j);
   }
-  (g.envies || []).forEach(function(k){ var x = ep(k); if (x) declarerEnvie(x, j.id, true); });
+  (g.envies || []).forEach(function(k){ var x = jeuOuPropose(k); if (x) declarerEnvie(x, j.id, true); });
   return j;
 }
 function inscrire(g, j){
@@ -206,16 +212,17 @@ function quitterCetAppareil(){
   location.reload();
 }
 
-/* Sur un téléphone : ses demandes en file, posées sur la copie qu'il affiche.
-   Même moteur, mêmes refus que ceux que donnera l'écran principal. */
-function appliquerMesDemandes(demandes, moi){
-  var j = moi ? trouverJoueur(moi) : null;
-  tel.enFile = false;
+/* Sur un téléphone : la file, posée sur la copie qu'il affiche. Des jours
+   avant la soirée, l'écran principal est éteint, et c'est comme ça que chacun
+   voit quand même ce que les autres viennent de proposer. Même moteur, même
+   ordre, donc le même résultat que celui que l'écran principal obtiendra. */
+function appliquerFile(demandes){
   (demandes || []).forEach(function(g){
-    if (g.type === "inscription"){ tel.enFile = !j; j = poserInscription(g, j, "moi"); }
-    else if (j) traiterGeste({ type:g.type, ep:g.ep, val:g.val, j:j.id });
+    try {
+      if (g.type === "inscription") poserInscription(g, trouverJoueur(g.j), g.j);
+      else traiterGeste(g);
+    } catch(e){}
   });
-  return j ? j.id : null;
 }
 
 /* ==========================================================================
@@ -227,7 +234,7 @@ function ouvrirInvitation(){
   appel("/api/invite/programme?i=" + INVITATION).then(function(r){
     inv.etat = r.ferme ? "ferme" : "ok";
     if (r.etat){
-      adopter(r.etat);
+      adopter(r.etat); appliquerFile(r.file);
       var prises = E.joueurs.map(function(j){ return String(j.couleur).toUpperCase(); });
       inv.couleur = PALETTE.filter(function(c){ return prises.indexOf(c.toUpperCase()) === -1; })[0] || PALETTE[0];
     }
@@ -247,7 +254,7 @@ function vueInvitation(){
   if (inv.etat !== "ok") return telPorte(inv.etat === "coupe" ? "Pas de lien pour l'instant" : "Un instant",
     inv.etat === "coupe" ? CONSEIL_LIEN+" On réessaie tout seul." : "On va chercher le programme.");
 
-  var jeux = E.epreuves.filter(function(x){ return x.statut === "a_venir" && !x.defi; });
+  var jeux = E.epreuves.filter(function(x){ return x.statut === "a_venir" && !x.defi; }).concat(soireeCommencee() ? [] : propositionsTriees());
   var h = '<header class="tel-tete"><div class="tel-qui"><span class="sigle">Tourneo</span><h1>'+esc(E.nom || "Tournoi maison")+'</h1>'+
       '<span>'+(E.joueurs.length ? pluriel(E.joueurs.length, "personne")+" déjà dans la liste" : "On n'attend que toi")+'</span></div></header>'+
     '<section class="carte tel-carte"><label class="champ"><span class="nom">Ton nom</span>'+
@@ -261,9 +268,10 @@ function vueInvitation(){
     '<div class="tel-liste">'+jeux.map(function(x){
       var veut = !!inv.envies[x.id], places = Number(x.places) || 0;
       return '<div class="tel-ligne">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+
-        esc(x.envies.length ? pluriel(x.envies.length, "intéressé") : (places ? places+" places" : "Ouvert à tous"))+'</span></span>'+
+        esc((proposition(x.id) ? "Proposé, " : "")+(x.envies.length ? pluriel(x.envies.length, "intéressé") : (places ? places+" places" : proposition(x.id) ? "personne encore" : "Ouvert à tous")))+'</span></span>'+
         '<button class="tel-envie'+(veut?" actif":"")+'" data-inv="envie" data-val="'+esc(x.id)+'" aria-pressed="'+veut+'" aria-label="Je veux jouer à '+esc(x.nom)+'">'+
         (veut ? "&#10003; Je joue" : "Je veux jouer")+'</button></div>'; }).join("")+'</div>';
+  if (enPreparation()) h += '<p class="tel-aide" style="margin:16px 0 0">Tu as une autre idée ? Tu pourras proposer tes jeux juste après.</p>';
   h += '<button class="tel-choix joue plein tel-inscrire'+(inv.envoi ? " envoi" : "")+'" data-inv="inscrire"><span class="t"><b>Je m\'inscris</b></span></button>'+
     '<p class="tel-pied">Pas de compte, pas de mot de passe.</p>';
   if (inv.message) h += '<div class="tel-message" role="alert">'+esc(inv.message)+'</div>';

@@ -34,7 +34,7 @@ document.addEventListener("click", function(evt){
 });
 
 function traiterClic(a, b){
-  var e = b.getAttribute("data-ep") ? ep(b.getAttribute("data-ep")) : null;
+  var e = b.getAttribute("data-ep") ? jeuOuPropose(b.getAttribute("data-ep")) : null;
   var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch, val, orphelins;
 
   switch(a){
@@ -66,12 +66,12 @@ function traiterClic(a, b){
       E.epreuves.forEach(function(x){
         x.participants = x.participants.filter(function(q){ return q !== j.id; });
         x.manches.forEach(function(mm){ delete mm.rangs[j.id]; reindexerRangs(mm); });
-        x.envies = x.envies.filter(function(q){ return q !== j.id; });
         delete x.affiliations[j.id];
         delete x.paris[j.id];
         Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === j.id) delete x.affiliations[q]; });
         Object.keys(x.paris).forEach(function(q){ if (x.paris[q] === j.id) delete x.paris[q]; });
       });
+      oublierJoueurDesPropositions(j.id);
       break;
 
     case "epreuve-ajoute":
@@ -184,6 +184,24 @@ function traiterClic(a, b){
       j = b.getAttribute("data-j");
       declarerEnvie(e, j, e.envies.indexOf(j) === -1);
       break;
+    case "apport":
+      j = b.getAttribute("data-j");
+      declarerApport(e, j, e.apporte.indexOf(j) === -1);
+      break;
+
+    /* avant la soirée */
+    case "prop-ouvrir": brouillonJeu = brouillonJeu ? null : { j:"" }; motifJeu = ""; break;
+    case "proposer":
+      champ = document.getElementById("nouvelle-proposition");
+      nom = champ ? champ.value : "";
+      motifJeu = !brouillonJeu || !brouillonJeu.j ? "Dites d'abord de qui vient l'idée."
+        : (cleNom(nom) ? proposer(brouillonJeu.j, nom, b.getAttribute("data-v") === "1") || "" : "Il manque le nom du jeu.");
+      if (!motifJeu){ if (champ) champ.value = ""; brouillonJeu = null; }
+      break;
+    case "prop-panneau": propOuverte = propOuverte === e.id ? null : e.id; break;
+    case "prop-retenir": retenirProposition(e.id); break;
+    case "prop-ecarter": retirerProposition(e.id); break;
+    case "prop-bascule": E.preparation = E.preparation === false; break;
     case "ouvrir-estrades": changerPlaces(e, e.participants.length); fermerPanneaux(); break;
     case "fermer-estrades": changerPlaces(e, 0); fermerPanneaux(); break;
 
@@ -295,8 +313,11 @@ function traiterClic(a, b){
       // Les défis appartiennent à la soirée, pas au programme.
       E.epreuves = E.epreuves.filter(function(x){ return !x.defi; });
       E.defis = []; E.prixRemis = false; E.soiree = id();
+      E.propositions = []; E.preparation = true;
       E.epreuves.forEach(function(x){
-        x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.affiliations = {}; x.paris = {};
+        x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.apporte = [];
+        if (x.propose) x.propose = "";     // l'idée est à la maison ; ses auteurs repartent à zéro
+        x.affiliations = {}; x.paris = {};
         x.manches = [{ id:id(), rangs:{} }]; x.rangFin = 0; x.debutA = 0; x.finA = 0;
       });
       E.compteurFin = 0; E.aveugleLeve = false;
@@ -360,6 +381,7 @@ function traiterChangement(a, el){
       if (brouillonDefi) brouillonDefi[el.getAttribute("data-k")] = el.value;
       motifDefi = "";
       break;
+    case "prop-champ": if (brouillonJeu) brouillonJeu.j = el.value; motifJeu = ""; break;
     case "adresse": Stockage.ecrire(CLE_ADRESSE, el.value); choisirAdresse(); break;
     case "ep-nom": e.nom = el.value.trim() || e.nom; break;
     case "ep-poids": e.poids = nombre(el.value); break;
@@ -437,11 +459,7 @@ function importer(input){
       if (!o || !Array.isArray(o.joueurs)) throw new Error("format");
       reprendreArchives(o.archives);
       delete o.archives;
-      E = Object.assign(etatVierge(), o);
-      E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
-      E.joueurs = o.joueurs.map(normaliserJoueur);
-      E.epreuves = (o.epreuves||[]).map(normaliserEpreuve);
-      E.defis = Array.isArray(o.defis) ? o.defis : [];
+      E = etatDepuis(o);
       fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
       E.onglet = "classement";
       rendre();

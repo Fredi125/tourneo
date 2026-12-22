@@ -5,7 +5,7 @@
    la télé. Ici on tutoie : une page, une personne.
    ========================================================================== */
 var tel = { cible:"", moi:null, etat:"attente", e:-1, d:-1, envoi:null, message:"", bon:false,
-            vus:0, bravosAEnvoyer:{}, coupure:null, profil:false, enFile:false };
+            vus:0, bravosAEnvoyer:{}, coupure:null, profil:false, enFile:false, jeu:"" };
 
 /* --- Suivre la soirée ---------------------------------------------------- */
 function suivreSoiree(){
@@ -22,7 +22,7 @@ function suivreSoiree(){
       tel.d = r.d;
       direct.bravos = (r.direct && r.direct.bravos) || {};
       direct.clameur = (r.direct && r.direct.clameur) || null;
-      if (r.etat){ tel.e = r.e; adopter(r.etat); tel.moi = appliquerMesDemandes(r.file, r.moi); }
+      if (r.etat){ tel.e = r.e; adopter(r.etat); appliquerFile(r.file); tel.moi = r.moi; tel.enFile = !!r.enFile; }
       if (r.inconnu && Stockage.lire(CLE_MON_CODE) === CODE_JOUEUR) Stockage.effacer(CLE_MON_CODE);
       else if (tel.moi && !r.inconnu) Stockage.ecrire(CLE_MON_CODE, CODE_JOUEUR);
       tel.etat = r.attente ? "attente" : (r.inconnu ? "inconnu" : (r.hote ? "ok" : "absent"));
@@ -40,10 +40,7 @@ function suivreSoiree(){
 function adopter(o){
   var avant = E.epreuves.filter(function(x){ return x.statut === "declarations"; }).map(function(x){ return x.id; });
   var connu = tel.moi !== null, defisAvant = connu ? defisPour(tel.moi).map(function(d){ return d.id; }) : [];
-  E = Object.assign(etatVierge(), o);
-  E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
-  E.joueurs = (o.joueurs || []).map(normaliserJoueur);
-  E.epreuves = (o.epreuves || []).map(normaliserEpreuve);
+  E = etatDepuis(o);
   var nouveau = connu && E.epreuves.some(function(x){ return x.statut === "declarations" && avant.indexOf(x.id) === -1; }) ||
     (connu && defisPour(tel.moi).some(function(d){ return defisAvant.indexOf(d.id) === -1; }));
   if (nouveau && navigator.vibrate){ try { navigator.vibrate([90,60,90]); } catch(e){} }
@@ -55,8 +52,8 @@ function defisPour(j){ return defisEnAttente().filter(function(d){ return d.a ==
 // Une demande à la fois, dans l'ordre : changer son nom puis toucher une
 // couleur, c'est deux gestes d'affilée, et les deux comptent.
 var filDemandes = [];
-function demander(type, donnees, cle){
-  if (filDemandes.length < 6) filDemandes.push({ type:type, donnees:donnees, cle:cle || type });
+function demander(type, donnees, cle, succes){
+  if (filDemandes.length < 6) filDemandes.push({ type:type, donnees:donnees, cle:cle || type, succes:succes });
   if (!tel.envoi) demandeSuivante();
 }
 function demandeSuivante(){
@@ -68,6 +65,7 @@ function demandeSuivante(){
   appel("/api/joueur/geste", Object.assign({ code:CODE_JOUEUR, type:type }, donnees)).then(function(r){
     tel.envoi = null;
     if (!r.ok) annoncer(r.texte || "Ça n'a pas passé. Réessaie.");
+    else if (d.succes) annoncer(d.succes, true);
     rendreDoux();
     demandeSuivante();
   }).catch(function(){
@@ -146,12 +144,13 @@ function vueTelephone(moi){
     ouverts.map(function(x){ return telChoix(x, moi); }).join("");
   if (enJeu.length) h += entete("En ce moment", "Ça joue.")+
     enJeu.map(function(x){ return telEnJeu(x, moi); }).join("");
-  if (!(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
+  h += telPreparation(moi);
+  if (!enPreparation() && !(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
     h += '<div class="carte tel-calme">Rien à décider pour l\'instant. La prochaine partie s\'ouvrira ici toute seule.</div>';
 
-  if (aVenir.length) h += entete("À venir", "Ce qui s'en vient.", "Dis ce qui te tente : tu seras inscrit dès l'ouverture.")+
+  if (aVenir.length) h += entete(soireeCommencee() ? "À venir" : "C'est décidé", soireeCommencee() ? "Ce qui s'en vient." : "Au programme.", "Dis ce qui te tente : tu seras inscrit dès l'ouverture.")+
     '<div class="tel-liste">'+aVenir.map(function(x){ return telAVenir(x, moi); }).join("")+'</div>';
-  if (!LIGNE || tel.etat === "ok") h += telLancerDefi(moi);
+  if (!tel.enFile && (!LIGNE || tel.etat === "ok")) h += telLancerDefi(moi);
   if (finis.length) h += entete("Déjà joué", "Ce que tu as fait.")+
     '<div class="tel-liste">'+finis.map(function(x){ return telFini(x, moi); }).join("")+'</div>';
 
@@ -180,7 +179,7 @@ function telScore(moi){
       '<span>Tes points s\'accumulent en silence. Tout se révèle à la fin.</span></div></section>';
   var cl = classement(), i = cl.map(function(r){ return r.joueur.id; }).indexOf(moi.id), r = cl[i];
   var commence = cl.length && cl[0].total > 0, ecart = commence ? arrondir(cl[0].total - r.total) : 0;
-  var place = !commence ? (LIGNE && tel.etat !== "ok" ? "La soirée s'en vient" : "La soirée commence")
+  var place = !commence ? (soireeCommencee() ? "La soirée commence" : "La soirée s'en vient")
     : (i === 0 ? "Tu mènes" : ordinal(i+1)+" sur "+cl.length);
   var detail = !commence ? "Tes points s'afficheront ici en direct."
     : (i === 0 ? (cl[1] ? (arrondir(r.total - cl[1].total) > 0 ? avanceTexte(arrondir(r.total - cl[1].total))+" d'avance sur "+cl[1].joueur.nom : "à égalité avec "+cl[1].joueur.nom) : "")
@@ -317,12 +316,60 @@ function telMesPrix(moi){
 function telAVenir(x, moi){
   if (x.defi) return '<div class="tel-ligne">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+
     esc(x.defi.de === moi.id || x.defi.a === moi.id ? "Toi contre "+nomDe(x.defi.de === moi.id ? x.defi.a : x.defi.de)+". Prépare-toi !" : affiche(x))+'</span></span></div>';
+  if (vientDailleurs(x)) return telJeuPropose(x, moi);
   var veut = x.envies.indexOf(moi.id) !== -1, n = x.envies.length, places = Number(x.places) || 0;
   var note = n ? pluriel(n, "intéressé") : (places ? places+" places" : "Ouvert à tous");
   if (veut && places && x.envies.indexOf(moi.id) >= places) note = "En réserve : "+places+" places, "+n+" intéressés";
   return '<div class="tel-ligne">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+esc(note)+'</span></span>'+
     '<button class="tel-envie'+(veut?" actif":"")+(tel.envoi==="envie"+x.id?" envoi":"")+'" data-tel="envie" data-ep="'+esc(x.id)+'" data-val="'+(veut?"":"1")+'" data-cle="envie'+esc(x.id)+'" '+
     'aria-pressed="'+veut+'" aria-label="Je veux jouer à '+esc(x.nom)+'">'+(veut ? "&#10003; Je joue" : "Je veux jouer")+'</button></div>';
+}
+
+/* --- Avant la soirée ------------------------------------------------------
+   Ce que les autres proposent, et de quoi proposer à son tour. */
+function telPreparation(moi){
+  var h = "", mes = apportsDe(moi.id), props = propositionsTriees();
+  if (mes.length) h += '<div class="avis info tel-rappel"><strong>Tu apportes :</strong> '+esc(enumerer(mes.map(function(x){ return x.nom; })))+'.</div>';
+  if (soireeCommencee()) return h;
+  if (props.length) h += entete("Avant la soirée", "Ce qui se propose.", "Inscris-toi à ce qui te tente. L'organisateur choisira ce qui se joue.")+
+    '<div class="tel-liste">'+props.map(function(x){ return telJeuPropose(x, moi); }).join("")+'</div>';
+  if (!enPreparation()) return h;
+  h += entete("Ton idée", "Propose un jeu.");
+  if (propositionsDe(moi.id) >= PROPOSITIONS_PAR_JOUEUR)
+    return h + '<div class="carte tel-calme">Tu as proposé tes '+PROPOSITIONS_PAR_JOUEUR+' jeux. Retires-en un pour faire de la place.</div>';
+  return h + '<section class="carte tel-carte"><label class="champ"><span class="nom">Quel jeu ?</span>'+
+      '<input type="text" id="tel-jeu" maxlength="'+LONGUEUR_JEU+'" value="'+esc(tel.jeu)+'" placeholder="Écris-le, ou touche une idée" autocomplete="off" enterkeyhint="done"></label>'+
+    '<div class="tel-puces" id="tel-suggestions">'+telSuggestions()+'</div><div class="tel-grille" style="margin-top:15px">'+
+    telBouton({ type:"propose", val:"1", cle:"propose1", ton:"joue plein", titre:"Je le propose et je l'apporte" })+
+    telBouton({ type:"propose", cle:"propose0", titre:"Je le propose", note:"Mais je ne l'ai pas" })+'</div></section>';
+}
+function telSuggestions(){
+  return suggestionsJeux(tel.jeu).map(function(n){
+    return '<button class="tel-puce jeu" data-tel="suggestion" data-val="'+esc(n)+'">'+esc(n)+'</button>'; }).join("");
+}
+function telJeuPropose(x, moi){
+  var veut = x.envies.indexOf(moi.id) !== -1, apporte = x.apporte.indexOf(moi.id) !== -1, n = x.envies.length;
+  var seul = proposition(x.id) && x.propose === moi.id && !x.envies.concat(x.apporte).some(function(q){ return q !== moi.id; });
+  function choix(type, actif, oui, non){
+    return '<button class="tel-envie'+(actif?" actif":"")+(tel.envoi===type+x.id?" envoi":"")+'" data-tel="'+type+'" data-ep="'+esc(x.id)+'" data-val="'+(actif?"":"1")+'" '+
+      'data-cle="'+type+esc(x.id)+'" aria-pressed="'+actif+'" aria-label="'+esc(non+" : "+x.nom)+'">'+(actif ? "&#10003; "+oui : non)+'</button>';
+  }
+  return '<div class="tel-ligne tel-propose">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+
+      esc([x.propose === moi.id ? "Ton idée" : (x.propose ? "Idée "+deNom(nomDe(x.propose)) : ""), n ? pluriel(n, "intéressé") : ""].filter(Boolean).join(", "))+'</span>'+
+      '<span class="apport'+(x.apporte.length ? "" : " manque")+'">'+esc(apportTexte(x, moi.id))+'</span></span>'+
+    '<div class="tel-deux">'+choix("envie", veut, "Je joue", "Je veux jouer")+
+      (apporte || !x.apporte.length ? choix("apporte", apporte, "Je l'apporte", "Je l'apporte") : "")+
+      (seul ? '<button class="btn lien" data-tel="propose-retire" data-ep="'+esc(x.id)+'" data-cle="retire'+esc(x.id)+'">Retirer</button>' : "")+'</div></div>';
+}
+function clicProposer(apporte){
+  var champ = document.getElementById("tel-jeu"), nom = texteCourt(champ ? champ.value : tel.jeu, LONGUEUR_JEU);
+  var refus = refusProposer(tel.moi, nom), deja = jeuNomme(nom);
+  if (champ) champ.blur();
+  if (refus){ annoncer(refus); rendreDoux(); return; }
+  tel.jeu = "";
+  if (champ) champ.value = "";
+  demander("propose", { val:nom, p:apporte ? "1" : "" }, "propose"+(apporte ? 1 : 0),
+    deja ? "« "+deja.nom+" » y était déjà : te voilà dans la liste." : "« "+nom+" » est proposé à tout le monde.");
 }
 
 function telFini(x, moi){
@@ -381,10 +428,23 @@ function demarrerTelephone(){
     if (b.getAttribute("data-refus")){ annoncer(b.getAttribute("data-refus")); rendreDoux(); return; }
     if (type === "cible"){ tel.cible = tel.cible === o.p ? "" : o.p; rendreDoux(); return; }
     if (type === "bravo"){ applaudir(o.ep, b); return; }
+    if (type === "propose"){ clicProposer(!!b.getAttribute("data-val")); return; }
+    if (type === "suggestion"){
+      tel.jeu = b.getAttribute("data-val");
+      document.getElementById("tel-jeu").value = tel.jeu;
+      document.getElementById("tel-suggestions").innerHTML = telSuggestions();
+      return;
+    }
     if (type === "pari-retire"){ type = "parie"; o.p = null; }
-    if (type === "envie") o.val = !!b.getAttribute("data-val");
+    if (type === "envie" || type === "apporte") o.val = !!b.getAttribute("data-val");
     if (type === "couleur" || type.indexOf("defi") === 0) o.val = b.getAttribute("data-val");
     demander(type, o, b.getAttribute("data-cle"));
+  });
+  // Les idées suivent la frappe, sans redessiner la page sous le clavier.
+  document.addEventListener("input", function(evt){
+    if (evt.target.id !== "tel-jeu") return;
+    tel.jeu = evt.target.value;
+    document.getElementById("tel-suggestions").innerHTML = telSuggestions();
   });
   document.addEventListener("change", function(evt){
     var champ = evt.target.getAttribute("data-tel-champ");
@@ -396,7 +456,7 @@ function demarrerTelephone(){
     demander(champ, { val:v });
   });
   document.addEventListener("keydown", function(e){
-    if (e.key === "Enter" && e.target.getAttribute && (e.target.id === "inv-nom" || e.target.getAttribute("data-tel-champ"))) e.target.blur();
+    if (e.key === "Enter" && e.target.getAttribute && (e.target.id === "inv-nom" || e.target.id === "tel-jeu" || e.target.getAttribute("data-tel-champ"))) e.target.blur();
   });
   // Au réveil du téléphone, on n'attend pas qu'une vieille requête expire.
   document.addEventListener("visibilitychange", function(){

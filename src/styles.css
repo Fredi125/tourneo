@@ -262,6 +262,8 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
   border:1px solid var(--ligne);background:var(--surface);font-size:.86rem;font-weight:650;color:var(--sourdine);
   transition:background .12s ease,transform .1s ease}
 .puce-envie:active{transform:scale(.96)}
+.proposition .interesses{display:flex} .proposition .interesses .jeton+.jeton{margin-left:-7px}
+.apport{color:var(--joue);font-weight:650} .apport.manque{color:var(--alerte)}
 .puce-envie.actif{border-color:var(--joue);background:var(--teinte-joue);color:var(--joue)}
 
 .choix-liste{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;padding-top:11px;
@@ -653,6 +655,10 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-envie{flex:0 0 auto;min-height:var(--tap);padding:9px 15px;border-radius:999px;border:2px solid var(--joue-pale);
   color:var(--joue);font-size:.88rem;font-weight:700}
 .tel-envie.actif{background:var(--joue);border-color:var(--joue);color:var(--sur-encre)}
+.tel-rappel{margin-top:14px}
+.tel-propose{flex-wrap:wrap;padding-bottom:14px}
+.tel-propose .t .apport{color:var(--joue)} .tel-propose .t .apport.manque{color:var(--alerte)}
+.tel-deux{display:flex;flex-wrap:wrap;gap:9px;width:100%} .tel-deux .tel-envie{flex:1 1 130px}
 .tel-etiquette{display:block;margin-bottom:9px;font-size:.82rem;font-weight:650}
 .tel-couleurs{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
 .tel-couleurs button{aspect-ratio:1;min-height:var(--tap);border-radius:50%;justify-self:center}

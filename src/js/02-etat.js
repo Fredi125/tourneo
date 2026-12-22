@@ -88,9 +88,24 @@ function profilActif(){
 
 function etatVierge(){
   return { version:3, nom:"Tournoi maison", reglages:reglagesDefaut(),
-           joueurs:[], epreuves:[], defis:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
+           joueurs:[], epreuves:[], defis:[], propositions:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
-           prixRemis:false };  // Fred a sonné la fin avant que tout soit joué
+           prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
+           preparation:true }; // chacun peut proposer des jeux, jusqu'à ce que Fred ferme ou qu'on commence
+}
+// Le seul endroit où un état relu — disque, fichier, téléphone, annulation —
+// redevient un état sur lequel le reste du code peut compter.
+function etatDepuis(o){
+  o = o || {};
+  function liste(l){ return Array.isArray(l) ? l : []; }
+  var e = Object.assign(etatVierge(), o);
+  e.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
+  e.joueurs = liste(o.joueurs).map(normaliserJoueur);
+  e.epreuves = liste(o.epreuves).map(normaliserEpreuve);
+  e.propositions = liste(o.propositions).map(normaliserEpreuve);
+  e.defis = liste(o.defis);
+  e.compteurFin = Number(o.compteurFin) || 0;
+  return e;
 }
 
 var E = etatVierge();
@@ -104,6 +119,9 @@ var mancheActive   = {};    // { epId: index }
 var ongletRang     = "soir";// "soir" | "ligue"
 var brouillonDefi  = null;  // { de, a, jeu } pendant qu'on compose un défi à l'écran principal
 var motifDefi      = "";
+var brouillonJeu   = null;  // { j } pendant qu'on note la proposition de quelqu'un
+var motifJeu       = "";
+var propOuverte    = null;  // id de la proposition dont on coche les inscrits
 var jeuDeploye     = null;  // id du jeu ouvert dans « En jeu » ; null = au choix de jeuActif()
 
 /* --- Pile d'annulation ---------------------------------------------------
@@ -142,7 +160,9 @@ var LIB_ACTION = {
   "joueur-cri":"le changement de cri de ralliement",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
   "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
-  "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne"
+  "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",
+  "prop-retenir":"l'ajout d'un jeu", "prop-ecarter":"le retrait d'une proposition",
+  "prop-bascule":"l'ouverture des propositions", "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne"
 };
 // Douze gestes suffisaient quand Fred était seul à toucher l'écran. Avec dix
 // téléphones, sa propre erreur disparaîtrait sous les choix des autres.
@@ -180,9 +200,7 @@ function annuler(){
   if (!h) return;
   var o;
   try { o = JSON.parse(h.etat); } catch(err){ majAnnuler(); return; }
-  E = Object.assign(etatVierge(), o.e);
-  E.reglages = Object.assign(reglagesDefaut(), (o.e && o.e.reglages) || {});
-  E.epreuves = ((o.e && o.e.epreuves) || []).map(normaliserEpreuve);
+  E = etatDepuis(o.e);
   ecrireArchives(o.a || []);
   fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
   rendre();
@@ -195,12 +213,7 @@ function charger(){
   try {
     var o = JSON.parse(brut);
     if (!o || typeof o !== "object") return false;
-    E = Object.assign(etatVierge(), o);
-    E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
-    E.joueurs = (Array.isArray(o.joueurs) ? o.joueurs : []).map(normaliserJoueur);
-    E.epreuves = (Array.isArray(o.epreuves) ? o.epreuves : []).map(normaliserEpreuve);
-    E.defis = Array.isArray(o.defis) ? o.defis : [];
-    E.compteurFin = Number(o.compteurFin) || 0;
+    E = etatDepuis(o);
     return true;
   } catch(e){ return false; }
 }
@@ -223,8 +236,11 @@ function normaliserEpreuve(ep){
     places:0,     // 0 = joue qui veut ; 2 ou 3 = les autres montent dans les estrades
     defi:null,    // { de, a } quand le jeu vient d'un défi
     envies:null,  // ceux qui ont dit vouloir jouer avant l'ouverture des déclarations
+    propose:null, // qui en a eu l'idée ; null = Fred l'a mis lui-même
+    apporte:[],   // ceux qui l'apportent
     manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0
   }, ep || {});
+  x.apporte = Array.isArray(x.apporte) ? x.apporte.slice() : [];
   if (!Array.isArray(x.envies)) x.envies = x.statut === "a_venir" ? x.participants.slice() : [];
   // Un jeu tapé à la main, ou repris d'un fichier d'avant les pictogrammes,
   // n'a que la manette générique. On le reconnaît alors à son nom : le

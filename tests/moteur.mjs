@@ -82,6 +82,7 @@ const EXPORTS = [
   "qrMatrice", "qrSVG", "reprendreArchives", "lancerDefi", "repondreDefi", "retirerDefi", "jeuxDefiables", "defisLances",
   "lesPrix", "prixVisibles", "placesAuFil", "noterClameur", "nomsPrix", "tvPrix", "tvDefi", "fois", "enumerer", "SERVEUR", "HOTE", "TELEPHONE",
   "recevoirFile", "trancherHomonyme", "file:()=>file", "blocInvitation", "invitationOuverte", "LIGNE",
+  "confirmerEnLigne", "proposer", "retirerProposition", "manqueApport", "enPreparation", "etatDepuis", "appliquerFile",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
@@ -858,7 +859,64 @@ groupe("Inscriptions à l'avance");
   egal("« quelqu'un d'autre » reçoit un nom distinct", E.joueurs[3].nom, "Marie 2");
   A.annuler();
   egal("une inscription s'annule", A.getE().joueurs.length, 3);
+  const L = window.localStorage; L.setItem("tourneo-v1", "{}"); E.nom = "Confirmée";
+  A.confirmerEnLigne(null, "", 7);
+  egal("une version confirmée est d'abord posée ici", [JSON.parse(L.getItem("tourneo-v1")).nom, JSON.parse(L.getItem("tourneo-accord"))], [A.getE().nom, { v: 7 }]);
+  const vrai = L.setItem; L.setItem = function (k, x) { if (k === "tourneo-v1") throw new Error("plein"); vrai.call(this, k, x); };
+  A.confirmerEnLigne(null, "", 8); L.setItem = vrai;
+  egal("et si le navigateur est plein, il ne se croit pas à jour", JSON.parse(L.getItem("tourneo-accord")), { v: 7 });
   verifie("rien de tout ça n'existe dans le fichier ouvert seul", !A.LIGNE && A.blocInvitation() === "" && A.invitationOuverte() === "");
+}
+
+/* ── 10 ter. Phase préparatoire ─────────────────────────────────────── */
+groupe("Phase préparatoire");
+{
+  let E = neuf(["Ariane", "Bruno", "Carmen"]);
+  E.epreuves = [A.normaliserEpreuve({ id: "g", nom: "Dards" })];
+  egal("on propose un jeu et on l'apporte", A.proposer("j0", "  catan ", true), null);
+  const x = E.propositions[0];
+  egal("le catalogue le reconnaît", [x.nom, x.propose, x.envies, x.apporte], ["Catan", "j0", ["j0"], ["j0"]]);
+  verifie("avec son image", x.icone !== "manette");
+  egal("il ne compte pas au programme", [A.epreuvesRestantes(), E.epreuves.length], [1, 1]);
+  A.proposer("j1", "CATAN", false);
+  egal("deux fois la même idée, c'est une inscription", [E.propositions.length, x.envies, x.apporte], [1, ["j0", "j1"], ["j0"]]);
+  A.proposer("j1", "dards", true);
+  egal("même chose si le jeu est déjà au programme", [E.propositions.length, E.epreuves[0].envies, E.epreuves[0].apporte], [1, ["j1"], ["j1"]]);
+  verifie("un nom vide est refusé", !!A.proposer("j0", " ! ", true));
+  verifie("on ne retire pas l'idée d'un autre", !!A.retirerProposition(x.id, "j1") && E.propositions.length === 1);
+  verifie("ni la sienne quand d'autres s'y sont inscrits", !!A.retirerProposition(x.id, "j0"));
+  egal("mais bien une idée que personne n'a suivie", [A.proposer("j2", "Pétanque", false), A.retirerProposition(E.propositions[1].id, "j2"), E.propositions.length], [null, null, 1]);
+  for (let i = 1; i < 5; i++) A.proposer("j0", "Jeu " + i, false);
+  verifie("cinq propositions par personne", !!A.proposer("j0", "Jeu 6", false) && E.propositions.length === 5);
+  A.proposer("j2", "Jeu 1", false);
+  const y = E.propositions.find((p) => p.nom === "Jeu 1");
+  A.traiterClic("prop-retenir", bouton("prop-retenir", { "data-ep": y.id }));
+  egal("Fred retient : le jeu passe au programme avec ses inscrits", [E.epreuves[1].nom, E.epreuves[1].envies, E.propositions.length], ["Jeu 1", ["j0", "j2"], 4]);
+  verifie("et on voit que personne ne l'apporte", /personne ne l&#39;apporte|personne ne l'apporte/i.test(A.vueTournoi()) && A.manqueApport(E.epreuves[1]) && !A.manqueApport(E.epreuves[0]));
+  A.traiterClic("apport", bouton("apport", { "data-ep": y.id, "data-j": "j2" }));
+  verifie("l'écran principal coche pour ceux sans téléphone", !A.manqueApport(E.epreuves[1]) && /Carmen<\/strong> : Jeu 1/.test(A.vueTournoi()));
+  A.traiterClic("joueur-retire", bouton("joueur-retire", { "data-j": "j0" }));
+  egal("un départ emporte ses idées, sauf celles qu'un autre veut", E.propositions.map((p) => [p.nom, p.propose, p.envies]), [["Catan", "", ["j1"]]]);
+  A.ouvrirDeclarations(E.epreuves[0]); E.epreuves[0].statut = "declarations";
+  verifie("au premier jeu, on ne propose plus", /commencée/.test(A.proposer("j1", "Risk", true)) && !A.enPreparation());
+  E = neuf(); E.preparation = false;
+  verifie("Fred peut fermer avant", /fermées/.test(A.proposer("j1", "Risk", true)));
+  const d = A.etatDepuis({ joueurs: [], epreuves: [{ nom: "Dards" }] });
+  egal("une soirée d'avant se relit", [d.propositions, d.preparation, d.epreuves[0].propose, d.epreuves[0].apporte], [[], true, null, []]);
+}
+{
+  const E = neuf(["Marie"]), f = A.file(), g = (n, o) => ({ n, ...o });
+  const lot = [g(1, { type: "inscription", code: "K1", nom: "marie" }), g(2, { type: "propose", code: "K1", val: "Risk", p: "1", cle: "pA" }),
+               g(3, { type: "inscription", code: "K2", nom: "Luc" }), g(4, { type: "envie", code: "K2", ep: "pA", val: true }), g(5, { type: "apporte", code: "K2", ep: "pA", val: true })];
+  A.recevoirFile(lot, "p1");
+  egal("l'idée d'un homonyme attend, et ceux qui s'y inscrivent aussi", [E.propositions.length, f.faits], [0, [3]]);
+  A.trancherHomonyme(1, "meme");
+  const luc = E.joueurs[1].id;
+  egal("une fois tranché, personne n'a perdu sa place", [E.propositions[0].id, E.propositions[0].propose, E.propositions[0].envies, E.propositions[0].apporte], ["pA", "j0", ["j0", luc], ["j0", luc]]);
+  // Le téléphone pose la même file sur sa copie, avec des noms d'emprunt.
+  const T = neuf(["Marie"]);
+  A.appliquerFile([{ type: "inscription", nom: "Luc", j: "i3" }, { type: "propose", val: "Risk", p: "1", cle: "pA", j: "j0" }, { type: "envie", ep: "pA", val: true, j: "i3" }]);
+  egal("un téléphone voit la même chose avant l'écran principal", [T.joueurs.map((j) => j.nom), T.propositions[0].envies], [["Marie", "Luc"], ["j0", "i3"]]);
 }
 
 /* ── 11. Charte visuelle ────────────────────────────────────────────── */

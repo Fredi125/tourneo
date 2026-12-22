@@ -215,6 +215,28 @@ ce qui n'a pas commencé.
   relevé devient un jeu marqué `x.defi = { de, a }` ; il disparaît à
   l'archivage au lieu de rester au programme de la fois suivante.
 
+### La phase préparatoire
+
+`05-propositions.js`. Avant la soirée, chacun propose des jeux, dit s'il les
+apporte, et s'inscrit à ceux des autres. Fred retient ce qui se joue.
+
+- **Une proposition est un jeu comme un autre**, rangé dans
+  `E.propositions` et non dans `E.epreuves`. Elle ne compte ni dans les jeux
+  qui restent, ni pour le sceau. La retenir, c'est la changer de liste : ses
+  inscrits et ceux qui l'apportent la suivent.
+- **Proposer un jeu déjà là, c'est s'y inscrire**, pas une erreur. Deux
+  personnes ont souvent la même idée sans se voir.
+- **Rien n'entre au programme sans Fred**, et cinq propositions par personne.
+- `x.propose` dit de qui vient l'idée ; `null` veut dire que Fred l'a mis
+  lui-même, donc que le jeu est chez lui et qu'on ne demande pas qui
+  l'apporte. `manqueApport()` signale les autres.
+- La phase se ferme **au premier jeu ouvert**, ou quand Fred la ferme. Fermée
+  par lui, on ne propose plus mais on s'inscrit encore.
+- **En ligne, l'écran principal est éteint pendant toute cette phase.** Le
+  serveur envoie donc la file entière à chaque téléphone, qui la pose sur sa
+  copie avec le même moteur (`appliquerFile`). La file publique ne porte
+  **jamais** le code de quelqu'un : `file_publique()` le remplace.
+
 ### Les prix de fin de soirée
 
 `06-prix.js` : remontée, partisan, vacarme, duel, culot. Ils sortent quand
@@ -383,7 +405,9 @@ que si la page est signée `data-serveur="ligne"`.
 - **La file se redonne tant qu'elle n'est pas confirmée**, donc chaque
   demande doit pouvoir s'appliquer deux fois sans dommage.
 - **Quel navigateur a raison ?** `ouvrirEnLigne()` compare la dernière
-  version confirmée (`tourneo-accord`) à celle du serveur. Identique : ce
+  version confirmée (`tourneo-accord`) à celle du serveur. L'accord ne
+  s'écrit qu'**après** la soirée elle-même, jamais avant : l'inverse a déjà
+  fait écraser une bonne version par une vieille. Identique : ce
   navigateur est à jour ou en avance. Différente : on reprend celle du
   serveur, et ça s'annule.
 - **Une politique de contenu n'autorise que le script du fichier**, par son
@@ -437,6 +461,8 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
   prochaine ; `jeuDeploye` l'emporte quand Fred en touche un autre. Les
   autres se replient en une ligne. Ne pas revenir à six cartes
   complètes : c'est l'écran qu'on tient debout, une main.
+- **Relire un état passe par `etatDepuis(o)`** — disque, import, annulation
+  et téléphones. Un champ ajouté à `etatVierge()` se normalise là, une fois.
 - **Clés de stockage.** `tourneo-v1` et `tourneo-archives`. `Stockage.lire`
   reprend automatiquement les anciennes clés `tournoi-maison-*` la
   première fois, sans effacer l'original. Ce pont pourra disparaître
@@ -478,8 +504,8 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 251 vérifications, sortie non nulle si échec
-python3 tests/relais.py          # 47 vérifications du relais, à la maison et en ligne
+node tests/moteur.mjs            # 274 vérifications, sortie non nulle si échec
+python3 tests/relais.py          # 51 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
 ```
@@ -537,7 +563,7 @@ n'a de toute façon pas besoin.
 - **La ligue cumule par nom**, seul identifiant stable entre deux
   soirées. Une faute de frappe crée un joueur fantôme. Documenté dans
   l'interface, à ne pas « corriger » par des identifiants.
-- Le fichier construit pèse ~615 ko dont 237 ko d'images — 26 photos et
+- Le fichier construit pèse ~633 ko dont 237 ko d'images — 26 photos et
   3 dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
   cette raison ; c'est aussi pour ça qu'elles sont lissées avant
   l'encodage. Ne pas gonfler `COTE` sans regarder ce que ça coûte : les

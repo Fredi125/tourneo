@@ -277,6 +277,8 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
   border:1px solid var(--ligne);background:var(--surface);font-size:.86rem;font-weight:650;color:var(--sourdine);
   transition:background .12s ease,transform .1s ease}
 .puce-envie:active{transform:scale(.96)}
+.proposition .interesses{display:flex} .proposition .interesses .jeton+.jeton{margin-left:-7px}
+.apport{color:var(--joue);font-weight:650} .apport.manque{color:var(--alerte)}
 .puce-envie.actif{border-color:var(--joue);background:var(--teinte-joue);color:var(--joue)}
 
 .choix-liste{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;padding-top:11px;
@@ -668,6 +670,10 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-envie{flex:0 0 auto;min-height:var(--tap);padding:9px 15px;border-radius:999px;border:2px solid var(--joue-pale);
   color:var(--joue);font-size:.88rem;font-weight:700}
 .tel-envie.actif{background:var(--joue);border-color:var(--joue);color:var(--sur-encre)}
+.tel-rappel{margin-top:14px}
+.tel-propose{flex-wrap:wrap;padding-bottom:14px}
+.tel-propose .t .apport{color:var(--joue)} .tel-propose .t .apport.manque{color:var(--alerte)}
+.tel-deux{display:flex;flex-wrap:wrap;gap:9px;width:100%} .tel-deux .tel-envie{flex:1 1 130px}
 .tel-etiquette{display:block;margin-bottom:9px;font-size:.82rem;font-weight:650}
 .tel-couleurs{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
 .tel-couleurs button{aspect-ratio:1;min-height:var(--tap);border-radius:50%;justify-self:center}
@@ -1077,9 +1083,24 @@ function profilActif(){
 
 function etatVierge(){
   return { version:3, nom:"Tournoi maison", reglages:reglagesDefaut(),
-           joueurs:[], epreuves:[], defis:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
+           joueurs:[], epreuves:[], defis:[], propositions:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
-           prixRemis:false };  // Fred a sonné la fin avant que tout soit joué
+           prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
+           preparation:true }; // chacun peut proposer des jeux, jusqu'à ce que Fred ferme ou qu'on commence
+}
+// Le seul endroit où un état relu — disque, fichier, téléphone, annulation —
+// redevient un état sur lequel le reste du code peut compter.
+function etatDepuis(o){
+  o = o || {};
+  function liste(l){ return Array.isArray(l) ? l : []; }
+  var e = Object.assign(etatVierge(), o);
+  e.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
+  e.joueurs = liste(o.joueurs).map(normaliserJoueur);
+  e.epreuves = liste(o.epreuves).map(normaliserEpreuve);
+  e.propositions = liste(o.propositions).map(normaliserEpreuve);
+  e.defis = liste(o.defis);
+  e.compteurFin = Number(o.compteurFin) || 0;
+  return e;
 }
 
 var E = etatVierge();
@@ -1093,6 +1114,9 @@ var mancheActive   = {};    // { epId: index }
 var ongletRang     = "soir";// "soir" | "ligue"
 var brouillonDefi  = null;  // { de, a, jeu } pendant qu'on compose un défi à l'écran principal
 var motifDefi      = "";
+var brouillonJeu   = null;  // { j } pendant qu'on note la proposition de quelqu'un
+var motifJeu       = "";
+var propOuverte    = null;  // id de la proposition dont on coche les inscrits
 var jeuDeploye     = null;  // id du jeu ouvert dans « En jeu » ; null = au choix de jeuActif()
 
 /* --- Pile d'annulation ---------------------------------------------------
@@ -1131,7 +1155,9 @@ var LIB_ACTION = {
   "joueur-cri":"le changement de cri de ralliement",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
   "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
-  "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne"
+  "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",
+  "prop-retenir":"l'ajout d'un jeu", "prop-ecarter":"le retrait d'une proposition",
+  "prop-bascule":"l'ouverture des propositions", "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne"
 };
 // Douze gestes suffisaient quand Fred était seul à toucher l'écran. Avec dix
 // téléphones, sa propre erreur disparaîtrait sous les choix des autres.
@@ -1169,9 +1195,7 @@ function annuler(){
   if (!h) return;
   var o;
   try { o = JSON.parse(h.etat); } catch(err){ majAnnuler(); return; }
-  E = Object.assign(etatVierge(), o.e);
-  E.reglages = Object.assign(reglagesDefaut(), (o.e && o.e.reglages) || {});
-  E.epreuves = ((o.e && o.e.epreuves) || []).map(normaliserEpreuve);
+  E = etatDepuis(o.e);
   ecrireArchives(o.a || []);
   fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
   rendre();
@@ -1184,12 +1208,7 @@ function charger(){
   try {
     var o = JSON.parse(brut);
     if (!o || typeof o !== "object") return false;
-    E = Object.assign(etatVierge(), o);
-    E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
-    E.joueurs = (Array.isArray(o.joueurs) ? o.joueurs : []).map(normaliserJoueur);
-    E.epreuves = (Array.isArray(o.epreuves) ? o.epreuves : []).map(normaliserEpreuve);
-    E.defis = Array.isArray(o.defis) ? o.defis : [];
-    E.compteurFin = Number(o.compteurFin) || 0;
+    E = etatDepuis(o);
     return true;
   } catch(e){ return false; }
 }
@@ -1212,8 +1231,11 @@ function normaliserEpreuve(ep){
     places:0,     // 0 = joue qui veut ; 2 ou 3 = les autres montent dans les estrades
     defi:null,    // { de, a } quand le jeu vient d'un défi
     envies:null,  // ceux qui ont dit vouloir jouer avant l'ouverture des déclarations
+    propose:null, // qui en a eu l'idée ; null = Fred l'a mis lui-même
+    apporte:[],   // ceux qui l'apportent
     manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0
   }, ep || {});
+  x.apporte = Array.isArray(x.apporte) ? x.apporte.slice() : [];
   if (!Array.isArray(x.envies)) x.envies = x.statut === "a_venir" ? x.participants.slice() : [];
   // Un jeu tapé à la main, ou repris d'un fichier d'avant les pictogrammes,
   // n'a que la manette générique. On le reconnaît alors à son nom : le
@@ -1870,6 +1892,136 @@ function retirerDefi(did, qui){
 function affiche(x){ return nomDe(x.defi.de)+" contre "+nomDe(x.defi.a); }
 
 /* ==========================================================================
+   5 ter. LA PHASE PRÉPARATOIRE
+   Avant la soirée, chacun propose des jeux, dit s'il les apporte, et
+   s'inscrit à ceux des autres. Une proposition est un jeu comme un autre,
+   rangé dans `E.propositions` au lieu du programme : elle ne compte ni dans
+   les jeux qui restent, ni sous le sceau, tant que Fred ne l'a pas retenue.
+   Au début du premier jeu, la phase se ferme d'elle-même.
+   ========================================================================== */
+var PROPOSITIONS_PAR_JOUEUR = 5, LONGUEUR_JEU = 40;
+
+function soireeCommencee(){ return E.epreuves.some(function(x){ return x.statut !== "a_venir"; }); }
+function enPreparation(){ return E.preparation !== false && !soireeCommencee(); }
+function proposition(pid){ return E.propositions.filter(function(x){ return x.id === pid; })[0] || null; }
+// Ce à quoi on peut s'inscrire d'avance, au programme ou seulement proposé.
+function jeuOuPropose(k){ return ep(k) || proposition(k); }
+function jeuNomme(nom){
+  var k = cleNom(nom);
+  return E.propositions.concat(E.epreuves.filter(function(x){ return !x.defi; }))
+    .filter(function(x){ return cleNom(x.nom) === k; })[0] || null;
+}
+function propositionsTriees(){
+  return E.propositions.map(function(x, i){ return { x:x, i:i }; })
+    .sort(function(a, b){ return b.x.envies.length - a.x.envies.length || a.i - b.i; })
+    .map(function(o){ return o.x; });
+}
+function propositionsDe(j){
+  return E.propositions.concat(E.epreuves).filter(function(x){ return x.propose === j; }).length;
+}
+
+// Le catalogue sait combien de places et de manches prend un jeu connu.
+function jeuDepuisNom(nom, identite){
+  var k = cleNom(nom), jeu = { id:identite || id(), nom:nom };
+  PRESETS.forEach(function(f){
+    f.jeux.forEach(function(g){
+      if (cleNom(g.nom) !== k) return;
+      jeu.nom = g.nom; jeu.icone = g.icone; jeu.teinte = f.teinte; jeu.poids = g.poids; jeu.places = g.places || 0;
+      jeu.manches = [];
+      for (var i=0;i<g.manches;i++) jeu.manches.push({ id:id(), rangs:{} });
+    });
+  });
+  return normaliserEpreuve(jeu);
+}
+
+function refusProposer(j, nom){
+  if (soireeCommencee()) return "La soirée est commencée : on ne propose plus de jeux.";
+  if (!enPreparation()) return "Les propositions sont fermées : le programme est fait.";
+  if (!cleNom(nom)) return "Écris d'abord le nom d'un jeu.";
+  // Déjà là : ce n'est pas un refus, c'est une inscription.
+  if (!jeuNomme(nom) && propositionsDe(j) >= PROPOSITIONS_PAR_JOUEUR)
+    return PROPOSITIONS_PAR_JOUEUR+" propositions par personne, c'est le maximum. Retires-en une pour faire de la place.";
+  return null;
+}
+/* Proposer un jeu déjà là, c'est vouloir y jouer. Deux personnes ont souvent
+   la même idée sans se voir, et une demande peut arriver deux fois. */
+function proposer(j, nom, apporte, identite){
+  nom = texteCourt(nom, LONGUEUR_JEU);
+  var refus = refusProposer(j, nom);
+  if (refus) return refus;
+  var x = jeuNomme(nom);
+  if (!x){
+    x = jeuDepuisNom(nom, identite);
+    x.propose = j;
+    E.propositions.push(x);
+  }
+  if (x.envies.indexOf(j) === -1) x.envies.push(j);
+  if (apporte) declarerApport(x, j, true);
+  return null;
+}
+function declarerApport(x, j, oui){
+  if (x.statut !== "a_venir") return "« "+x.nom+" » est déjà commencé.";
+  x.apporte = x.apporte.filter(function(q){ return q !== j; });
+  if (oui) x.apporte.push(j);
+  return null;
+}
+// `qui` : celui qui retire sa propre idée. Absent quand c'est Fred qui écarte.
+function retirerProposition(pid, qui){
+  var x = proposition(pid);
+  if (!x) return qui ? "Ce jeu est déjà au programme, ou retiré." : null;
+  if (qui && x.propose !== qui) return "Ce n'est pas ta proposition.";
+  if (qui && x.envies.concat(x.apporte).some(function(q){ return q !== qui; }))
+    return "D'autres veulent y jouer : vois avec l'organisateur.";
+  E.propositions = E.propositions.filter(function(o){ return o.id !== pid; });
+  return null;
+}
+// Fred retient l'idée : elle entre au programme avec ses inscrits.
+function retenirProposition(pid){
+  var x = proposition(pid);
+  if (!x) return;
+  E.propositions = E.propositions.filter(function(o){ return o.id !== pid; });
+  E.epreuves.push(x);
+}
+// Un joueur s'en va : ses idées restent si quelqu'un d'autre y tient.
+function oublierJoueurDesPropositions(j){
+  E.propositions.concat(E.epreuves).forEach(function(x){
+    x.envies = x.envies.filter(function(q){ return q !== j; });
+    x.apporte = x.apporte.filter(function(q){ return q !== j; });
+    if (x.propose === j) x.propose = "";
+  });
+  E.propositions = E.propositions.filter(function(x){ return x.propose || x.envies.length || x.apporte.length; });
+}
+
+// Un jeu que Fred a choisi lui-même est chez lui. Un jeu proposé doit venir
+// de quelque part, et c'est le genre de chose qu'on découvre trop tard.
+function vientDailleurs(x){ return x.propose !== null || x.apporte.length > 0; }
+function manqueApport(x){ return x.statut === "a_venir" && x.propose !== null && !x.apporte.length; }
+function apportTexte(x, moi){
+  var qui = x.apporte.filter(trouverJoueur);
+  if (!qui.length) return "Personne ne l'apporte encore";
+  if (moi && qui.indexOf(moi) !== -1){
+    var autres = qui.filter(function(j){ return j !== moi; }).map(nomDe);
+    return autres.length ? enumerer(["Toi"].concat(autres))+" l'apportez" : "Tu l'apportes";
+  }
+  return enumerer(qui.map(nomDe))+(qui.length > 1 ? " l'apportent" : " l'apporte");
+}
+function apportsDe(j){
+  return E.epreuves.concat(E.propositions).filter(function(x){ return x.statut === "a_venir" && x.apporte.indexOf(j) !== -1; });
+}
+
+/* Des idées à toucher plutôt qu'à taper : ce qui ressemble à ce qu'on écrit,
+   ou une par famille quand on n'a encore rien écrit. */
+function suggestionsJeux(debut){
+  var k = cleNom(debut), out = [];
+  PRESETS.forEach(function(f){
+    var libres = f.jeux.filter(function(g){ return !jeuNomme(g.nom) && (!k || cleNom(g.nom).indexOf(k) !== -1); });
+    out = out.concat((k ? libres : libres.slice(0, 1)).map(function(g){ return g.nom; }));
+  });
+  if (out.length === 1 && cleNom(out[0]) === k) return [];
+  return out.slice(0, 6);
+}
+
+/* ==========================================================================
    6 bis. LES PRIX DE FIN DE SOIRÉE
    Le classement dit qui a gagné ; les prix disent qui a fait la soirée. Ils
    ne valent aucun point et récompensent autre chose que jouer bien : suivre,
@@ -2389,7 +2541,7 @@ function rendre(){
 
   // Ces deux champs n'appartiennent pas à l'état tant qu'on n'a pas appuyé
   // sur le bouton : sans ce relais, un rendu venu d'ailleurs les viderait.
-  var brouillons = ["nouveau-joueur", "nouvelle-epreuve"].map(function(i){
+  var brouillons = ["nouveau-joueur", "nouvelle-epreuve", "nouvelle-proposition"].map(function(i){
     var c = document.getElementById(i); return c && c.value ? [i, c.value] : null;
   }).filter(Boolean);
 
@@ -2443,7 +2595,7 @@ function vueTournoi(){
       'Choisissez vos jeux dans le catalogue : Mario Kart, Catan, baby-foot, dards&hellip; chacun devient une manche notée à part.'+
       '<div style="margin-top:18px;display:flex;gap:9px;justify-content:center;flex-wrap:wrap">'+
       '<button class="btn primaire" data-act="ouvrir-preset">Ouvrir le catalogue</button>'+
-      '<button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>';
+      '<button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocPropositions();
   }
 
   h += '<div class="grille-jeux">' + E.epreuves.map(function(x){
@@ -2465,7 +2617,8 @@ function vueTournoi(){
     } else {
       t += '<span class="creux">'+(x.statut==="declarations"
         ? resumeInscrits(x)
-        : (x.defi ? esc(affiche(x)) : x.envies.length ? pluriel(x.envies.length, "intéressé") : 'Podium à venir'))+'</span>';
+        : (x.defi ? esc(affiche(x)) : x.envies.length ? pluriel(x.envies.length, "intéressé") : 'Podium à venir')+
+          (manqueApport(x) ? '<br>Personne ne l\'apporte' : ''))+'</span>';
     }
     t += '</div></button><button class="reglage-jeu" data-act="ouvrir-epreuve" data-ep="'+x.id+'" '+
          'aria-label="Réglages de '+esc(x.nom)+'">&#9881;</button>';
@@ -2475,7 +2628,61 @@ function vueTournoi(){
     '<span class="plus">+</span><span style="font-size:.84rem;font-weight:650">Ajouter un jeu</span></button></div>';
 
   h += '<div class="petit sourdine">&#8627; signale un podium obtenu par affiliation.</div>';
+  return h + blocPropositions();
+}
+
+/* La phase préparatoire, côté Fred. Rien n'entre au programme sans lui ; le
+   reste, il peut le cocher pour ceux qui n'ont pas de téléphone. */
+function blocPropositions(){
+  var ouvert = enPreparation(), l = propositionsTriees(), commence = soireeCommencee();
+  if (!l.length && (commence || !E.joueurs.length)) return "";
+  var h = entete("Avant la soirée", "Ce que la gang propose.", commence
+    ? "La soirée est commencée, plus personne ne propose. Vous pouvez encore puiser dans ce qui reste."
+    : "Chacun propose des jeux, dit s'il les apporte et s'inscrit à ceux des autres. Vous choisissez ce qui se joue.");
+
+  var manque = E.epreuves.filter(manqueApport), apports = E.joueurs.filter(function(j){ return apportsDe(j.id).length; });
+  if (!commence && manque.length) h += '<div class="avis grave"><strong>Au programme, mais personne ne l\'apporte :</strong> '+
+    esc(enumerer(manque.map(function(x){ return x.nom; })))+'.</div>';
+
+  h += l.map(function(x){
+    var n = x.envies.length;
+    return '<div class="carte mince proposition"><div class="rangee" style="gap:11px">'+blason(x, 20, "mini")+
+      '<div style="flex:1;min-width:0"><strong>'+esc(x.nom)+'</strong><div class="petit sourdine">'+
+        (x.propose ? 'Idée '+esc(deNom(nomDe(x.propose)))+' &middot; ' : '')+'<span class="apport'+(x.apporte.length ? '' : ' manque')+'">'+esc(apportTexte(x))+'</span></div></div>'+
+      '<button class="btn mini primaire" data-act="prop-retenir" data-ep="'+x.id+'">Ajouter au programme</button></div>'+
+      '<div class="rangee" style="gap:9px;flex-wrap:wrap;margin-top:10px"><span class="interesses">'+x.envies.map(function(j){ return jeton(j); }).join("")+'</span>'+
+        '<span class="petit sourdine">'+(n ? pluriel(n, "intéressé") : "personne pour l'instant")+'</span>'+
+        '<button class="btn mini pousse" data-act="prop-panneau" data-ep="'+x.id+'" aria-expanded="'+(propOuverte === x.id)+'">Inscrire quelqu\'un</button>'+
+        '<button class="btn mini danger" data-act="prop-ecarter" data-ep="'+x.id+'">Écarter</button></div>'+
+      (propOuverte === x.id ? '<hr class="sep"><div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div>'+puces(x, "envie", x.envies)+blocApport(x) : '')+'</div>';
+  }).join("");
+
+  if (apports.length) h += '<div class="carte mince"><div class="etiq" style="margin-bottom:8px">Qui apporte quoi</div>'+apports.map(function(j){
+    return '<div class="rangee" style="gap:9px;margin-top:6px">'+jeton(j.id)+'<span style="min-width:0"><strong>'+esc(j.nom)+'</strong> : '+
+      esc(enumerer(apportsDe(j.id).map(function(x){ return x.nom; })))+'</span></div>'; }).join("")+'</div>';
+
+  if (ouvert && brouillonJeu)
+    h += '<div class="carte"><div class="etiq" style="margin-bottom:9px">Une idée de la gang</div><div class="trois-choix">'+
+      '<select data-act="prop-champ" aria-label="De qui vient l\'idée ?"><option value="">De qui vient l\'idée ?</option>'+E.joueurs.map(function(j){
+        return '<option value="'+j.id+'"'+(brouillonJeu.j === j.id ? ' selected' : '')+'>'+esc(j.nom)+'</option>'; }).join("")+'</select>'+
+      '<input type="text" id="nouvelle-proposition" data-focus="nouvelle-proposition" maxlength="'+LONGUEUR_JEU+'" placeholder="Quel jeu ?" autocomplete="off"></div>'+
+      (motifJeu ? '<div class="petit" role="alert" style="color:var(--alerte);margin-top:9px">'+esc(motifJeu)+'</div>' : '')+
+      '<div class="rangee" style="gap:9px;margin-top:12px;flex-wrap:wrap"><button class="btn primaire" data-act="proposer" data-v="1">Proposer et l\'apporter</button>'+
+      '<button class="btn" data-act="proposer" data-v="">Proposer sans l\'apporter</button>'+
+      '<button class="btn lien" data-act="prop-ouvrir">Annuler</button></div></div>';
+  else if (!commence)
+    h += '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+(ouvert ? '<button class="btn" data-act="prop-ouvrir">Noter l\'idée de quelqu\'un</button>' : '')+
+      '<button class="btn'+(ouvert ? ' lien' : '')+'" data-act="prop-bascule">'+(ouvert ? 'Fermer les propositions' : 'Rouvrir les propositions')+'</button></div>';
   return h;
+}
+function puces(x, action, qui){
+  return '<div class="envies">'+E.joueurs.map(function(j){
+    var oui = qui.indexOf(j.id) !== -1;
+    return '<button class="puce-envie'+(oui?' actif':'')+'" data-act="'+action+'" data-ep="'+x.id+'" data-j="'+j.id+'" aria-pressed="'+oui+'">'+
+      jeton(j.id)+esc(j.nom)+(oui?' &#10003;':'')+'</button>'; }).join("")+'</div>';
+}
+function blocApport(x){
+  return '<div class="etiq" style="margin-bottom:8px">Qui l\'apporte ?</div>'+puces(x, "apport", x.apporte);
 }
 
 function catalogueJeux(){
@@ -2904,11 +3111,7 @@ function carteJeu(x){
       return h + '<p style="margin:0 0 13px"><strong>'+esc(affiche(x))+'.</strong> Ouvrez les déclarations : le salon choisira son camp. '+
         '<span class="sourdine">Un défi vaut la moitié d\'un jeu.</span></p>'+
         '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="declarations">Ouvrir les déclarations</button></div>';
-    return h + (E.joueurs.length ? '<div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div><div class="envies">'+
-        E.joueurs.map(function(j){
-          var veut = x.envies.indexOf(j.id) !== -1;
-          return '<button class="puce-envie'+(veut?' actif':'')+'" data-act="envie" data-ep="'+x.id+'" data-j="'+j.id+'" aria-pressed="'+veut+'">'+
-            jeton(j.id)+esc(j.nom)+(veut?' &#10003;':'')+'</button>'; }).join("")+'</div>' : '')+
+    return h + (E.joueurs.length ? '<div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div>'+puces(x, "envie", x.envies)+(vientDailleurs(x) ? blocApport(x) : '') : '')+
       '<p class="petit sourdine" style="margin:0 0 13px">Ils seront inscrits d\'office à l\'ouverture'+
         (Number(x.places) && x.envies.length > Number(x.places) ? ', les '+x.places+' premiers seulement : ce jeu a '+x.places+' places' : '')+
         '. Les camps et les paris se choisissent ensuite.</p>'+
@@ -4009,7 +4212,7 @@ document.addEventListener("click", function(evt){
 });
 
 function traiterClic(a, b){
-  var e = b.getAttribute("data-ep") ? ep(b.getAttribute("data-ep")) : null;
+  var e = b.getAttribute("data-ep") ? jeuOuPropose(b.getAttribute("data-ep")) : null;
   var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch, val, orphelins;
 
   switch(a){
@@ -4041,12 +4244,12 @@ function traiterClic(a, b){
       E.epreuves.forEach(function(x){
         x.participants = x.participants.filter(function(q){ return q !== j.id; });
         x.manches.forEach(function(mm){ delete mm.rangs[j.id]; reindexerRangs(mm); });
-        x.envies = x.envies.filter(function(q){ return q !== j.id; });
         delete x.affiliations[j.id];
         delete x.paris[j.id];
         Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === j.id) delete x.affiliations[q]; });
         Object.keys(x.paris).forEach(function(q){ if (x.paris[q] === j.id) delete x.paris[q]; });
       });
+      oublierJoueurDesPropositions(j.id);
       break;
 
     case "epreuve-ajoute":
@@ -4159,6 +4362,24 @@ function traiterClic(a, b){
       j = b.getAttribute("data-j");
       declarerEnvie(e, j, e.envies.indexOf(j) === -1);
       break;
+    case "apport":
+      j = b.getAttribute("data-j");
+      declarerApport(e, j, e.apporte.indexOf(j) === -1);
+      break;
+
+    /* avant la soirée */
+    case "prop-ouvrir": brouillonJeu = brouillonJeu ? null : { j:"" }; motifJeu = ""; break;
+    case "proposer":
+      champ = document.getElementById("nouvelle-proposition");
+      nom = champ ? champ.value : "";
+      motifJeu = !brouillonJeu || !brouillonJeu.j ? "Dites d'abord de qui vient l'idée."
+        : (cleNom(nom) ? proposer(brouillonJeu.j, nom, b.getAttribute("data-v") === "1") || "" : "Il manque le nom du jeu.");
+      if (!motifJeu){ if (champ) champ.value = ""; brouillonJeu = null; }
+      break;
+    case "prop-panneau": propOuverte = propOuverte === e.id ? null : e.id; break;
+    case "prop-retenir": retenirProposition(e.id); break;
+    case "prop-ecarter": retirerProposition(e.id); break;
+    case "prop-bascule": E.preparation = E.preparation === false; break;
     case "ouvrir-estrades": changerPlaces(e, e.participants.length); fermerPanneaux(); break;
     case "fermer-estrades": changerPlaces(e, 0); fermerPanneaux(); break;
 
@@ -4270,8 +4491,11 @@ function traiterClic(a, b){
       // Les défis appartiennent à la soirée, pas au programme.
       E.epreuves = E.epreuves.filter(function(x){ return !x.defi; });
       E.defis = []; E.prixRemis = false; E.soiree = id();
+      E.propositions = []; E.preparation = true;
       E.epreuves.forEach(function(x){
-        x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.affiliations = {}; x.paris = {};
+        x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.apporte = [];
+        if (x.propose) x.propose = "";     // l'idée est à la maison ; ses auteurs repartent à zéro
+        x.affiliations = {}; x.paris = {};
         x.manches = [{ id:id(), rangs:{} }]; x.rangFin = 0; x.debutA = 0; x.finA = 0;
       });
       E.compteurFin = 0; E.aveugleLeve = false;
@@ -4335,6 +4559,7 @@ function traiterChangement(a, el){
       if (brouillonDefi) brouillonDefi[el.getAttribute("data-k")] = el.value;
       motifDefi = "";
       break;
+    case "prop-champ": if (brouillonJeu) brouillonJeu.j = el.value; motifJeu = ""; break;
     case "adresse": Stockage.ecrire(CLE_ADRESSE, el.value); choisirAdresse(); break;
     case "ep-nom": e.nom = el.value.trim() || e.nom; break;
     case "ep-poids": e.poids = nombre(el.value); break;
@@ -4412,11 +4637,7 @@ function importer(input){
       if (!o || !Array.isArray(o.joueurs)) throw new Error("format");
       reprendreArchives(o.archives);
       delete o.archives;
-      E = Object.assign(etatVierge(), o);
-      E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
-      E.joueurs = o.joueurs.map(normaliserJoueur);
-      E.epreuves = (o.epreuves||[]).map(normaliserEpreuve);
-      E.defis = Array.isArray(o.defis) ? o.defis : [];
+      E = etatDepuis(o);
       fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
       E.onglet = "classement";
       rendre();
@@ -4542,7 +4763,11 @@ function supplementEnLigne(prise){
 function confirmerEnLigne(plus, empreinte, v){
   if (plus && plus.h) privePublie = plus.h;
   if (plus && plus.faits) file.faits = file.faits.filter(function(n){ return plus.faits.indexOf(n) === -1; });
-  Stockage.ecrire(CLE_ACCORD, JSON.stringify({ v:v }));
+  // L'ordre compte. L'accord dit « ce navigateur a au moins ceci » : il ne
+  // s'écrit donc qu'une fois la soirée posée ici. Sans ça, une page fermée
+  // avant la sauvegarde différée se croirait à jour en se rouvrant, et
+  // publierait sa vieille copie par-dessus la bonne.
+  if (Stockage.ecrire(CLE, JSON.stringify(E))) Stockage.ecrire(CLE_ACCORD, JSON.stringify({ v:v }));
 }
 
 /* --- La file --------------------------------------------------------------
@@ -4554,25 +4779,27 @@ function joueurDuCode(code){
   for (var i=0;i<E.joueurs.length;i++) if (c[E.joueurs[i].id] === code) return E.joueurs[i];
   return null;
 }
-function memeNom(a, b){
-  function nu(t){ t = String(t).toLowerCase().trim(); return t.normalize ? t.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : t; }
-  return nu(a) === nu(b);
+function homonyme(nom){
+  // Un nom fait seulement d'emojis n'a pas de clé : on le compare tel quel.
+  var k = cleNom(nom);
+  return E.joueurs.filter(function(j){ return k ? cleNom(j.nom) === k : j.nom === nom; })[0] || null;
 }
-function homonyme(nom){ return E.joueurs.filter(function(j){ return memeNom(j.nom, nom); })[0] || null; }
 
 function recevoirFile(recue, instance){
   if (file.instance !== instance){ file.instance = instance; file.traites = {}; file.faits = []; }
   var avant = JSON.stringify(E), faits = file.faits.length, attente = file.attente.length;
   file.recue = recue; file.attente = [];
+  var suspens = {};       // les jeux proposés par quelqu'un dont l'inscription n'est pas tranchée
   recue.forEach(function(g){
     if (file.traites[g.n]) return;
     var j = joueurDuCode(g.code);
+    if (g.ep && suspens[g.ep]) return;
     if (g.type === "inscription"){
       if (!j && homonyme(g.nom)){ file.attente.push(g); return; }   // à Fred de dire si c'est la même personne
       if (!j) inscrire(g, null);
     } else {
-      if (!j) return;                                               // son inscription n'est pas tranchée
-      try { traiterGeste({ type:g.type, ep:g.ep, val:g.val, j:j.id }); } catch(e){}
+      if (!j){ if (g.cle) suspens[g.cle] = 1; return; }             // son inscription n'est pas tranchée
+      try { traiterGeste({ type:g.type, ep:g.ep, val:g.val, p:g.p, cle:g.cle, j:j.id }); } catch(e){}
     }
     faitDansLaFile(g);
   });
@@ -4587,7 +4814,7 @@ function poserInscription(g, j, identite){
     j = { id:identite || id(), nom:g.nom, couleur:g.couleur || PALETTE[E.joueurs.length % PALETTE.length], cri:"" };
     E.joueurs.push(j);
   }
-  (g.envies || []).forEach(function(k){ var x = ep(k); if (x) declarerEnvie(x, j.id, true); });
+  (g.envies || []).forEach(function(k){ var x = jeuOuPropose(k); if (x) declarerEnvie(x, j.id, true); });
   return j;
 }
 function inscrire(g, j){
@@ -4659,16 +4886,17 @@ function quitterCetAppareil(){
   location.reload();
 }
 
-/* Sur un téléphone : ses demandes en file, posées sur la copie qu'il affiche.
-   Même moteur, mêmes refus que ceux que donnera l'écran principal. */
-function appliquerMesDemandes(demandes, moi){
-  var j = moi ? trouverJoueur(moi) : null;
-  tel.enFile = false;
+/* Sur un téléphone : la file, posée sur la copie qu'il affiche. Des jours
+   avant la soirée, l'écran principal est éteint, et c'est comme ça que chacun
+   voit quand même ce que les autres viennent de proposer. Même moteur, même
+   ordre, donc le même résultat que celui que l'écran principal obtiendra. */
+function appliquerFile(demandes){
   (demandes || []).forEach(function(g){
-    if (g.type === "inscription"){ tel.enFile = !j; j = poserInscription(g, j, "moi"); }
-    else if (j) traiterGeste({ type:g.type, ep:g.ep, val:g.val, j:j.id });
+    try {
+      if (g.type === "inscription") poserInscription(g, trouverJoueur(g.j), g.j);
+      else traiterGeste(g);
+    } catch(e){}
   });
-  return j ? j.id : null;
 }
 
 /* ==========================================================================
@@ -4680,7 +4908,7 @@ function ouvrirInvitation(){
   appel("/api/invite/programme?i=" + INVITATION).then(function(r){
     inv.etat = r.ferme ? "ferme" : "ok";
     if (r.etat){
-      adopter(r.etat);
+      adopter(r.etat); appliquerFile(r.file);
       var prises = E.joueurs.map(function(j){ return String(j.couleur).toUpperCase(); });
       inv.couleur = PALETTE.filter(function(c){ return prises.indexOf(c.toUpperCase()) === -1; })[0] || PALETTE[0];
     }
@@ -4700,7 +4928,7 @@ function vueInvitation(){
   if (inv.etat !== "ok") return telPorte(inv.etat === "coupe" ? "Pas de lien pour l'instant" : "Un instant",
     inv.etat === "coupe" ? CONSEIL_LIEN+" On réessaie tout seul." : "On va chercher le programme.");
 
-  var jeux = E.epreuves.filter(function(x){ return x.statut === "a_venir" && !x.defi; });
+  var jeux = E.epreuves.filter(function(x){ return x.statut === "a_venir" && !x.defi; }).concat(soireeCommencee() ? [] : propositionsTriees());
   var h = '<header class="tel-tete"><div class="tel-qui"><span class="sigle">Tourneo</span><h1>'+esc(E.nom || "Tournoi maison")+'</h1>'+
       '<span>'+(E.joueurs.length ? pluriel(E.joueurs.length, "personne")+" déjà dans la liste" : "On n'attend que toi")+'</span></div></header>'+
     '<section class="carte tel-carte"><label class="champ"><span class="nom">Ton nom</span>'+
@@ -4714,9 +4942,10 @@ function vueInvitation(){
     '<div class="tel-liste">'+jeux.map(function(x){
       var veut = !!inv.envies[x.id], places = Number(x.places) || 0;
       return '<div class="tel-ligne">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+
-        esc(x.envies.length ? pluriel(x.envies.length, "intéressé") : (places ? places+" places" : "Ouvert à tous"))+'</span></span>'+
+        esc((proposition(x.id) ? "Proposé, " : "")+(x.envies.length ? pluriel(x.envies.length, "intéressé") : (places ? places+" places" : proposition(x.id) ? "personne encore" : "Ouvert à tous")))+'</span></span>'+
         '<button class="tel-envie'+(veut?" actif":"")+'" data-inv="envie" data-val="'+esc(x.id)+'" aria-pressed="'+veut+'" aria-label="Je veux jouer à '+esc(x.nom)+'">'+
         (veut ? "&#10003; Je joue" : "Je veux jouer")+'</button></div>'; }).join("")+'</div>';
+  if (enPreparation()) h += '<p class="tel-aide" style="margin:16px 0 0">Tu as une autre idée ? Tu pourras proposer tes jeux juste après.</p>';
   h += '<button class="tel-choix joue plein tel-inscrire'+(inv.envoi ? " envoi" : "")+'" data-inv="inscrire"><span class="t"><b>Je m\'inscris</b></span></button>'+
     '<p class="tel-pied">Pas de compte, pas de mot de passe.</p>';
   if (inv.message) h += '<div class="tel-message" role="alert">'+esc(inv.message)+'</div>';
@@ -4919,13 +5148,14 @@ function recevoir(r){
    relais d'après le code du téléphone, jamais par la demande elle-même.
    Retourne null, ou le motif du refus. */
 var ACTION_GESTE = { envie:"envie", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
-                     vide:"declare-vide", defier:"defi-lancer", "defi-oui":"defi-oui",
+                     vide:"declare-vide", propose:"proposer", apporte:"apport", "propose-retire":"prop-ecarter", defier:"defi-lancer", "defi-oui":"defi-oui",
                      "defi-non":"defi-non", "defi-retirer":"defi-retirer", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri" };
 function traiterGeste(g){
   var j = trouverJoueur(g.j);
   if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
-  var surJeu = ["envie","joue","suit","parie","vide"].indexOf(g.type) !== -1;
-  var x = surJeu ? ep(String(g.ep)) : null;
+  var davance = g.type === "envie" || g.type === "apporte";
+  var surJeu = davance || ["joue","suit","parie","vide"].indexOf(g.type) !== -1;
+  var x = !surJeu ? null : davance ? jeuOuPropose(String(g.ep)) : ep(String(g.ep));
   if (surJeu && !x) return "Ce jeu n'est plus au programme.";
 
   var avant = instantane(), auteur = j.nom, refus = null, v;
@@ -4935,6 +5165,9 @@ function traiterGeste(g){
     case "suit":  refus = declarerSuit(x, j.id, String(g.p)); break;
     case "parie": refus = declarerPari(x, j.id, g.p ? String(g.p) : null); break;
     case "vide":  refus = declarerVide(x, j.id); break;
+    case "propose":        refus = proposer(j.id, g.val, g.p === "1", g.cle); break;
+    case "apporte":        refus = declarerApport(x, j.id, !!g.val); break;
+    case "propose-retire": refus = retirerProposition(String(g.ep), j.id); break;
     case "defier":       refus = lancerDefi(j.id, String(g.p), String(g.val)); break;
     case "defi-oui":     refus = repondreDefi(String(g.val), true, j.id); break;
     case "defi-non":     refus = repondreDefi(String(g.val), false, j.id); break;
@@ -5046,7 +5279,7 @@ function fermerCode(){ document.getElementById("code-grand").classList.remove("a
    la télé. Ici on tutoie : une page, une personne.
    ========================================================================== */
 var tel = { cible:"", moi:null, etat:"attente", e:-1, d:-1, envoi:null, message:"", bon:false,
-            vus:0, bravosAEnvoyer:{}, coupure:null, profil:false, enFile:false };
+            vus:0, bravosAEnvoyer:{}, coupure:null, profil:false, enFile:false, jeu:"" };
 
 /* --- Suivre la soirée ---------------------------------------------------- */
 function suivreSoiree(){
@@ -5063,7 +5296,7 @@ function suivreSoiree(){
       tel.d = r.d;
       direct.bravos = (r.direct && r.direct.bravos) || {};
       direct.clameur = (r.direct && r.direct.clameur) || null;
-      if (r.etat){ tel.e = r.e; adopter(r.etat); tel.moi = appliquerMesDemandes(r.file, r.moi); }
+      if (r.etat){ tel.e = r.e; adopter(r.etat); appliquerFile(r.file); tel.moi = r.moi; tel.enFile = !!r.enFile; }
       if (r.inconnu && Stockage.lire(CLE_MON_CODE) === CODE_JOUEUR) Stockage.effacer(CLE_MON_CODE);
       else if (tel.moi && !r.inconnu) Stockage.ecrire(CLE_MON_CODE, CODE_JOUEUR);
       tel.etat = r.attente ? "attente" : (r.inconnu ? "inconnu" : (r.hote ? "ok" : "absent"));
@@ -5081,10 +5314,7 @@ function suivreSoiree(){
 function adopter(o){
   var avant = E.epreuves.filter(function(x){ return x.statut === "declarations"; }).map(function(x){ return x.id; });
   var connu = tel.moi !== null, defisAvant = connu ? defisPour(tel.moi).map(function(d){ return d.id; }) : [];
-  E = Object.assign(etatVierge(), o);
-  E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
-  E.joueurs = (o.joueurs || []).map(normaliserJoueur);
-  E.epreuves = (o.epreuves || []).map(normaliserEpreuve);
+  E = etatDepuis(o);
   var nouveau = connu && E.epreuves.some(function(x){ return x.statut === "declarations" && avant.indexOf(x.id) === -1; }) ||
     (connu && defisPour(tel.moi).some(function(d){ return defisAvant.indexOf(d.id) === -1; }));
   if (nouveau && navigator.vibrate){ try { navigator.vibrate([90,60,90]); } catch(e){} }
@@ -5096,8 +5326,8 @@ function defisPour(j){ return defisEnAttente().filter(function(d){ return d.a ==
 // Une demande à la fois, dans l'ordre : changer son nom puis toucher une
 // couleur, c'est deux gestes d'affilée, et les deux comptent.
 var filDemandes = [];
-function demander(type, donnees, cle){
-  if (filDemandes.length < 6) filDemandes.push({ type:type, donnees:donnees, cle:cle || type });
+function demander(type, donnees, cle, succes){
+  if (filDemandes.length < 6) filDemandes.push({ type:type, donnees:donnees, cle:cle || type, succes:succes });
   if (!tel.envoi) demandeSuivante();
 }
 function demandeSuivante(){
@@ -5109,6 +5339,7 @@ function demandeSuivante(){
   appel("/api/joueur/geste", Object.assign({ code:CODE_JOUEUR, type:type }, donnees)).then(function(r){
     tel.envoi = null;
     if (!r.ok) annoncer(r.texte || "Ça n'a pas passé. Réessaie.");
+    else if (d.succes) annoncer(d.succes, true);
     rendreDoux();
     demandeSuivante();
   }).catch(function(){
@@ -5187,12 +5418,13 @@ function vueTelephone(moi){
     ouverts.map(function(x){ return telChoix(x, moi); }).join("");
   if (enJeu.length) h += entete("En ce moment", "Ça joue.")+
     enJeu.map(function(x){ return telEnJeu(x, moi); }).join("");
-  if (!(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
+  h += telPreparation(moi);
+  if (!enPreparation() && !(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
     h += '<div class="carte tel-calme">Rien à décider pour l\'instant. La prochaine partie s\'ouvrira ici toute seule.</div>';
 
-  if (aVenir.length) h += entete("À venir", "Ce qui s'en vient.", "Dis ce qui te tente : tu seras inscrit dès l'ouverture.")+
+  if (aVenir.length) h += entete(soireeCommencee() ? "À venir" : "C'est décidé", soireeCommencee() ? "Ce qui s'en vient." : "Au programme.", "Dis ce qui te tente : tu seras inscrit dès l'ouverture.")+
     '<div class="tel-liste">'+aVenir.map(function(x){ return telAVenir(x, moi); }).join("")+'</div>';
-  if (!LIGNE || tel.etat === "ok") h += telLancerDefi(moi);
+  if (!tel.enFile && (!LIGNE || tel.etat === "ok")) h += telLancerDefi(moi);
   if (finis.length) h += entete("Déjà joué", "Ce que tu as fait.")+
     '<div class="tel-liste">'+finis.map(function(x){ return telFini(x, moi); }).join("")+'</div>';
 
@@ -5221,7 +5453,7 @@ function telScore(moi){
       '<span>Tes points s\'accumulent en silence. Tout se révèle à la fin.</span></div></section>';
   var cl = classement(), i = cl.map(function(r){ return r.joueur.id; }).indexOf(moi.id), r = cl[i];
   var commence = cl.length && cl[0].total > 0, ecart = commence ? arrondir(cl[0].total - r.total) : 0;
-  var place = !commence ? (LIGNE && tel.etat !== "ok" ? "La soirée s'en vient" : "La soirée commence")
+  var place = !commence ? (soireeCommencee() ? "La soirée commence" : "La soirée s'en vient")
     : (i === 0 ? "Tu mènes" : ordinal(i+1)+" sur "+cl.length);
   var detail = !commence ? "Tes points s'afficheront ici en direct."
     : (i === 0 ? (cl[1] ? (arrondir(r.total - cl[1].total) > 0 ? avanceTexte(arrondir(r.total - cl[1].total))+" d'avance sur "+cl[1].joueur.nom : "à égalité avec "+cl[1].joueur.nom) : "")
@@ -5358,12 +5590,60 @@ function telMesPrix(moi){
 function telAVenir(x, moi){
   if (x.defi) return '<div class="tel-ligne">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+
     esc(x.defi.de === moi.id || x.defi.a === moi.id ? "Toi contre "+nomDe(x.defi.de === moi.id ? x.defi.a : x.defi.de)+". Prépare-toi !" : affiche(x))+'</span></span></div>';
+  if (vientDailleurs(x)) return telJeuPropose(x, moi);
   var veut = x.envies.indexOf(moi.id) !== -1, n = x.envies.length, places = Number(x.places) || 0;
   var note = n ? pluriel(n, "intéressé") : (places ? places+" places" : "Ouvert à tous");
   if (veut && places && x.envies.indexOf(moi.id) >= places) note = "En réserve : "+places+" places, "+n+" intéressés";
   return '<div class="tel-ligne">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+esc(note)+'</span></span>'+
     '<button class="tel-envie'+(veut?" actif":"")+(tel.envoi==="envie"+x.id?" envoi":"")+'" data-tel="envie" data-ep="'+esc(x.id)+'" data-val="'+(veut?"":"1")+'" data-cle="envie'+esc(x.id)+'" '+
     'aria-pressed="'+veut+'" aria-label="Je veux jouer à '+esc(x.nom)+'">'+(veut ? "&#10003; Je joue" : "Je veux jouer")+'</button></div>';
+}
+
+/* --- Avant la soirée ------------------------------------------------------
+   Ce que les autres proposent, et de quoi proposer à son tour. */
+function telPreparation(moi){
+  var h = "", mes = apportsDe(moi.id), props = propositionsTriees();
+  if (mes.length) h += '<div class="avis info tel-rappel"><strong>Tu apportes :</strong> '+esc(enumerer(mes.map(function(x){ return x.nom; })))+'.</div>';
+  if (soireeCommencee()) return h;
+  if (props.length) h += entete("Avant la soirée", "Ce qui se propose.", "Inscris-toi à ce qui te tente. L'organisateur choisira ce qui se joue.")+
+    '<div class="tel-liste">'+props.map(function(x){ return telJeuPropose(x, moi); }).join("")+'</div>';
+  if (!enPreparation()) return h;
+  h += entete("Ton idée", "Propose un jeu.");
+  if (propositionsDe(moi.id) >= PROPOSITIONS_PAR_JOUEUR)
+    return h + '<div class="carte tel-calme">Tu as proposé tes '+PROPOSITIONS_PAR_JOUEUR+' jeux. Retires-en un pour faire de la place.</div>';
+  return h + '<section class="carte tel-carte"><label class="champ"><span class="nom">Quel jeu ?</span>'+
+      '<input type="text" id="tel-jeu" maxlength="'+LONGUEUR_JEU+'" value="'+esc(tel.jeu)+'" placeholder="Écris-le, ou touche une idée" autocomplete="off" enterkeyhint="done"></label>'+
+    '<div class="tel-puces" id="tel-suggestions">'+telSuggestions()+'</div><div class="tel-grille" style="margin-top:15px">'+
+    telBouton({ type:"propose", val:"1", cle:"propose1", ton:"joue plein", titre:"Je le propose et je l'apporte" })+
+    telBouton({ type:"propose", cle:"propose0", titre:"Je le propose", note:"Mais je ne l'ai pas" })+'</div></section>';
+}
+function telSuggestions(){
+  return suggestionsJeux(tel.jeu).map(function(n){
+    return '<button class="tel-puce jeu" data-tel="suggestion" data-val="'+esc(n)+'">'+esc(n)+'</button>'; }).join("");
+}
+function telJeuPropose(x, moi){
+  var veut = x.envies.indexOf(moi.id) !== -1, apporte = x.apporte.indexOf(moi.id) !== -1, n = x.envies.length;
+  var seul = proposition(x.id) && x.propose === moi.id && !x.envies.concat(x.apporte).some(function(q){ return q !== moi.id; });
+  function choix(type, actif, oui, non){
+    return '<button class="tel-envie'+(actif?" actif":"")+(tel.envoi===type+x.id?" envoi":"")+'" data-tel="'+type+'" data-ep="'+esc(x.id)+'" data-val="'+(actif?"":"1")+'" '+
+      'data-cle="'+type+esc(x.id)+'" aria-pressed="'+actif+'" aria-label="'+esc(non+" : "+x.nom)+'">'+(actif ? "&#10003; "+oui : non)+'</button>';
+  }
+  return '<div class="tel-ligne tel-propose">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+
+      esc([x.propose === moi.id ? "Ton idée" : (x.propose ? "Idée "+deNom(nomDe(x.propose)) : ""), n ? pluriel(n, "intéressé") : ""].filter(Boolean).join(", "))+'</span>'+
+      '<span class="apport'+(x.apporte.length ? "" : " manque")+'">'+esc(apportTexte(x, moi.id))+'</span></span>'+
+    '<div class="tel-deux">'+choix("envie", veut, "Je joue", "Je veux jouer")+
+      (apporte || !x.apporte.length ? choix("apporte", apporte, "Je l'apporte", "Je l'apporte") : "")+
+      (seul ? '<button class="btn lien" data-tel="propose-retire" data-ep="'+esc(x.id)+'" data-cle="retire'+esc(x.id)+'">Retirer</button>' : "")+'</div></div>';
+}
+function clicProposer(apporte){
+  var champ = document.getElementById("tel-jeu"), nom = texteCourt(champ ? champ.value : tel.jeu, LONGUEUR_JEU);
+  var refus = refusProposer(tel.moi, nom), deja = jeuNomme(nom);
+  if (champ) champ.blur();
+  if (refus){ annoncer(refus); rendreDoux(); return; }
+  tel.jeu = "";
+  if (champ) champ.value = "";
+  demander("propose", { val:nom, p:apporte ? "1" : "" }, "propose"+(apporte ? 1 : 0),
+    deja ? "« "+deja.nom+" » y était déjà : te voilà dans la liste." : "« "+nom+" » est proposé à tout le monde.");
 }
 
 function telFini(x, moi){
@@ -5422,10 +5702,23 @@ function demarrerTelephone(){
     if (b.getAttribute("data-refus")){ annoncer(b.getAttribute("data-refus")); rendreDoux(); return; }
     if (type === "cible"){ tel.cible = tel.cible === o.p ? "" : o.p; rendreDoux(); return; }
     if (type === "bravo"){ applaudir(o.ep, b); return; }
+    if (type === "propose"){ clicProposer(!!b.getAttribute("data-val")); return; }
+    if (type === "suggestion"){
+      tel.jeu = b.getAttribute("data-val");
+      document.getElementById("tel-jeu").value = tel.jeu;
+      document.getElementById("tel-suggestions").innerHTML = telSuggestions();
+      return;
+    }
     if (type === "pari-retire"){ type = "parie"; o.p = null; }
-    if (type === "envie") o.val = !!b.getAttribute("data-val");
+    if (type === "envie" || type === "apporte") o.val = !!b.getAttribute("data-val");
     if (type === "couleur" || type.indexOf("defi") === 0) o.val = b.getAttribute("data-val");
     demander(type, o, b.getAttribute("data-cle"));
+  });
+  // Les idées suivent la frappe, sans redessiner la page sous le clavier.
+  document.addEventListener("input", function(evt){
+    if (evt.target.id !== "tel-jeu") return;
+    tel.jeu = evt.target.value;
+    document.getElementById("tel-suggestions").innerHTML = telSuggestions();
   });
   document.addEventListener("change", function(evt){
     var champ = evt.target.getAttribute("data-tel-champ");
@@ -5437,7 +5730,7 @@ function demarrerTelephone(){
     demander(champ, { val:v });
   });
   document.addEventListener("keydown", function(e){
-    if (e.key === "Enter" && e.target.getAttribute && (e.target.id === "inv-nom" || e.target.getAttribute("data-tel-champ"))) e.target.blur();
+    if (e.key === "Enter" && e.target.getAttribute && (e.target.id === "inv-nom" || e.target.id === "tel-jeu" || e.target.getAttribute("data-tel-champ"))) e.target.blur();
   });
   // Au réveil du téléphone, on n'attend pas qu'une vieille requête expire.
   document.addEventListener("visibilitychange", function(){

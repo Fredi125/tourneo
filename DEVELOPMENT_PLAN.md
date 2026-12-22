@@ -130,6 +130,11 @@ tente, que l'écran principal soit ouvert ou non. Un lien secret fait
 l'organisateur, qui retrouve sa soirée sur n'importe quel appareil. Un
 push sur `dev` met le site à jour si les tests passent.
 
+### 3.0 ter Phase préparatoire — **fait**
+
+Chacun propose des jeux des jours avant, dit s'il les apporte et s'inscrit à
+ceux des autres. Fred retient ce qui se joue. Voir `05-propositions.js`.
+
 ### 3.1 Mode « passe l'appareil »
 
 Moins urgent depuis 3.0 : ne sert plus qu'à ceux qui n'ont pas leur

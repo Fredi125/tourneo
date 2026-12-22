@@ -171,13 +171,14 @@ function recevoir(r){
    relais d'après le code du téléphone, jamais par la demande elle-même.
    Retourne null, ou le motif du refus. */
 var ACTION_GESTE = { envie:"envie", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
-                     vide:"declare-vide", defier:"defi-lancer", "defi-oui":"defi-oui",
+                     vide:"declare-vide", propose:"proposer", apporte:"apport", "propose-retire":"prop-ecarter", defier:"defi-lancer", "defi-oui":"defi-oui",
                      "defi-non":"defi-non", "defi-retirer":"defi-retirer", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri" };
 function traiterGeste(g){
   var j = trouverJoueur(g.j);
   if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
-  var surJeu = ["envie","joue","suit","parie","vide"].indexOf(g.type) !== -1;
-  var x = surJeu ? ep(String(g.ep)) : null;
+  var davance = g.type === "envie" || g.type === "apporte";
+  var surJeu = davance || ["joue","suit","parie","vide"].indexOf(g.type) !== -1;
+  var x = !surJeu ? null : davance ? jeuOuPropose(String(g.ep)) : ep(String(g.ep));
   if (surJeu && !x) return "Ce jeu n'est plus au programme.";
 
   var avant = instantane(), auteur = j.nom, refus = null, v;
@@ -187,6 +188,9 @@ function traiterGeste(g){
     case "suit":  refus = declarerSuit(x, j.id, String(g.p)); break;
     case "parie": refus = declarerPari(x, j.id, g.p ? String(g.p) : null); break;
     case "vide":  refus = declarerVide(x, j.id); break;
+    case "propose":        refus = proposer(j.id, g.val, g.p === "1", g.cle); break;
+    case "apporte":        refus = declarerApport(x, j.id, !!g.val); break;
+    case "propose-retire": refus = retirerProposition(String(g.ep), j.id); break;
     case "defier":       refus = lancerDefi(j.id, String(g.p), String(g.val)); break;
     case "defi-oui":     refus = repondreDefi(String(g.val), true, j.id); break;
     case "defi-non":     refus = repondreDefi(String(g.val), false, j.id); break;

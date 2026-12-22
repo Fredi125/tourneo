@@ -37,7 +37,8 @@ Ce qui existe :
 | Défis lancés d'un joueur à l'autre, depuis le téléphone ou l'écran | complet |
 | Prix de fin de soirée : télé, téléphones, récapitulatif, ligue | complet |
 | Page du joueur sur son téléphone, code QR, relais local | complet, à éprouver en vrai |
-| En ligne : invitation, inscription à l'avance, auto-deploy | complet, à éprouver sur le VPS |
+| En ligne : invitation, inscription à l'avance, auto-deploy | installé sur le VPS |
+| Phase préparatoire : proposer, apporter, s'inscrire | complet, à éprouver en vrai |
 
 **Non fait, et assumé :** pas de compte, pas de nuage, pas
 d'appariements pour les duels. Voir le plan de développement.

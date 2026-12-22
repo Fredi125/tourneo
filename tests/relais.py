@@ -161,7 +161,7 @@ soiree = {"nom": "N"}
 r = ligne("POST", "/api/hote/publier", {"session": "A", "prise": True, "etat": soiree, "codes": {"CA": "a"}, "direct": {},
           "invitation": "INV", "prive": {"archives": [1]}}, CLE)[1]
 verifie("l'organisateur publie avec sa clé", r == {"ok": True, "v": 1}, r)
-verifie("l'invitation montre le programme", ligne("GET", "/api/invite/programme?i=INV")[1] == {"etat": soiree})
+verifie("l'invitation montre le programme", ligne("GET", "/api/invite/programme?i=INV")[1] == {"etat": soiree, "file": []})
 verifie("un mauvais lien ne montre rien", ligne("GET", "/api/invite/programme?i=AUTRE")[1] == {"ferme": True}
         and ligne("GET", "/api/invite/programme")[1] == {"ferme": True}
         and not ligne("POST", "/api/invite/inscrire", {"invitation": "", "nom": "Z"})[1]["ok"])
@@ -170,15 +170,21 @@ r = ligne("POST", "/api/invite/inscrire", {"invitation": "INV", "nom": "  Zoé \
 code = r.get("code", "")
 verifie("on s'inscrit sans que l'écran principal soit ouvert", r["ok"] and len(code) == 10, r)
 r = ligne("GET", f"/api/joueur/suivre?code={code}&e=-1&d=-1")[1]
-verifie("on voit déjà sa page", r["moi"] is None and r["etat"] == soiree and r["file"][0]["nom"].startswith("Zoé xy")
+verifie("on voit déjà sa page", r["moi"] == "i1" and r["enFile"] and r["etat"] == soiree and r["file"][0]["nom"].startswith("Zoé xy")
         and len(r["file"][0]["nom"]) == 24 and r["file"][0]["couleur"] == "", r)
 for k in (True, False, True):
     ligne("POST", "/api/joueur/geste", {"code": code, "type": "envie", "ep": "g", "val": k})
 ligne("POST", "/api/joueur/geste", {"code": "CA", "type": "cri", "val": "Yé"})
 r = ligne("POST", "/api/joueur/geste", {"code": "CA", "type": "joue", "ep": "g"})[1]
 verifie("ce qui touche une partie attend la soirée", not r["ok"] and "ouverte" in r["texte"], r)
-r = ligne("GET", "/api/joueur/suivre?code=CA&e=-1&d=-1")[1]
-verifie("chacun ne reçoit que ses propres demandes", [g["type"] for g in r["file"]] == ["cri"] and code not in json.dumps(r) and "archives" not in json.dumps(r), r)
+ligne("POST", "/api/joueur/geste", {"code": "CA", "type": "propose", "val": "Catan", "p": "1", "cle": "triché"})
+r = ligne("GET", f"/api/joueur/suivre?code={code}&e=-1&d=-1")[1]
+jeu = r["file"][-1]
+verifie("chacun voit ce que les autres proposent, écran principal éteint", (jeu["type"], jeu["val"], jeu["p"], jeu["j"]) == ("propose", "Catan", "1", "a"), jeu)
+verifie("avec un identifiant que personne ne choisit", len(jeu["cle"]) == 11 and "triché" not in json.dumps(r, ensure_ascii=False), jeu)
+verifie("et on s'y inscrit", ligne("POST", "/api/joueur/geste", {"code": code, "type": "envie", "ep": jeu["cle"], "val": True})[1]["ok"])
+t = json.dumps([r, ligne("GET", "/api/joueur/suivre?code=CA&e=-1&d=-1")[1], ligne("GET", "/api/invite/programme?i=INV")[1]])
+verifie("sans que le code de quiconque circule", '"code"' not in t and code not in t and "archives" not in t, t)
 
 srv.shutdown(); srv.server_close(); srv.relais.garder()
 srv = allumer()
@@ -186,12 +192,16 @@ r = ligne("GET", "/api/hote/reprendre", cle=CLE)[1]
 verifie("un redémarrage n'oublie rien", r["etat"] == soiree and r["codes"] == {"CA": "a"} and r["prive"] == {"archives": [1]} and r["v"] == 1, r)
 ligne("POST", "/api/hote/publier", {"session": "B", "prise": True, "etat": soiree, "codes": {"CA": "a"}}, CLE)
 f1 = ligne("GET", "/api/hote/ecouter?session=B&v=-1", cle=CLE)[1]["file"]
-verifie("la file attend l'écran principal, dans l'ordre", [(g["type"], g.get("val")) for g in f1] == [("inscription", None), ("envie", True), ("cri", "Yé")], f1)
+verifie("la file attend l'écran principal, dans l'ordre", [(g["type"], g.get("val")) for g in f1] ==
+        [("inscription", None), ("envie", True), ("envie", True), ("cri", "Yé"), ("propose", "Catan"), ("envie", True)]
+        and [g["n"] for g in f1] == sorted(g["n"] for g in f1), f1)
 f2 = ligne("GET", "/api/hote/ecouter?session=B&v=-1", cle=CLE)[1]["file"]
 verifie("et se redonne tant que rien n'est confirmé", f1 == f2)
 ligne("POST", "/api/hote/publier", {"session": "B", "etat": soiree, "codes": {"CA": "a", code: "z"}, "faits": [g["n"] for g in f1]}, CLE)
 verifie("puis se vide", ligne("GET", "/api/hote/ecouter?session=B&v=-1", cle=CLE)[1]["file"] == []
         and ligne("GET", f"/api/joueur/suivre?code={code}&e=-1&d=-1")[1]["moi"] == "z")
+r = [ligne("POST", "/api/joueur/geste", {"code": "CA", "type": t, "ep": "g", "val": True})[1]["ok"] for t in ("envie", "joue")]
+verifie("un choix fait juste après la fermeture n'est pas perdu", r == [True, False] and srv.relais.file[-1]["type"] == "envie", r)
 ligne("POST", "/api/hote/publier", {"session": "B", "invitation": ""}, CLE)
 verifie("fermer les inscriptions les ferme", not ligne("POST", "/api/invite/inscrire", {"invitation": "INV", "nom": "T"})[1]["ok"])
 ligne("POST", "/api/hote/publier", {"session": "B", "invitation": "INV"}, CLE)

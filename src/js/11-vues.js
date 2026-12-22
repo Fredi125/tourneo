@@ -18,7 +18,7 @@ function rendre(){
 
   // Ces deux champs n'appartiennent pas à l'état tant qu'on n'a pas appuyé
   // sur le bouton : sans ce relais, un rendu venu d'ailleurs les viderait.
-  var brouillons = ["nouveau-joueur", "nouvelle-epreuve"].map(function(i){
+  var brouillons = ["nouveau-joueur", "nouvelle-epreuve", "nouvelle-proposition"].map(function(i){
     var c = document.getElementById(i); return c && c.value ? [i, c.value] : null;
   }).filter(Boolean);
 
@@ -72,7 +72,7 @@ function vueTournoi(){
       'Choisissez vos jeux dans le catalogue : Mario Kart, Catan, baby-foot, dards&hellip; chacun devient une manche notée à part.'+
       '<div style="margin-top:18px;display:flex;gap:9px;justify-content:center;flex-wrap:wrap">'+
       '<button class="btn primaire" data-act="ouvrir-preset">Ouvrir le catalogue</button>'+
-      '<button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>';
+      '<button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocPropositions();
   }
 
   h += '<div class="grille-jeux">' + E.epreuves.map(function(x){
@@ -94,7 +94,8 @@ function vueTournoi(){
     } else {
       t += '<span class="creux">'+(x.statut==="declarations"
         ? resumeInscrits(x)
-        : (x.defi ? esc(affiche(x)) : x.envies.length ? pluriel(x.envies.length, "intéressé") : 'Podium à venir'))+'</span>';
+        : (x.defi ? esc(affiche(x)) : x.envies.length ? pluriel(x.envies.length, "intéressé") : 'Podium à venir')+
+          (manqueApport(x) ? '<br>Personne ne l\'apporte' : ''))+'</span>';
     }
     t += '</div></button><button class="reglage-jeu" data-act="ouvrir-epreuve" data-ep="'+x.id+'" '+
          'aria-label="Réglages de '+esc(x.nom)+'">&#9881;</button>';
@@ -104,7 +105,61 @@ function vueTournoi(){
     '<span class="plus">+</span><span style="font-size:.84rem;font-weight:650">Ajouter un jeu</span></button></div>';
 
   h += '<div class="petit sourdine">&#8627; signale un podium obtenu par affiliation.</div>';
+  return h + blocPropositions();
+}
+
+/* La phase préparatoire, côté Fred. Rien n'entre au programme sans lui ; le
+   reste, il peut le cocher pour ceux qui n'ont pas de téléphone. */
+function blocPropositions(){
+  var ouvert = enPreparation(), l = propositionsTriees(), commence = soireeCommencee();
+  if (!l.length && (commence || !E.joueurs.length)) return "";
+  var h = entete("Avant la soirée", "Ce que la gang propose.", commence
+    ? "La soirée est commencée, plus personne ne propose. Vous pouvez encore puiser dans ce qui reste."
+    : "Chacun propose des jeux, dit s'il les apporte et s'inscrit à ceux des autres. Vous choisissez ce qui se joue.");
+
+  var manque = E.epreuves.filter(manqueApport), apports = E.joueurs.filter(function(j){ return apportsDe(j.id).length; });
+  if (!commence && manque.length) h += '<div class="avis grave"><strong>Au programme, mais personne ne l\'apporte :</strong> '+
+    esc(enumerer(manque.map(function(x){ return x.nom; })))+'.</div>';
+
+  h += l.map(function(x){
+    var n = x.envies.length;
+    return '<div class="carte mince proposition"><div class="rangee" style="gap:11px">'+blason(x, 20, "mini")+
+      '<div style="flex:1;min-width:0"><strong>'+esc(x.nom)+'</strong><div class="petit sourdine">'+
+        (x.propose ? 'Idée '+esc(deNom(nomDe(x.propose)))+' &middot; ' : '')+'<span class="apport'+(x.apporte.length ? '' : ' manque')+'">'+esc(apportTexte(x))+'</span></div></div>'+
+      '<button class="btn mini primaire" data-act="prop-retenir" data-ep="'+x.id+'">Ajouter au programme</button></div>'+
+      '<div class="rangee" style="gap:9px;flex-wrap:wrap;margin-top:10px"><span class="interesses">'+x.envies.map(function(j){ return jeton(j); }).join("")+'</span>'+
+        '<span class="petit sourdine">'+(n ? pluriel(n, "intéressé") : "personne pour l'instant")+'</span>'+
+        '<button class="btn mini pousse" data-act="prop-panneau" data-ep="'+x.id+'" aria-expanded="'+(propOuverte === x.id)+'">Inscrire quelqu\'un</button>'+
+        '<button class="btn mini danger" data-act="prop-ecarter" data-ep="'+x.id+'">Écarter</button></div>'+
+      (propOuverte === x.id ? '<hr class="sep"><div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div>'+puces(x, "envie", x.envies)+blocApport(x) : '')+'</div>';
+  }).join("");
+
+  if (apports.length) h += '<div class="carte mince"><div class="etiq" style="margin-bottom:8px">Qui apporte quoi</div>'+apports.map(function(j){
+    return '<div class="rangee" style="gap:9px;margin-top:6px">'+jeton(j.id)+'<span style="min-width:0"><strong>'+esc(j.nom)+'</strong> : '+
+      esc(enumerer(apportsDe(j.id).map(function(x){ return x.nom; })))+'</span></div>'; }).join("")+'</div>';
+
+  if (ouvert && brouillonJeu)
+    h += '<div class="carte"><div class="etiq" style="margin-bottom:9px">Une idée de la gang</div><div class="trois-choix">'+
+      '<select data-act="prop-champ" aria-label="De qui vient l\'idée ?"><option value="">De qui vient l\'idée ?</option>'+E.joueurs.map(function(j){
+        return '<option value="'+j.id+'"'+(brouillonJeu.j === j.id ? ' selected' : '')+'>'+esc(j.nom)+'</option>'; }).join("")+'</select>'+
+      '<input type="text" id="nouvelle-proposition" data-focus="nouvelle-proposition" maxlength="'+LONGUEUR_JEU+'" placeholder="Quel jeu ?" autocomplete="off"></div>'+
+      (motifJeu ? '<div class="petit" role="alert" style="color:var(--alerte);margin-top:9px">'+esc(motifJeu)+'</div>' : '')+
+      '<div class="rangee" style="gap:9px;margin-top:12px;flex-wrap:wrap"><button class="btn primaire" data-act="proposer" data-v="1">Proposer et l\'apporter</button>'+
+      '<button class="btn" data-act="proposer" data-v="">Proposer sans l\'apporter</button>'+
+      '<button class="btn lien" data-act="prop-ouvrir">Annuler</button></div></div>';
+  else if (!commence)
+    h += '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+(ouvert ? '<button class="btn" data-act="prop-ouvrir">Noter l\'idée de quelqu\'un</button>' : '')+
+      '<button class="btn'+(ouvert ? ' lien' : '')+'" data-act="prop-bascule">'+(ouvert ? 'Fermer les propositions' : 'Rouvrir les propositions')+'</button></div>';
   return h;
+}
+function puces(x, action, qui){
+  return '<div class="envies">'+E.joueurs.map(function(j){
+    var oui = qui.indexOf(j.id) !== -1;
+    return '<button class="puce-envie'+(oui?' actif':'')+'" data-act="'+action+'" data-ep="'+x.id+'" data-j="'+j.id+'" aria-pressed="'+oui+'">'+
+      jeton(j.id)+esc(j.nom)+(oui?' &#10003;':'')+'</button>'; }).join("")+'</div>';
+}
+function blocApport(x){
+  return '<div class="etiq" style="margin-bottom:8px">Qui l\'apporte ?</div>'+puces(x, "apport", x.apporte);
 }
 
 function catalogueJeux(){
@@ -533,11 +588,7 @@ function carteJeu(x){
       return h + '<p style="margin:0 0 13px"><strong>'+esc(affiche(x))+'.</strong> Ouvrez les déclarations : le salon choisira son camp. '+
         '<span class="sourdine">Un défi vaut la moitié d\'un jeu.</span></p>'+
         '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="declarations">Ouvrir les déclarations</button></div>';
-    return h + (E.joueurs.length ? '<div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div><div class="envies">'+
-        E.joueurs.map(function(j){
-          var veut = x.envies.indexOf(j.id) !== -1;
-          return '<button class="puce-envie'+(veut?' actif':'')+'" data-act="envie" data-ep="'+x.id+'" data-j="'+j.id+'" aria-pressed="'+veut+'">'+
-            jeton(j.id)+esc(j.nom)+(veut?' &#10003;':'')+'</button>'; }).join("")+'</div>' : '')+
+    return h + (E.joueurs.length ? '<div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div>'+puces(x, "envie", x.envies)+(vientDailleurs(x) ? blocApport(x) : '') : '')+
       '<p class="petit sourdine" style="margin:0 0 13px">Ils seront inscrits d\'office à l\'ouverture'+
         (Number(x.places) && x.envies.length > Number(x.places) ? ', les '+x.places+' premiers seulement : ce jeu a '+x.places+' places' : '')+
         '. Les camps et les paris se choisissent ensuite.</p>'+

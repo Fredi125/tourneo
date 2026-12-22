@@ -43,7 +43,7 @@ GESTES_EN_ATTENTE = 200
 ECOUTES_MAX = 300     # au-delà, ce n'est plus une soirée d'amis
 
 # Ce qui peut attendre l'ouverture de la soirée : rien qui touche une partie.
-DIFFERABLES = ("envie", "nom", "couleur", "cri")
+DIFFERABLES = ("envie", "apporte", "propose", "propose-retire", "nom", "couleur", "cri")
 INSCRIPTIONS_EN_ATTENTE = 60
 DEMANDES_PAR_PERSONNE = 80
 # Le même alphabet que l'écran principal : ni 0/O, ni 1/I/L.
@@ -152,6 +152,19 @@ class Relais:
 
     def demandes_de(self, code):
         return [g for g in self.file if g["code"] == code]
+
+    def _qui(self, code):
+        """Le nom sous lequel les autres connaissent quelqu'un : son numéro de
+        joueur, ou un numéro d'attente tant que l'hôte ne l'a pas accueilli."""
+        if code in self.codes:
+            return self.codes[code]
+        return next((f"i{g['n']}" for g in self.file if g["code"] == code and g["type"] == "inscription"), None)
+
+    def file_publique(self):
+        """La file telle que tout le monde peut la lire : sans aucun code, qui
+        ouvrirait la page de quelqu'un d'autre."""
+        noms = {c: self._qui(c) for c in {g["code"] for g in self.file}}
+        return [dict({k: v for k, v in g.items() if k != "code"}, j=noms[g["code"]]) for g in self.file]
 
     def en_attente(self, code):
         return any(g["type"] == "inscription" for g in self.demandes_de(code))
@@ -266,9 +279,9 @@ class Relais:
             elif not joueur and not self.en_attente(code):
                 r["inconnu"] = True
             else:
-                r["moi"] = joueur
+                r["moi"], r["enFile"] = joueur or self._qui(code), not joueur
                 if self.version() != v_etat:
-                    r["etat"], r["file"] = self.etat, self.demandes_de(code)
+                    r["etat"], r["file"] = self.etat, self.file_publique()
             return r
 
     # ── s'inscrire avant la soirée ──────────────────────────────────────
@@ -276,7 +289,7 @@ class Relais:
         with self.verrou:
             if not self._invite(invitation):
                 return {"ferme": True}
-            return {"etat": self.etat}
+            return {"etat": self.etat, "file": self.file_publique()}
 
     def _invite(self, invitation):
         return bool(self.etat is not None and self.invitation
@@ -295,8 +308,11 @@ class Relais:
             envies = corps.get("envies") if isinstance(corps.get("envies"), list) else []
             code = "".join(secrets.choice(ALPHABET) for _ in range(10))
             self._ranger({"type": "inscription", "code": code, "nom": nom,
-                          "couleur": couleur if re.fullmatch(r"#[0-9A-Fa-f]{6}", couleur) else "",
-                          "envies": [court(e, 40) for e in envies[:60]]})
+                          "couleur": couleur if re.fullmatch(r"#[0-9A-Fa-f]{6}", couleur) else ""})
+            # Une demande par envie, comme si la personne les touchait une à
+            # une : elle pourra changer d'idée sur chacune.
+            for e in envies[:60]:
+                self._ranger({"type": "envie", "code": code, "ep": court(e, 40), "val": True})
             return {"ok": True, "code": code}
 
     def _ranger(self, g):
@@ -310,12 +326,18 @@ class Relais:
         """Note une demande pour plus tard. La dernière remplace la même
         d'avant : changer d'idée dix fois ne fait pas dix demandes."""
         type_, jeu = corps["type"], court(corps.get("ep"), 40)
-        val = bool(corps.get("val")) if type_ == "envie" else court(corps.get("val"), 60)
-        self.file = [g for g in self.file
-                     if not (g["code"] == code and g["type"] == type_ and g.get("ep", "") == jeu)]
+        g = {"type": type_, "code": code, "ep": jeu,
+             "val": bool(corps.get("val")) if type_ in ("envie", "apporte") else court(corps.get("val"), 60)}
+        if type_ == "propose":
+            # D'autres vont s'y inscrire avant que l'écran principal l'ait vu :
+            # le jeu proposé a besoin d'un identifiant dès maintenant.
+            g.update(p="1" if corps.get("p") == "1" else "", cle="p" + secrets.token_hex(5))
+        else:
+            self.file = [a for a in self.file
+                         if not (a["code"] == code and a["type"] == type_ and a.get("ep", "") == jeu)]
         if len(self.demandes_de(code)) >= DEMANDES_PAR_PERSONNE:
             return {"ok": False, "texte": "Ça fait beaucoup de demandes. Attends l'ouverture de la soirée."}
-        self._ranger({"type": type_, "code": code, "ep": jeu, "val": val})
+        self._ranger(g)
         return {"ok": True}
 
     def geste(self, corps):
@@ -347,7 +369,12 @@ class Relais:
             self.verrou.wait_for(lambda: n in self.reponses, timeout=REPONSE)
             self.attendus.discard(n)
             self.gestes = [x for x in self.gestes if x["n"] != n]
-            return self.reponses.pop(n, {"ok": False, "texte": "L'écran principal n'a pas répondu. Réessaie."})
+            reponse = self.reponses.pop(n, None)
+            if reponse is None and self.coffre and corps.get("type") in DIFFERABLES:
+                # Il vient de se fermer et on ne le savait pas encore. S'il
+                # avait malgré tout reçu la demande, la refaire ne change rien.
+                return self._differer(code, corps)
+            return reponse or {"ok": False, "texte": "L'écran principal n'a pas répondu. Réessaie."}
 
     def bravo(self, corps):
         with self.verrou:
