@@ -217,8 +217,10 @@ function panneauEpreuve(x){
   h += '</div>';
 
   h += '<div class="carte" data-depot="'+esc(x.nom)+'"><div class="etiq" style="margin-bottom:9px">Son image</div><div class="grille-icones">'+
+    (couvertureDe({ nom:x.nom }) ? '<button class="puce-icone'+(!x.image && !x.blasonManuel?' actif':'')+'" data-act="ep-couverture" data-ep="'+x.id+'" aria-label="Son illustration">'+
+      '<img src="'+esc(couvertureDe({ nom:x.nom }))+'" alt=""></button>' : '')+
     Object.keys(ICONES).map(function(k){
-      return '<button class="puce-icone'+(x.icone===k && !x.image?' actif':'')+'" data-act="ep-icone" data-ep="'+x.id+
+      return '<button class="puce-icone'+(x.icone===k && !x.image && !couvertureDe(x)?' actif':'')+'" data-act="ep-icone" data-ep="'+x.id+
              '" data-i="'+k+'" aria-label="'+k+'">'+
              (vueGenerique(k) ? '<img src="'+esc(vueGenerique(k))+'" alt="" loading="lazy">' : svgIcone(k,22))+'</button>';
     }).join("")+'</div>'+

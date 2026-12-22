@@ -48,7 +48,7 @@ function tuileCatalogue(o){
   var g = o.g, x = auProgramme(o.cle), idee = !x && jeuNomme(g.nom), libre = !x || retirable(x);
   var details = [g.console ? CONSOLES[g.console].court : "", g.places === 2 ? "duel" : "", g.poids > 1 ? "compte double" : ""].filter(Boolean);
   return '<button class="jeu-cat'+(x ? ' pris' : '')+'" data-act="'+(x ? 'retirer-preset' : 'ajouter-preset')+'" data-nom="'+esc(g.nom)+'" data-depot="'+esc(g.nom)+'" '+
-    'aria-pressed="'+!!x+'"'+(libre ? '' : ' disabled')+'><span class="v">'+balise({ image:imageDuNom(g.nom), icone:g.icone })+
+    'aria-pressed="'+!!x+'"'+(libre ? '' : ' disabled')+'><span class="v">'+balise({ nom:g.nom, image:imageDuNom(g.nom), icone:g.icone })+
       (x ? '<span class="coche" aria-hidden="true">&#10003;</span>' : idee && proposition(idee.id) ? '<span class="ruban">Idée de la gang</span>' : '')+'</span>'+
     '<b>'+esc(g.nom)+'</b><span class="m">'+esc(x ? 'au programme' : details.join(' · ') || o.f.rayon)+'</span></button>';
 }

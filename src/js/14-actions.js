@@ -127,6 +127,7 @@ function traiterClic(a, b){
       return;
     // blasonManuel : à partir d'ici, la reconnaissance par le nom se tait.
     case "ep-icone": e.icone = b.getAttribute("data-i"); e.image = ""; e.blasonManuel = true; break;
+    case "ep-couverture": e.image = ""; e.blasonManuel = false; break;
     case "ep-image-choisir":
       c2 = document.getElementById("img-" + e.id);
       if (c2) c2.click();

@@ -152,7 +152,7 @@ var LIB_ACTION = {
   "bareme-auto":"le remplissage du barème", "bareme-plus":"l'ajout d'une position",
   "bareme-moins":"le retrait d'une position", "ep-icone":"le changement de pictogramme",
   "ep-teinte":"le changement de teinte", "ep-image":"le changement d'image",
-  "ep-image-vider":"le retrait de l'image", "images":"l'ajout des images", "images-retirer":"le retrait des images",
+  "ep-image-vider":"le retrait de l'image", "ep-couverture":"le changement d'image", "images":"l'ajout des images", "images-retirer":"le retrait des images",
   "retirer-preset":"le retrait d'un jeu",
   "declare-joue":"la déclaration", "declare-vide":"l'effacement des choix",
   "declare-passe":"l'abstention", "passer-les-autres":"les abstentions",

@@ -301,7 +301,22 @@ def encoder(svg, photo):
     return ".png", out.getvalue()
 
 
+COUVERTURES = RACINE / "assets" / "couvertures"
+
+
+def couvertures():
+    """Les illustrations des jeux : l'original de 640 px réduit à ce qu'une
+    tuile affiche. Elles sont embarquées dans le fichier unique, chaque ko compte."""
+    n = poids = 0
+    for f in sorted((COUVERTURES / "originaux").glob("*.webp")):
+        im = Image.open(f).convert("RGB").resize((COTE, COTE), Image.LANCZOS)
+        im.save(COUVERTURES / f.name, "WEBP", quality=66, method=6)
+        n, poids = n + 1, poids + (COUVERTURES / f.name).stat().st_size
+    print(f"{n} illustrations de jeux dans assets/couvertures/ · {poids / 1024:.0f} ko")
+
+
 if __name__ == "__main__":
+    couvertures()
     icones = lire_icones()
     manquants = [k for k in FAMILLES if k not in icones]
     if manquants:

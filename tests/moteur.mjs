@@ -75,7 +75,7 @@ const EXPORTS = [
   "partenairesDe", "blocageAffiliation", "porteursPossibles", "porteursSansRang",
   "jeuActif", "carteJeuRepliee", "archiverSoiree",
   "ligue", "classementMoyenne", "vueMoyenne", "lireArchives", "traiterClic", "instantane", "memoriser", "annuler",
-  "historique", "APERCUS", "ICONES", "PRESETS", "PALETTE", "PROFILS", "profilActif",
+  "historique", "APERCUS", "COUVERTURES", "couvertureDe", "ICONES", "PRESETS", "PALETTE", "PROFILS", "profilActif",
   "apercuDe", "blason", "entete", "jeton", "estPale", "couleurReprise", "normaliserJoueur",
   "aEstrades", "changerPlaces", "ouvrirDeclarations", "declarerEnvie", "declarerJoue", "declarerSuit", "declarerPari", "estradesASuggerer",
   "pairesAlliance", "traiterGeste", "compterBravos", "bravosDe", "codeDe", "etatPublic", "vueTelephone", "tvDuel",
@@ -600,6 +600,20 @@ groupe("Illustrations");
   const dessines = new Set();
   A.PRESETS.forEach((f) => f.jeux.forEach((g) => { if (/^data:image\/png/.test(A.APERCUS[g.icone])) dessines.add(g.icone); }));
   egal("les autres jeux montrent une photo", [...dessines].sort(), ["coeur", "fer", "loupe", "navire", "petanque", "pion", "pique"]);
+  const dessins = Object.values(A.COUVERTURES), sans = A.catalogue().filter((o) => !o.g.boite);
+  const manquants = sans.filter((o) => !A.COUVERTURES[o.cle]).map((o) => o.g.nom);
+  if (manquants.length) console.log("  à faire : " + manquants.length + " illustrations — " + manquants.join(", "));
+  verifie("jamais deux fois la même", new Set(dessins).size === dessins.length && dessins.every((d) => /^data:image\/webp;base64,/.test(d)));
+  egal("aucune qui ne serve à rien", Object.keys(A.COUVERTURES).filter((k) => !sans.some((o) => o.cle === k)), []);
+  verifie("elles restent légères", dessins.join("").length < 1500000, String(dessins.join("").length));
+  const roi = A.jeuDepuisNom("Échecs");
+  egal("un jeu montre la sienne", A.apercuDe(roi), A.COUVERTURES.echecs);
+  egal("sous son petit nom aussi", A.apercuDe(A.jeuDepuisNom("Chess")), A.COUVERTURES.echecs);
+  roi.image = "data:image/jpeg;base64,VRAIE";
+  egal("une vraie jaquette passe devant", A.apercuDe(roi), roi.image);
+  Object.assign(roi, { image: "", icone: "trophee", blasonManuel: true });
+  egal("un pictogramme choisi à la main aussi", A.apercuDe(roi), A.APERCUS.trophee);
+  egal("un défi garde celle de son jeu", A.apercuDe({ nom: "Défi : Échecs", defi: { de: "a", a: "b" }, blasonManuel: true, icone: "piece" }), A.COUVERTURES.echecs);
   const x = A.normaliserEpreuve({ id: "a", icone: "kart" });
   verifie("le préréglage fournit son illustration", A.apercuDe(x).startsWith("data:image/"));
   x.image = "data:image/jpeg;base64,PERSO";

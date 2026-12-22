@@ -94,6 +94,13 @@ function enBlob(cle, donnees){
   } catch(e){ return donnees; }
 }
 function vueGenerique(icone){ return enBlob("g:" + icone, APERCUS[icone]); }
+/* L'illustration dessinée pour ce jeu-là. Fred qui choisit un pictogramme à la
+   main l'écarte ; un défi, lui, garde celle du jeu qu'il oppose. */
+function couvertureDe(x){
+  if (!x.nom || x.blasonManuel && !x.defi) return "";
+  var nom = x.defi ? x.nom.replace(/^Défi : /, "") : x.nom, k = (familleDuNom(nom) || {}).cle || cleNom(nom);
+  return COUVERTURES[k] ? enBlob("c:" + k, COUVERTURES[k]) : "";
+}
 function vueDe(ref){
   if (!ref) return "";
   if (ref.charAt(0) !== "@") return ref;
@@ -101,7 +108,8 @@ function vueDe(ref){
   if (ici) return enBlob(ref, ici);
   return SERVEUR ? "/api/image/" + ref.slice(1) : "";
 }
-function apercuDe(x){ return vueDe(x.image) || vueGenerique(x.icone) || ""; }
+// La jaquette de Fred, sinon l'illustration du jeu, sinon celle de sa famille.
+function apercuDe(x){ return vueDe(x.image) || couvertureDe(x) || vueGenerique(x.icone) || ""; }
 function balise(x, classe){
   var src = apercuDe(x);
   return src ? '<img'+(classe ? ' class="'+classe+'"' : '')+' src="'+esc(src)+'" data-secours="'+esc(x.icone)+'" alt="" decoding="sync">' : '';

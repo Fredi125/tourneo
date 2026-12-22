@@ -16,6 +16,7 @@ RACINE = pathlib.Path(__file__).resolve().parent.parent
 SRC, DIST = RACINE / "src", RACINE / "dist"
 APERCUS = RACINE / "assets" / "apercus"
 APERCUS_PERSO = APERCUS / "perso"
+COUVERTURES = RACINE / "assets" / "couvertures"
 PUBLIC = RACINE / "public"
 
 
@@ -55,7 +56,15 @@ def banque_apercus():
             "   provenance dans assets/photos/SOURCES.md) : aucun visuel de jeu\n"
             "   sous licence.\n"
             "   ========================================================================== */\n"
-            "var APERCUS = {\n" + ",\n".join(lignes) + "\n};")
+            "var APERCUS = {\n" + ",\n".join(lignes) + "\n};\n" + banque_couvertures())
+
+
+def banque_couvertures():
+    """Une illustration par jeu, rangée sous son nom sans accents ni espaces."""
+    lignes = [f'  "{f.stem}":"data:image/webp;base64,{base64.b64encode(f.read_bytes()).decode()}"'
+              for f in sorted(COUVERTURES.glob("*.webp"))]
+    return ("// Illustrations originales, une par jeu : assets/couvertures/.\n"
+            "var COUVERTURES = {\n" + ",\n".join(lignes) + "\n};")
 
 
 def script():

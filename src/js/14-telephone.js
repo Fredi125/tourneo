@@ -357,7 +357,7 @@ function telPreparation(moi){
 function telSuggestions(){
   return suggestionsJeux(tel.jeu).map(function(n){
     var f = familleDuNom(n) || { icone:"manette" };
-    return '<button class="tel-puce jeu" data-tel="suggestion" data-val="'+esc(n)+'"><img src="'+esc(vueGenerique(f.icone))+'" alt="" decoding="sync">'+esc(n)+'</button>'; }).join("");
+    return '<button class="tel-puce jeu" data-tel="suggestion" data-val="'+esc(n)+'">'+balise({ nom:n, icone:f.icone })+esc(n)+'</button>'; }).join("");
 }
 function telJeuPropose(x, moi){
   var veut = x.envies.indexOf(moi.id) !== -1, apporte = x.apporte.indexOf(moi.id) !== -1, n = x.envies.length;

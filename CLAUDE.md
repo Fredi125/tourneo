@@ -63,6 +63,16 @@ sources permises :
   personnage ;
 - à défaut, une **illustration originale** composée des tracés de `ICONES`.
 
+**Les jeux que l'archive RetroArch ne connaît pas ont chacun leur
+illustration**, dans `assets/couvertures/`, sous leur nom sans accents ni
+espaces. Fred les a fait générer avec Codex, sur son compte : des scènes
+originales, sans logo, sans personnage ni habillage d'éditeur, sans texte.
+Une nouvelle suit la même règle et la même facture — une couverture de jeu
+peinte, un seul sujet, une palette à elle. L'original de 640 px va dans
+`assets/couvertures/originaux/`, puis `outils/generer-apercus.py`. L'ordre
+d'affichage est dans `apercuDe()` : la jaquette de Fred, l'illustration du
+jeu, le visuel de sa famille.
+
 `outils/generer-apercus.py` fabrique les deux en impression à une encre —
 celle de la famille, sur papier blanc — pictogramme en réserve par-dessus. Pour changer un visuel : remplacer le
 JPEG carré dans `assets/photos/` et relancer le script.

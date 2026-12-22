@@ -104,7 +104,7 @@ function familleDuNom(nom){
   if (!INDEX_NOMS){
     INDEX_NOMS = {};
     PRESETS.forEach(function(f){
-      f.jeux.forEach(function(g){ INDEX_NOMS[cleNom(g.nom)] = { icone:g.icone, teinte:f.teinte }; });
+      f.jeux.forEach(function(g){ INDEX_NOMS[cleNom(g.nom)] = { icone:g.icone, teinte:f.teinte, cle:cleNom(g.nom) }; });
     });
     Object.keys(SYNONYMES).forEach(function(k){
       var cible = INDEX_NOMS[cleNom(SYNONYMES[k])];
