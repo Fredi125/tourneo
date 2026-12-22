@@ -24,7 +24,7 @@ demandes, sur son propre disque. Il ne les applique pas pour autant : la file
 attend l'écran principal, qui reste seul arbitre.
 """
 import argparse, base64, hashlib, hmac, ipaddress, json, os, pathlib, re, secrets, signal
-import socket, sys, threading, time, webbrowser
+import socket, sys, threading, time, unicodedata, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -46,6 +46,13 @@ ECOUTES_MAX = 300     # au-delà, ce n'est plus une soirée d'amis
 DIFFERABLES = ("envie", "apporte", "propose", "propose-retire", "nom", "couleur", "cri")
 INSCRIPTIONS_EN_ATTENTE = 60
 DEMANDES_PAR_PERSONNE = 80
+# Un mot de passe d'homme se devine, une clé non : on compte les essais ratés,
+# tous visiteurs confondus, puisque derrière un serveur web ils se ressemblent.
+ESSAIS_MAX, ESSAIS_FENETRE = 10, 15 * 60
+MOT_DE_PASSE_MIN = 8
+# Quatre caractères font 923 521 codes : à ce rythme, les essayer tous
+# prendrait des mois. Le lien d'invitation, lui, n'est jamais bloqué.
+CODES_MAX = 40
 # Le même alphabet que l'écran principal : ni 0/O, ni 1/I/L.
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
@@ -77,6 +84,33 @@ class Coffre:
         if not f.exists():
             self._ecrire(f, secrets.token_urlsafe(24))
         return f.read_text(encoding="utf-8").strip()
+
+    @staticmethod
+    def _hacher(mdp, sel):
+        # Lent exprès : si ce fichier fuyait, chaque essai coûterait cher.
+        return hashlib.scrypt(unicodedata.normalize("NFKC", mdp).encode("utf-8"),
+                              salt=bytes.fromhex(sel), n=2 ** 14, r=8, p=1, maxmem=64 * 1024 * 1024).hex()
+
+    def acces(self):
+        """Le nom et l'empreinte du mot de passe de l'organisateur, s'il en a choisi un."""
+        try:
+            return json.loads((self.dossier / "acces.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    def poser_acces(self, nom, mdp):
+        if not mdp:
+            (self.dossier / "acces.json").unlink(missing_ok=True)
+            return
+        sel = secrets.token_hex(16)
+        self._ecrire(self.dossier / "acces.json", json.dumps({"nom": nom, "sel": sel, "empreinte": self._hacher(mdp, sel)}))
+
+    def reconnait(self, nom, mdp):
+        a = self.acces()
+        # Le calcul se fait même pour un nom inconnu : répondre plus vite
+        # dirait lesquels existent.
+        bon = hmac.compare_digest(self._hacher(mdp, a["sel"]), a["empreinte"])
+        return bon and court(nom, 40).casefold() == a["nom"].casefold()
 
     def lire(self):
         if not self.fichier.exists():
@@ -113,15 +147,16 @@ class Relais:
         # En ligne seulement. La file garde l'ordre d'arrivée ; ses numéros
         # servent à l'écran principal pour dire ce qu'il a traité.
         self.coffre, self.sale, self.plume = coffre, False, threading.Lock()
-        self.invitation, self.prive = "", None
+        self.invitation, self.code_court, self.prive = "", "", None
         self.file, self.v_file = [], 0
+        self.portier, self.rates, self.codes_rates = threading.Lock(), [], []
         if coffre:
             self._reprendre_du_disque(coffre.lire())
 
     def _reprendre_du_disque(self, o):
         self.etat, self.prive = o.get("etat"), o.get("prive")
         self.codes, self.direct = o.get("codes") or {}, o.get("direct") or {}
-        self.invitation = o.get("invitation") or ""
+        self.invitation, self.code_court = o.get("invitation") or "", o.get("code_court") or ""
         self.file = o.get("file") or []
         self.v_etat, self.v_file, self.numero = (int(o.get(k) or 0) for k in ("v_etat", "v_file", "numero"))
 
@@ -134,7 +169,7 @@ class Relais:
                     return
                 self.sale = False
                 texte = json.dumps({k: getattr(self, k) for k in (
-                    "etat", "prive", "codes", "direct", "invitation", "file", "v_etat", "v_file", "numero")},
+                    "etat", "prive", "codes", "direct", "invitation", "code_court", "file", "v_etat", "v_file", "numero")},
                     ensure_ascii=False, separators=(",", ":"))
             try:
                 self.coffre.garder(texte)
@@ -197,6 +232,7 @@ class Relais:
             if self.coffre:
                 if "invitation" in corps:
                     self.invitation = str(corps["invitation"] or "")
+                    self.code_court = str(corps.get("code") or "").upper()
                 if "prive" in corps:
                     self.prive = corps["prive"]
                 self._purger(set(corps.get("faits") or []))
@@ -217,7 +253,8 @@ class Relais:
         """L'organisateur ouvre la soirée, peut-être sur un autre appareil."""
         with self.verrou:
             return {"v": self.v_etat, "etat": self.etat, "codes": self.codes, "prive": self.prive,
-                    "invitation": self.invitation, "direct": self.direct}
+                    "invitation": self.invitation, "direct": self.direct,
+                    "acces": (self.coffre.acces() or {}).get("nom", "")}
 
     def ecouter_hote(self, session, connu):
         with self.verrou:
@@ -284,12 +321,54 @@ class Relais:
                     r["etat"], r["file"] = self.etat, self.file_publique()
             return r
 
+    # ── entrer par un mot de passe ──────────────────────────────────────
+    def entrer(self, corps):
+        """Échange un nom et un mot de passe contre la clé de l'organisateur."""
+        nom, mdp = str(corps.get("nom") or ""), str(corps.get("mdp") or "")[:200]
+        with self.portier:
+            if not self.coffre.acces():
+                return {"ok": False, "texte": "Aucun mot de passe n'est encore choisi. Ouvrez votre lien secret, puis Réglages."}
+            t = time.monotonic()
+            self.rates = [r for r in self.rates if t - r < ESSAIS_FENETRE]
+            if len(self.rates) >= ESSAIS_MAX:
+                minutes = int((ESSAIS_FENETRE - (t - self.rates[0])) // 60) + 1
+                return {"ok": False, "texte": f"Trop d'essais. Réessayez dans {minutes} min, ou ouvrez votre lien secret."}
+            if not self.coffre.reconnait(nom, mdp):
+                self.rates.append(t)
+                return {"ok": False, "texte": "Nom ou mot de passe incorrect."}
+            self.rates = []
+            return {"ok": True, "cle": self.coffre.cle()}
+
+    def choisir_acces(self, corps):
+        nom, mdp = court(corps.get("nom"), 40), str(corps.get("mdp") or "")
+        if mdp and not nom:
+            return {"ok": False, "texte": "Il manque le nom."}
+        if mdp and not MOT_DE_PASSE_MIN <= len(mdp) <= 200:
+            return {"ok": False, "texte": f"Au moins {MOT_DE_PASSE_MIN} caractères."}
+        with self.portier:
+            self.coffre.poser_acces(nom, mdp)
+            self.rates = []
+        return {"ok": True, "acces": nom if mdp else ""}
+
     # ── s'inscrire avant la soirée ──────────────────────────────────────
     def programme(self, invitation):
         with self.verrou:
             if not self._invite(invitation):
                 return {"ferme": True}
             return {"etat": self.etat, "file": self.file_publique()}
+
+    def rejoindre(self, corps):
+        """Échange le code à quatre caractères contre la vraie invitation."""
+        code = re.sub(r"[^A-Z0-9]", "", str(corps.get("code") or "").upper())[:8]
+        with self.verrou:
+            t = time.monotonic()
+            self.codes_rates = [r for r in self.codes_rates if t - r < ESSAIS_FENETRE]
+            if len(self.codes_rates) >= CODES_MAX:
+                return {"ok": False, "texte": "Trop d'essais en même temps. Réessaie plus tard, ou demande le lien d'invitation."}
+            if self.etat is None or not self.code_court or not hmac.compare_digest(code, self.code_court):
+                self.codes_rates.append(t)
+                return {"ok": False, "texte": "Ce code ne mène à aucune soirée. Vérifie-le avec l'organisateur."}
+            return {"ok": True, "invitation": self.invitation}
 
     def _invite(self, invitation):
         return bool(self.etat is not None and self.invitation
@@ -547,6 +626,8 @@ def fabrique_guichet(relais, port, adresses, domaine=None, cle=None, version="")
                 return
             if not self._nom_connu():
                 return self._texte(403, "Adresse inconnue.")
+            if en_ligne and url.path in ("/admin", "/admin/"):
+                return self._envoyer(302, b"", "text/plain", [("Location", "/#admin")])
             if en_ligne and url.path == "/api/version":
                 return self._texte(200, version)
             if url.path in ("/", "/tourneo.html"):
@@ -578,7 +659,9 @@ def fabrique_guichet(relais, port, adresses, domaine=None, cle=None, version="")
             routes = {"/api/hote/publier": (relais.publier, True), "/api/hote/repondre": (relais.repondre, True),
                       "/api/joueur/geste": (relais.geste, False), "/api/joueur/bravo": (relais.bravo, False)}
             if en_ligne:
-                routes["/api/invite/inscrire"] = (relais.inscrire, False)
+                routes.update({"/api/invite/inscrire": (relais.inscrire, False), "/api/invite/code": (relais.rejoindre, False),
+                               "/api/organisateur/entrer": (relais.entrer, False),
+                               "/api/hote/acces": (relais.choisir_acces, True)})
             try:
                 taille = int(self.headers.get("Content-Length") or 0)
             except ValueError:

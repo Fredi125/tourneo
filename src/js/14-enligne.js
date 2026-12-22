@@ -12,10 +12,15 @@
 function lireInvitation(){
   try {
     var o = JSON.parse(Stockage.lire(CLE_INVITATION) || "null");
-    if (o && o.code) return o;
+    if (o && o.code && (o.court || !HOTE)) return o;
+    // Une invitation d'avant les codes courts : elle garde son lien.
+    if (o && o.code) return poserInvitation({ code:o.code, court:nouveauCode(4), ouverte:o.ouverte });
   } catch(e){}
-  return poserInvitation({ code:nouveauCode(), ouverte:true });
+  return neuveInvitation();
 }
+// Le lien porte un code long, impossible à deviner. Le court se dicte et se
+// tape ; le serveur compte les essais ratés pour qu'on ne les fasse pas tous.
+function neuveInvitation(){ return poserInvitation({ code:nouveauCode(), court:nouveauCode(4), ouverte:true }); }
 function poserInvitation(o){ Stockage.ecrire(CLE_INVITATION, JSON.stringify(o)); return o; }
 // Pour la télé, qui regarde sans jamais écrire.
 function invitationOuverte(){
@@ -28,8 +33,8 @@ function basculerInvitation(){
   publier(); rendre();
 }
 function changerInvitation(){
-  if (!confirm("Changer le lien d'invitation ?\n\nL'ancien ne fonctionnera plus. Ceux qui sont déjà inscrits gardent leur page.")) return;
-  poserInvitation({ code:nouveauCode(), ouverte:true });
+  if (!confirm("Changer le lien et le code d'invitation ?\n\nLes anciens ne fonctionneront plus. Ceux qui sont déjà inscrits gardent leur page.")) return;
+  neuveInvitation();
   publier(); rendre();
 }
 
@@ -50,6 +55,7 @@ function ouvrirEnLigne(){
   appel("/api/hote/reprendre").then(function(r){
     var accord = lireAccord();
     if (r.etat && !(accord && accord.v === r.v)) adopterSoiree(r);
+    acces.nom = r.acces || "";
     lien.repris = true;
     publier(true);
     rendreDoux();
@@ -82,7 +88,7 @@ var privePublie = null;
 function supplementEnLigne(prise){
   var inv = lireInvitation(), prive = { archives:lireArchives(), invitation:inv }, h = hacher(JSON.stringify(prive));
   var plus = {};
-  if (prise || h !== privePublie){ plus.prive = prive; plus.invitation = inv.ouverte ? inv.code : ""; plus.h = h; }
+  if (prise || h !== privePublie){ plus.prive = prive; plus.invitation = inv.ouverte ? inv.code : ""; plus.code = inv.ouverte ? inv.court : ""; plus.h = h; }
   if (file.faits.length) plus.faits = file.faits.slice();
   return Object.keys(plus).length ? plus : null;
 }
@@ -183,12 +189,13 @@ function blocInvitation(){
     '<p class="petit" style="margin:0">'+(o.ouverte
       ? 'Envoyez-le à votre gang, même des jours avant. Chacun s\'inscrit et dit ce qui le tente, que cette page soit ouverte ou non.'
       : 'Personne ne peut plus s\'inscrire. Ceux qui le sont déjà gardent leur page.')+'</p>'+
-    (o.ouverte ? '<code class="adresse">'+esc(u)+'</code>' : '')+
+    (o.ouverte ? '<div class="code-court"><b>'+esc(o.court)+'</b><span class="petit sourdine">Le code à dicter, à entrer sur '+esc(location.host)+'</span></div>'+
+      '<code class="adresse">'+esc(u)+'</code>' : '')+
     (venus.length ? '<p class="petit" style="margin:0;color:var(--joue)"><strong>Inscrits depuis l\'ouverture :</strong> '+esc(enumerer(venus))+'.</p>' : '')+
     '<div class="rangee" style="gap:8px;flex-wrap:wrap">'+(o.ouverte
       ? '<button class="btn mini primaire" data-act="copier" data-v="'+esc(u)+'">Copier le lien</button>' : '')+
       '<button class="btn mini" data-act="invitation-bascule">'+(o.ouverte ? "Fermer les inscriptions" : "Rouvrir les inscriptions")+'</button>'+
-      (o.ouverte ? '<button class="btn mini" data-act="invitation-change">Changer le lien</button>' : '')+'</div></div></div>';
+      (o.ouverte ? '<button class="btn mini" data-act="invitation-change">Changer le lien et le code</button>' : '')+'</div></div></div>';
   return h;
 }
 function copier(texte, bouton){
@@ -203,6 +210,72 @@ function copier(texte, bouton){
 }
 
 /* --- Dans les réglages ---------------------------------------------------- */
+// Un accès facile à retenir, en plus du lien secret. Le serveur n'en garde
+// qu'une empreinte ; ici, rien d'autre que le nom.
+var acces = { nom:"", message:"", bon:false, envoi:false };
+function blocAcces(){
+  if (!LIGNE || !HOTE) return "";
+  return '<h2 class="titre">Votre accès</h2><div class="carte"><p class="petit sourdine" style="margin-top:0">'+(acces.nom
+      ? 'Vous entrez par <strong>'+esc(location.host)+'/admin</strong> avec le nom <strong>'+esc(acces.nom)+'</strong>. Pour changer, choisissez un nouveau mot de passe.'
+      : 'Choisissez un nom et un mot de passe pour entrer par <strong>'+esc(location.host)+'/admin</strong>, sans chercher votre lien secret.')+'</p>'+
+    '<form id="form-acces"><div class="duo"><label class="champ"><span class="nom">Nom</span>'+
+      '<input type="text" id="acces-nom" data-focus="acces-nom" maxlength="40" value="'+esc(acces.nom)+'" autocomplete="username"></label>'+
+    '<label class="champ"><span class="nom">'+(acces.nom ? 'Nouveau mot de passe' : 'Mot de passe')+'</span>'+
+      '<input type="password" id="acces-mdp" data-focus="acces-mdp" maxlength="200" autocomplete="new-password">'+
+      '<span class="aide">Au moins 8 caractères. Quiconque le devine peut tenir la soirée.</span></label></div>'+
+    (acces.message ? '<p class="petit" role="status" style="color:var('+(acces.bon ? '--joue' : '--alerte')+')">'+esc(acces.message)+'</p>' : '')+
+    '<div class="rangee" style="gap:9px;flex-wrap:wrap"><button class="btn primaire" type="submit">Enregistrer</button>'+
+      (acces.nom ? '<button class="btn lien" type="button" data-act="acces-retirer">Retirer le mot de passe</button>' : '')+'</div></form></div>';
+}
+function choisirAcces(nom, mdp){
+  if (acces.envoi) return;
+  acces.envoi = true;
+  appel("/api/hote/acces", { nom:nom, mdp:mdp }).then(function(r){
+    acces.bon = r.ok;
+    acces.message = !r.ok ? r.texte : mdp ? "C'est fait. La prochaine fois, passez par "+location.host+"/admin." : "Mot de passe retiré. Votre lien secret fonctionne toujours.";
+    if (r.ok){
+      acces.nom = r.acces;
+      ["acces-nom", "acces-mdp"].forEach(function(i){ var c = document.getElementById(i); if (c) c.value = ""; });
+    }
+  }).catch(function(){ acces.bon = false; acces.message = "Le serveur ne répond pas. Réessayez dans un instant."; })
+    .then(function(){ acces.envoi = false; rendre(); });
+}
+
+/* La porte de l'organisateur : tourneo.fmpinfo.ca/admin. */
+var porte = { nom:"", message:"", envoi:false };
+function vuePorte(){
+  return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>Tenir la soirée.</h1>'+
+    '<form id="form-porte" class="carte tel-carte"><label class="champ"><span class="nom">Nom</span>'+
+      '<input type="text" id="porte-nom" value="'+esc(porte.nom)+'" autocomplete="username" autocapitalize="off" spellcheck="false"></label>'+
+    '<label class="champ"><span class="nom">Mot de passe</span><input type="password" id="porte-mdp" autocomplete="current-password"></label>'+
+    (porte.message ? '<p class="tel-aide" role="alert" style="color:var(--alerte)">'+esc(porte.message)+'</p>' : '')+
+    '<button class="tel-choix joue plein'+(porte.envoi ? ' envoi' : '')+'" type="submit"><span class="t"><b>Entrer</b></span></button></form>'+
+    '<p>Tu viens jouer ? <button class="btn lien" data-inv="accueil">Entre plutôt le code de la soirée</button></p></div>';
+}
+function entrer(nom, mdp){
+  if (porte.envoi) return;
+  porte.nom = nom;
+  if (!nom.trim() || !mdp){ porte.message = "Il faut le nom et le mot de passe."; rendreTelephone(); return; }
+  porte.envoi = true; porte.message = "";
+  appel("/api/organisateur/entrer", { nom:nom, mdp:mdp }).then(function(r){
+    porte.envoi = false;
+    if (!r.ok){ porte.message = r.texte; rendreTelephone(); document.getElementById("porte-mdp").focus(); return; }
+    Stockage.ecrire(CLE_ORGANISATEUR, r.cle);
+    // Sans localStorage, la clé ne tient que dans l'adresse, comme le lien secret.
+    history.replaceState(null, "", Stockage.dispo ? "/" : "/#o=" + r.cle);
+    location.reload();
+  }).catch(function(){ porte.envoi = false; porte.message = "Ça n'a pas passé. " + CONSEIL_LIEN; rendreTelephone(); });
+}
+document.addEventListener("submit", function(e){
+  function val(i){ return document.getElementById(i).value; }
+  if (e.target.id === "form-porte"){ e.preventDefault(); entrer(val("porte-nom"), val("porte-mdp")); }
+  if (e.target.id === "form-acces"){
+    e.preventDefault();
+    if (!val("acces-mdp")){ acces.bon = false; acces.message = "Il manque le mot de passe."; rendre(); return; }
+    choisirAcces(val("acces-nom"), val("acces-mdp"));
+  }
+});
+
 function lienOrganisateur(){ return location.origin + "/#o=" + cleOrganisateur; }
 function quitterCetAppareil(){
   if (lien.etat !== "ok" || lien.enCours){ alert("Le lien avec le serveur est coupé : ce qui est ici n'y est peut-être pas encore. Réessayez une fois le lien revenu."); return; }
@@ -282,6 +355,8 @@ function clicInvitation(b){
   if (champ) inv.nom = champ.value;
   inv.message = "";
   if (quoi === "ma-page"){ location.hash = "#j=" + Stockage.lire(CLE_MON_CODE); return; }
+  if (quoi === "accueil"){ history.replaceState(null, "", "/"); location.reload(); return; }
+  if (quoi === "admin"){ location.hash = "#admin"; return; }
   if (quoi === "autre") inv.autre = true;
   if (quoi === "couleur") inv.couleur = v;
   if (quoi === "envie") inv.envies[v] = !inv.envies[v];

@@ -228,6 +228,9 @@ function traiterClic(a, b){
     case "homonyme": trancherHomonyme(b.getAttribute("data-n"), b.getAttribute("data-v")); break;
     // Le lien d'organisateur ne s'affiche jamais : la télé montre cet écran.
     case "copier": copier(b.getAttribute("data-v") === "organisateur" ? lienOrganisateur() : b.getAttribute("data-v"), b); return;
+    case "acces-retirer":
+      if (confirm("Retirer le mot de passe ?\n\nIl faudra votre lien secret pour entrer sur un nouvel appareil.")) choisirAcces("", "");
+      return;
     case "quitter-appareil": quitterCetAppareil(); return;
 
     /* déroulement */

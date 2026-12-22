@@ -18,7 +18,7 @@ function rendre(){
 
   // Ces deux champs n'appartiennent pas à l'état tant qu'on n'a pas appuyé
   // sur le bouton : sans ce relais, un rendu venu d'ailleurs les viderait.
-  var brouillons = ["nouveau-joueur", "nouvelle-epreuve", "nouvelle-proposition"].map(function(i){
+  var brouillons = ["nouveau-joueur", "nouvelle-epreuve", "nouvelle-proposition", "acces-nom", "acces-mdp"].map(function(i){
     var c = document.getElementById(i); return c && c.value ? [i, c.value] : null;
   }).filter(Boolean);
 
@@ -959,10 +959,10 @@ function vueReglages(){
     '<span><strong>Mesurer la durée de chaque jeu</strong><br><span class="petit sourdine">'+
     'Optionnel. Démarre au lancement, s\'arrête à la clôture. Sert surtout à corriger les poids d\'une soirée à l\'autre.</span></span></label></div>';
 
-  h += '<h2 class="titre">Données</h2><div class="carte">'+
+  h += blocAcces() + '<h2 class="titre">Données</h2><div class="carte">'+
     '<p class="petit sourdine" style="margin-top:0">'+(Stockage.dispo
-      ? (LIGNE ? 'Tout est enregistré dans ce navigateur et sur votre serveur. Pour reprendre la soirée sur un autre appareil, ouvrez-y votre lien d\'organisateur. '+
-                 'Gardez-le pour vous : quiconque l\'a peut tenir la soirée.'
+      ? (LIGNE ? 'Tout est enregistré dans ce navigateur et sur votre serveur. Pour reprendre la soirée sur un autre appareil, entrez-y par votre mot de passe ou votre lien d\'organisateur. '+
+                 'Gardez ce lien pour vous : quiconque l\'a peut tenir la soirée.'
                : 'Tout est enregistré dans ce navigateur au fil de la saisie. Exportez avant de changer d\'appareil.')
       : 'La sauvegarde locale est bloquée ici. Exportez régulièrement, ou téléchargez ce fichier et ouvrez-le directement.')+'</p>'+
     '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+

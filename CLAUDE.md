@@ -28,9 +28,10 @@ récapitulatif. Ne pas confondre les deux ni les fusionner.
 **Qui s'en sert.** Fred, organisateur, tient l'écran principal. Les
 autres regardent le téléviseur et, s'ils le veulent, ont leur page sur
 leur téléphone. Celui qui n'a pas de téléphone n'est jamais pénalisé :
-tout ce que fait un téléphone, l'écran principal le fait aussi. Pas de
-compte, pas de mot de passe, pas de nuage : quand Tourneo tourne en ligne,
-c'est sur le serveur de Fred.
+tout ce que fait un téléphone, l'écran principal le fait aussi. Aucun
+joueur n'a de compte ni de mot de passe, et pas de nuage : quand Tourneo
+tourne en ligne, c'est sur le serveur de Fred. Lui seul, s'il le veut, se
+donne un mot de passe pour entrer.
 
 ---
 
@@ -396,9 +397,21 @@ que si la page est signée `data-serveur="ligne"`.
   reconnaître Fred à son adresse. La clé quitte la barre d'adresse aussitôt
   lue, ne s'affiche nulle part — cet écran finit sur la télé — et ne
   s'écrit dans aucun journal.
+- **Un mot de passe, en plus du lien**, choisi par Fred dans ses réglages, pour
+  entrer par `/admin`. Il s'échange contre la clé ; dix essais ratés ferment
+  la porte un quart d'heure, le lien secret l'ouvre toujours. Le serveur n'en
+  garde qu'une empreinte (`acces.json`). **Le dépôt est public : aucun nom, aucun
+  mot de passe, aucune valeur par défaut n'y entre jamais.**
 - **Un lien d'invitation pour tout le monde** (`#i=`), que Fred ferme ou
   change quand il veut. On s'inscrit, on reçoit sa page. Rouvrir
   l'invitation ramène à sa page.
+- **Un code de quatre caractères** (`court`), à dicter ou à lire sur la télé,
+  s'échange contre ce lien. Il est assez court pour être deviné, donc le
+  serveur compte les essais ratés (`CODES_MAX`). Changer le lien change le code.
+- **L'accueil** (`14-accueil.js`) reçoit qui arrive sans rien : le champ du code,
+  et un aperçu. L'aperçu est l'application elle-même, dessinée sur une soirée
+  inventée : pas d'image à refaire quand l'interface change. Il est `inert`, et
+  ne dit jamais rien de la vraie soirée, pas même son nom.
 - **Un nom déjà pris attend la réponse de Fred** : même personne, ou
   quelqu'un d'autre. Ne jamais relier d'office, n'importe qui pourrait
   prendre la place d'un autre.
@@ -505,7 +518,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
 node tests/moteur.mjs            # 274 vérifications, sortie non nulle si échec
-python3 tests/relais.py          # 51 vérifications du relais, à la maison et en ligne
+python3 tests/relais.py          # 64 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
 ```
@@ -563,7 +576,7 @@ n'a de toute façon pas besoin.
 - **La ligue cumule par nom**, seul identifiant stable entre deux
   soirées. Une faute de frappe crée un joueur fantôme. Documenté dans
   l'interface, à ne pas « corriger » par des identifiants.
-- Le fichier construit pèse ~633 ko dont 237 ko d'images — 26 photos et
+- Le fichier construit pèse ~648 ko dont 237 ko d'images — 26 photos et
   3 dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
   cette raison ; c'est aussi pour ça qu'elles sont lissées avant
   l'encodage. Ne pas gonfler `COTE` sans regarder ce que ça coûte : les

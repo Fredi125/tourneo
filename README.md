@@ -44,7 +44,7 @@ le reste.
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
 node tests/moteur.mjs       # 274 vérifications de régression
-python3 tests/relais.py     # 51 vérifications du relais
+python3 tests/relais.py     # 64 vérifications du relais
 ```
 
 Python 3 et Node suffisent. `cairosvg` et `Pillow` ne sont nécessaires

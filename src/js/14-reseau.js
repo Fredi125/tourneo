@@ -21,9 +21,9 @@ function appel(chemin, corps, signal){
 function lireCodes(){
   try { return JSON.parse(Stockage.lire(CLE_CODES) || "{}") || {}; } catch(e){ return {}; }
 }
-function nouveauCode(){
+function nouveauCode(longueur){
   // Sans 0/O ni 1/I/L : un code se dicte aussi à voix haute.
-  var alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", t = new Uint8Array(10), s = "";
+  var alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", t = new Uint8Array(longueur || 10), s = "";
   try { window.crypto.getRandomValues(t); }
   catch(e){ for (var i=0;i<t.length;i++) t[i] = Math.floor(Math.random()*256); }
   for (var k=0;k<t.length;k++) s += alphabet[t[k] % alphabet.length];

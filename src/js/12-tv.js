@@ -149,7 +149,8 @@ function tvCodes(){
   var inviter = invitationOuverte();
   return '<div class="tv-codes'+(qui.length + (inviter ? 1 : 0) <= 3 ? ' peu' : '')+'">'+qui.map(function(j){
     return '<div class="tv-code">'+qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'<div class="nm">'+jeton(j.id)+esc(j.nom)+'</div></div>';
-  }).join("")+(inviter ? '<div class="tv-code nouveau">'+qrSVG(inviter, "Code d'invitation")+'<div class="nm">Pas encore inscrit ?</div></div>' : '')+
+  }).join("")+(inviter ? '<div class="tv-code nouveau">'+qrSVG(inviter, "Code d'invitation")+'<div class="nm">Pas encore inscrit ?</div>'+
+      '<div class="tv-court">'+esc(location.host)+'<b>'+esc(lireInvitation().court || "")+'</b></div></div>' : '')+
     '</div><div class="tv-consigne"><b>'+(qui.length ? "Ouvre l'appareil photo et vise ton nom." : "Ouvre l'appareil photo et inscris-toi.")+'</b> '+
     'Tu choisis tes parties et tu suis ton score sur ton téléphone.'+(LIGNE ? '' : ' Il faut être sur le Wi-Fi de la maison.')+'</div>';
 }

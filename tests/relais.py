@@ -162,6 +162,14 @@ r = ligne("POST", "/api/hote/publier", {"session": "A", "prise": True, "etat": s
           "invitation": "INV", "prive": {"archives": [1]}}, CLE)[1]
 verifie("l'organisateur publie avec sa clé", r == {"ok": True, "v": 1}, r)
 verifie("l'invitation montre le programme", ligne("GET", "/api/invite/programme?i=INV")[1] == {"etat": soiree, "file": []})
+ligne("POST", "/api/hote/publier", {"session": "A", "invitation": "INV", "code": "K7RM"}, CLE)
+r = [ligne("POST", "/api/invite/code", {"code": c})[1] for c in (" k7-rm", "K7RN", "", None, "K7RMX")]
+verifie("quatre caractères mènent à l'invitation, même mal tapés", r[0] == {"ok": True, "invitation": "INV"}, r[0])
+verifie("un autre code ne mène à rien", not any(x["ok"] or "invitation" in x for x in r[1:]), r)
+for _ in range(S.CODES_MAX):
+    ligne("POST", "/api/invite/code", {"code": "ZZZZ"})
+verifie("on ne peut pas les essayer tous", "Trop d'essais" in ligne("POST", "/api/invite/code", {"code": "K7RM"})[1]["texte"])
+verifie("le lien d'invitation, lui, marche toujours", "etat" in ligne("GET", "/api/invite/programme?i=INV")[1])
 verifie("un mauvais lien ne montre rien", ligne("GET", "/api/invite/programme?i=AUTRE")[1] == {"ferme": True}
         and ligne("GET", "/api/invite/programme")[1] == {"ferme": True}
         and not ligne("POST", "/api/invite/inscrire", {"invitation": "", "nom": "Z"})[1]["ok"])
@@ -207,6 +215,30 @@ verifie("fermer les inscriptions les ferme", not ligne("POST", "/api/invite/insc
 ligne("POST", "/api/hote/publier", {"session": "B", "invitation": "INV"}, CLE)
 n = [ligne("POST", "/api/invite/inscrire", {"invitation": "INV", "nom": "T"})[1]["ok"] for _ in range(S.INSCRIPTIONS_EN_ATTENTE + 1)]
 verifie("un farceur ne remplit pas le serveur", n.count(True) == S.INSCRIPTIONS_EN_ATTENTE and not n[-1])
+
+
+def entrer(nom, mdp):
+    return ligne("POST", "/api/organisateur/entrer", {"nom": nom, "mdp": mdp})[1]
+
+
+verifie("sans mot de passe choisi, personne n'entre", not entrer("", "")["ok"] and not entrer("x", "x")["ok"])
+verifie("il se choisit avec la clé, pas autrement", ligne("POST", "/api/hote/acces", {"nom": "Lou", "mdp": "canard-boiteux"})[0] == 403
+        and not ligne("POST", "/api/hote/acces", {"nom": "Lou", "mdp": "court"}, CLE)[1]["ok"]
+        and ligne("POST", "/api/hote/acces", {"nom": "Lou", "mdp": "canard-boiteux"}, CLE)[1] == {"ok": True, "acces": "Lou"})
+r = entrer(" lou ", "canard-boiteux")
+verifie("le bon mot de passe donne la clé", r == {"ok": True, "cle": CLE})
+verifie("rien de lisible n'est gardé", b"canard" not in b"".join(f.read_bytes() for f in pathlib.Path(dossier.name).iterdir()))
+r = [entrer("Lou", "canard-boiteuz"), entrer("Max", "canard-boiteux")]
+verifie("un mauvais nom et un mauvais mot de passe se ressemblent", r[0] == r[1] and "cle" not in r[0], r)
+for _ in range(S.ESSAIS_MAX - 2):
+    entrer("Lou", "essai")
+r = entrer("Lou", "canard-boiteux")
+verifie("après dix essais ratés, la porte se ferme", not r["ok"] and "Trop d'essais" in r["texte"], r)
+verifie("mais le lien secret ouvre toujours", ligne("GET", "/api/hote/reprendre", cle=CLE)[1]["acces"] == "Lou")
+ligne("POST", "/api/hote/acces", {"nom": "", "mdp": ""}, CLE)
+verifie("on peut le retirer", "encore choisi" in entrer("Lou", "canard-boiteux")["texte"])
+s, _, r = ligne("GET", "/admin", brut=True)
+verifie("/admin mène à la porte", s == 302 and r.getheader("Location") == "/#admin")
 (pathlib.Path(dossier.name) / "soiree.json").write_text("{cassé", encoding="utf-8")
 verifie("une soirée illisible est mise de côté, pas effacée", S.Coffre(dossier.name).lire() == {}
         and (pathlib.Path(dossier.name) / "soiree.abimee.json").exists())

@@ -163,7 +163,7 @@ hr.sep{border:none;border-top:1px solid var(--ligne-douce);margin:16px 0}
 .btn.mini{padding:7px 12px;font-size:.79rem;border-radius:8px;min-height:38px}
 .btn[disabled]{opacity:.38;cursor:not-allowed}
 .btn[disabled]:active{transform:none}
-input[type=text],input[type=number],select,textarea{background:var(--fond);border:1px solid var(--ligne);
+input[type=text],input[type=password],input[type=number],select,textarea{background:var(--fond);border:1px solid var(--ligne);
   border-radius:9px;padding:11px 12px;width:100%;font-size:.92rem;min-height:var(--tap)}
 input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
 input[type=color]{background:none;border:1px solid var(--ligne);border-radius:9px;width:46px;height:44px;padding:3px;flex:0 0 auto}
@@ -512,6 +512,8 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .code-joueur:active{transform:scale(.98)}
 @media (max-width:560px){.code-joueur{width:104px}}
 .invitation{display:flex;align-items:center;gap:15px;padding:13px;border-color:var(--encre-pale);background:var(--teinte-encre)}
+.code-court{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.code-court b{font-family:var(--mono);font-size:1.9rem;line-height:1;letter-spacing:.16em;color:var(--encre)}
 .adresse{font-family:var(--mono);font-size:.82rem;color:var(--encre);word-break:break-all;user-select:all}
 .presence{display:inline-flex;align-items:center;gap:7px;font-size:.78rem;color:var(--sourdine)}
 .presence::before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid var(--sourdine)}
@@ -557,6 +559,8 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tv-code{width:clamp(128px,min(15vw,30vh),270px);background:var(--surface);border:1px solid var(--ligne-douce);border-radius:16px;
   overflow:hidden;box-shadow:var(--ombre-carte)}
 .tv-codes.peu .tv-code{width:clamp(180px,min(26vw,46vh),420px)}
+.tv-court{display:flex;flex-direction:column;align-items:center;padding:0 8px 12px;font-size:clamp(.7rem,1vw,.95rem);color:var(--sourdine)}
+.tv-court b{font-family:var(--mono);font-size:1.9em;letter-spacing:.14em;color:var(--encre)}
 .tv-code .nm{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px 11px;font-weight:700;font-size:clamp(.85rem,1.4vw,1.2rem)}
 
 /* ── Défis et prix ─────────────────────────────────────────────────────── */
@@ -670,6 +674,42 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-porte h1{margin:0;font-size:2.1rem;font-weight:800;letter-spacing:-.04em;line-height:1.08}
 .tel-porte p{margin:0;font-size:1.08rem;line-height:1.55;color:var(--sourdine)}
 .tel-porte .tel-choix{margin-top:10px}
+/* --- L'accueil en ligne --- */
+body.accueil #telephone{max-width:1080px;padding-left:18px;padding-right:18px}
+.accueil-tete,.volet{display:grid;gap:26px;align-items:center}
+.accueil-tete{padding:26px 0 48px}
+.accueil-tete .sigle{font-size:.78rem;letter-spacing:.24em;text-transform:uppercase;font-weight:800;color:var(--encre)}
+.accueil-tete h1{margin:12px 0 14px;font-size:clamp(2.2rem,6.4vw,3.7rem);font-weight:800;letter-spacing:-.045em;line-height:1.03;text-wrap:balance}
+.accueil-tete h1 span{color:var(--encre-vive)}
+.accueil-tete > div:first-child > p{margin:0;font-size:1.1rem;line-height:1.55;color:var(--sourdine);max-width:46ch}
+#form-code{margin:24px 0 0;padding:18px;border-color:var(--encre-pale)}
+#form-code .nom{display:block;margin-bottom:9px;font-weight:700}
+#form-code .rangee{gap:10px;align-items:stretch}
+#accueil-code{flex:1 1 0;min-width:0;height:66px;padding:0 0 0 .3em;text-align:center;text-transform:uppercase;
+  font-family:var(--mono);font-size:2.1rem;font-weight:700;letter-spacing:.3em}
+#accueil-code::placeholder{color:var(--ligne);opacity:1}
+#form-code .btn{flex:0 0 auto;min-height:66px;padding:0 22px;font-size:1.05rem}
+#form-code .aide{margin:11px 0 0;color:var(--sourdine);font-size:.88rem;line-height:1.45}
+#form-code .aide.grave{color:var(--alerte);font-weight:650}
+.volet{padding:44px 0;border-top:1px solid var(--ligne)}
+.volet > div:first-child{max-width:48ch}
+.volet > div > .entete{margin:0} .volet > div > .entete .sous{font-size:1.02rem;line-height:1.55;margin-top:12px}
+.apercu{position:relative;pointer-events:none;user-select:none}
+.apercu.de-telephone{width:100%;max-width:400px;margin:0 auto;padding:16px 14px;border-radius:34px;background:var(--fond);
+  border:9px solid var(--encre-nuit);box-shadow:var(--ombre-carte)}
+.apercu.de-telephone > div > .carte{margin:0}
+.apercu.d-ecran{max-height:530px;overflow:hidden;padding:22px 22px 0;border-radius:18px 18px 0 0;background:var(--fond);border:1px solid var(--ligne);border-bottom:0;
+  -webkit-mask-image:linear-gradient(black 80%,transparent);mask-image:linear-gradient(black 80%,transparent)}
+.accueil-pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:20px 0 8px;border-top:1px solid var(--ligne);
+  color:var(--sourdine);font-size:.88rem}
+@media (min-width:860px){
+  body.accueil #telephone{padding-left:32px;padding-right:32px}
+  .accueil-tete{grid-template-columns:1.15fr .85fr;gap:56px;padding:56px 0 72px}
+  .volet{grid-template-columns:1fr 1fr;gap:56px;padding:64px 0}
+  .volet.inverse > div:first-child{order:2}
+  .volet.large{grid-template-columns:1fr}
+}
+.tel-porte .btn.lien{align-self:flex-start}
 .tel-qui .sigle{display:block;font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;font-weight:800;color:var(--encre)}
 .tel-inscrire{margin-top:22px;justify-content:center;text-align:center;min-height:66px}
 .tel-inscrire b{font-size:1.2rem}

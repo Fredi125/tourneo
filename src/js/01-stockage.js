@@ -69,8 +69,10 @@ function dansLAdresse(motif){ return (motif.exec(location.hash) || [])[1] || "";
 // Le code personnel porté par le lien du QR, sinon une chaîne vide.
 var CODE_JOUEUR = SERVEUR ? dansLAdresse(/^#j=([A-Za-z0-9]+)$/) : "";
 var INVITATION  = LIGNE ? dansLAdresse(/^#i=([A-Za-z0-9]+)$/) : "";
+var ADMIN = LIGNE && location.hash === "#admin";      // tourneo.fmpinfo.ca/admin
 /* En ligne, l'organisateur se reconnaît à une clé, reçue une fois par son lien
-   secret puis gardée dans ce navigateur. On l'efface aussitôt de l'adresse :
+   secret ou en échange de son mot de passe, puis gardée dans ce navigateur.
+   On l'efface aussitôt de l'adresse :
    cet écran-là finit sur la télé du salon. */
 var cleOrganisateur = (function(){
   if (!LIGNE) return "";

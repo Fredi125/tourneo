@@ -28,6 +28,10 @@ met le site à jour.
    sudo tourneo lien
    ```
 
+   Ouvert une première fois, il permet de choisir un nom et un mot de passe
+   dans *Réglages → Votre accès*. On entre ensuite par
+   `https://tourneo.fmpinfo.ca/admin`.
+
 ## Au quotidien
 
 | Commande | Effet |

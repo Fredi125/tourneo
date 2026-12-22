@@ -178,7 +178,7 @@ hr.sep{border:none;border-top:1px solid var(--ligne-douce);margin:16px 0}
 .btn.mini{padding:7px 12px;font-size:.79rem;border-radius:8px;min-height:38px}
 .btn[disabled]{opacity:.38;cursor:not-allowed}
 .btn[disabled]:active{transform:none}
-input[type=text],input[type=number],select,textarea{background:var(--fond);border:1px solid var(--ligne);
+input[type=text],input[type=password],input[type=number],select,textarea{background:var(--fond);border:1px solid var(--ligne);
   border-radius:9px;padding:11px 12px;width:100%;font-size:.92rem;min-height:var(--tap)}
 input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
 input[type=color]{background:none;border:1px solid var(--ligne);border-radius:9px;width:46px;height:44px;padding:3px;flex:0 0 auto}
@@ -527,6 +527,8 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .code-joueur:active{transform:scale(.98)}
 @media (max-width:560px){.code-joueur{width:104px}}
 .invitation{display:flex;align-items:center;gap:15px;padding:13px;border-color:var(--encre-pale);background:var(--teinte-encre)}
+.code-court{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.code-court b{font-family:var(--mono);font-size:1.9rem;line-height:1;letter-spacing:.16em;color:var(--encre)}
 .adresse{font-family:var(--mono);font-size:.82rem;color:var(--encre);word-break:break-all;user-select:all}
 .presence{display:inline-flex;align-items:center;gap:7px;font-size:.78rem;color:var(--sourdine)}
 .presence::before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid var(--sourdine)}
@@ -572,6 +574,8 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tv-code{width:clamp(128px,min(15vw,30vh),270px);background:var(--surface);border:1px solid var(--ligne-douce);border-radius:16px;
   overflow:hidden;box-shadow:var(--ombre-carte)}
 .tv-codes.peu .tv-code{width:clamp(180px,min(26vw,46vh),420px)}
+.tv-court{display:flex;flex-direction:column;align-items:center;padding:0 8px 12px;font-size:clamp(.7rem,1vw,.95rem);color:var(--sourdine)}
+.tv-court b{font-family:var(--mono);font-size:1.9em;letter-spacing:.14em;color:var(--encre)}
 .tv-code .nm{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px 11px;font-weight:700;font-size:clamp(.85rem,1.4vw,1.2rem)}
 
 /* ── Défis et prix ─────────────────────────────────────────────────────── */
@@ -685,6 +689,42 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-porte h1{margin:0;font-size:2.1rem;font-weight:800;letter-spacing:-.04em;line-height:1.08}
 .tel-porte p{margin:0;font-size:1.08rem;line-height:1.55;color:var(--sourdine)}
 .tel-porte .tel-choix{margin-top:10px}
+/* --- L'accueil en ligne --- */
+body.accueil #telephone{max-width:1080px;padding-left:18px;padding-right:18px}
+.accueil-tete,.volet{display:grid;gap:26px;align-items:center}
+.accueil-tete{padding:26px 0 48px}
+.accueil-tete .sigle{font-size:.78rem;letter-spacing:.24em;text-transform:uppercase;font-weight:800;color:var(--encre)}
+.accueil-tete h1{margin:12px 0 14px;font-size:clamp(2.2rem,6.4vw,3.7rem);font-weight:800;letter-spacing:-.045em;line-height:1.03;text-wrap:balance}
+.accueil-tete h1 span{color:var(--encre-vive)}
+.accueil-tete > div:first-child > p{margin:0;font-size:1.1rem;line-height:1.55;color:var(--sourdine);max-width:46ch}
+#form-code{margin:24px 0 0;padding:18px;border-color:var(--encre-pale)}
+#form-code .nom{display:block;margin-bottom:9px;font-weight:700}
+#form-code .rangee{gap:10px;align-items:stretch}
+#accueil-code{flex:1 1 0;min-width:0;height:66px;padding:0 0 0 .3em;text-align:center;text-transform:uppercase;
+  font-family:var(--mono);font-size:2.1rem;font-weight:700;letter-spacing:.3em}
+#accueil-code::placeholder{color:var(--ligne);opacity:1}
+#form-code .btn{flex:0 0 auto;min-height:66px;padding:0 22px;font-size:1.05rem}
+#form-code .aide{margin:11px 0 0;color:var(--sourdine);font-size:.88rem;line-height:1.45}
+#form-code .aide.grave{color:var(--alerte);font-weight:650}
+.volet{padding:44px 0;border-top:1px solid var(--ligne)}
+.volet > div:first-child{max-width:48ch}
+.volet > div > .entete{margin:0} .volet > div > .entete .sous{font-size:1.02rem;line-height:1.55;margin-top:12px}
+.apercu{position:relative;pointer-events:none;user-select:none}
+.apercu.de-telephone{width:100%;max-width:400px;margin:0 auto;padding:16px 14px;border-radius:34px;background:var(--fond);
+  border:9px solid var(--encre-nuit);box-shadow:var(--ombre-carte)}
+.apercu.de-telephone > div > .carte{margin:0}
+.apercu.d-ecran{max-height:530px;overflow:hidden;padding:22px 22px 0;border-radius:18px 18px 0 0;background:var(--fond);border:1px solid var(--ligne);border-bottom:0;
+  -webkit-mask-image:linear-gradient(black 80%,transparent);mask-image:linear-gradient(black 80%,transparent)}
+.accueil-pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:20px 0 8px;border-top:1px solid var(--ligne);
+  color:var(--sourdine);font-size:.88rem}
+@media (min-width:860px){
+  body.accueil #telephone{padding-left:32px;padding-right:32px}
+  .accueil-tete{grid-template-columns:1.15fr .85fr;gap:56px;padding:56px 0 72px}
+  .volet{grid-template-columns:1fr 1fr;gap:56px;padding:64px 0}
+  .volet.inverse > div:first-child{order:2}
+  .volet.large{grid-template-columns:1fr}
+}
+.tel-porte .btn.lien{align-self:flex-start}
 .tel-qui .sigle{display:block;font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;font-weight:800;color:var(--encre)}
 .tel-inscrire{margin-top:22px;justify-content:center;text-align:center;min-height:66px}
 .tel-inscrire b{font-size:1.2rem}
@@ -972,8 +1012,10 @@ function dansLAdresse(motif){ return (motif.exec(location.hash) || [])[1] || "";
 // Le code personnel porté par le lien du QR, sinon une chaîne vide.
 var CODE_JOUEUR = SERVEUR ? dansLAdresse(/^#j=([A-Za-z0-9]+)$/) : "";
 var INVITATION  = LIGNE ? dansLAdresse(/^#i=([A-Za-z0-9]+)$/) : "";
+var ADMIN = LIGNE && location.hash === "#admin";      // tourneo.fmpinfo.ca/admin
 /* En ligne, l'organisateur se reconnaît à une clé, reçue une fois par son lien
-   secret puis gardée dans ce navigateur. On l'efface aussitôt de l'adresse :
+   secret ou en échange de son mot de passe, puis gardée dans ce navigateur.
+   On l'efface aussitôt de l'adresse :
    cet écran-là finit sur la télé du salon. */
 var cleOrganisateur = (function(){
   if (!LIGNE) return "";
@@ -2541,7 +2583,7 @@ function rendre(){
 
   // Ces deux champs n'appartiennent pas à l'état tant qu'on n'a pas appuyé
   // sur le bouton : sans ce relais, un rendu venu d'ailleurs les viderait.
-  var brouillons = ["nouveau-joueur", "nouvelle-epreuve", "nouvelle-proposition"].map(function(i){
+  var brouillons = ["nouveau-joueur", "nouvelle-epreuve", "nouvelle-proposition", "acces-nom", "acces-mdp"].map(function(i){
     var c = document.getElementById(i); return c && c.value ? [i, c.value] : null;
   }).filter(Boolean);
 
@@ -3482,10 +3524,10 @@ function vueReglages(){
     '<span><strong>Mesurer la durée de chaque jeu</strong><br><span class="petit sourdine">'+
     'Optionnel. Démarre au lancement, s\'arrête à la clôture. Sert surtout à corriger les poids d\'une soirée à l\'autre.</span></span></label></div>';
 
-  h += '<h2 class="titre">Données</h2><div class="carte">'+
+  h += blocAcces() + '<h2 class="titre">Données</h2><div class="carte">'+
     '<p class="petit sourdine" style="margin-top:0">'+(Stockage.dispo
-      ? (LIGNE ? 'Tout est enregistré dans ce navigateur et sur votre serveur. Pour reprendre la soirée sur un autre appareil, ouvrez-y votre lien d\'organisateur. '+
-                 'Gardez-le pour vous : quiconque l\'a peut tenir la soirée.'
+      ? (LIGNE ? 'Tout est enregistré dans ce navigateur et sur votre serveur. Pour reprendre la soirée sur un autre appareil, entrez-y par votre mot de passe ou votre lien d\'organisateur. '+
+                 'Gardez ce lien pour vous : quiconque l\'a peut tenir la soirée.'
                : 'Tout est enregistré dans ce navigateur au fil de la saisie. Exportez avant de changer d\'appareil.')
       : 'La sauvegarde locale est bloquée ici. Exportez régulièrement, ou téléchargez ce fichier et ouvrez-le directement.')+'</p>'+
     '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+
@@ -3654,7 +3696,8 @@ function tvCodes(){
   var inviter = invitationOuverte();
   return '<div class="tv-codes'+(qui.length + (inviter ? 1 : 0) <= 3 ? ' peu' : '')+'">'+qui.map(function(j){
     return '<div class="tv-code">'+qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'<div class="nm">'+jeton(j.id)+esc(j.nom)+'</div></div>';
-  }).join("")+(inviter ? '<div class="tv-code nouveau">'+qrSVG(inviter, "Code d'invitation")+'<div class="nm">Pas encore inscrit ?</div></div>' : '')+
+  }).join("")+(inviter ? '<div class="tv-code nouveau">'+qrSVG(inviter, "Code d'invitation")+'<div class="nm">Pas encore inscrit ?</div>'+
+      '<div class="tv-court">'+esc(location.host)+'<b>'+esc(lireInvitation().court || "")+'</b></div></div>' : '')+
     '</div><div class="tv-consigne"><b>'+(qui.length ? "Ouvre l'appareil photo et vise ton nom." : "Ouvre l'appareil photo et inscris-toi.")+'</b> '+
     'Tu choisis tes parties et tu suis ton score sur ton téléphone.'+(LIGNE ? '' : ' Il faut être sur le Wi-Fi de la maison.')+'</div>';
 }
@@ -4177,6 +4220,102 @@ function ouvrirRecap(){
 }
 
 /* ==========================================================================
+   L'ACCUEIL — en ligne, pour qui arrive sans lien ni clé
+   Un champ pour le code de la soirée, et un aperçu de ce qui attend. Les
+   aperçus ne sont pas des images : c'est l'application qui se dessine sur une
+   soirée inventée, avec le même moteur. Ils ne vieilliront pas.
+   ========================================================================== */
+var accueil = { code:"", message:"", envoi:false };
+
+function soireeModele(){
+  var noms = ["Ariane", "Bruno", "Carmen", "Dorval", "Ema"];
+  function jeu(nom, plus){ return Object.assign(jeuDepuisNom(nom, "x-"+cleNom(nom)), plus); }
+  function fini(nom, rangs, suivis, rang){
+    var r = {};
+    rangs.forEach(function(j, i){ r["m"+j] = i + 1; });
+    return jeu(nom, { statut:"terminee", participants:Object.keys(r), affiliations:suivis, manches:[{ id:"r", rangs:r }], rangFin:rang, ordre:rang, poids:1 });
+  }
+  var e = etatDepuis({
+    nom:"Une soirée d'exemple", soiree:"modele", compteurFin:3,
+    joueurs:noms.map(function(n, i){ return { id:"m"+i, nom:n, couleur:PALETTE[i], cri:"" }; })
+  });
+  e.epreuves = [
+    fini("Mario Kart", [0, 2, 1, 3], { m4:"m0" }, 1),
+    fini("Dards", [1, 0, 4], { m2:"m1", m3:"m0" }, 2),
+    fini("Catan", [0, 4, 3, 1], { m2:"m4" }, 3),
+    jeu("Tekken", { statut:"declarations", participants:["m0", "m1"], affiliations:{ m2:"m1", m4:"m0" } }),
+    jeu("Billard", { statut:"en_jeu", participants:["m2", "m3"], affiliations:{ m0:"m2", m1:"m3", m4:"m2" } })
+  ];
+  e.propositions = [
+    jeu("Super Smash Bros.", { propose:"m1", envies:["m1", "m0", "m3"], apporte:["m1"] }),
+    jeu("Quiz musical", { propose:"m2", envies:["m2", "m4"], apporte:[] })
+  ];
+  return e;
+}
+
+// `inert` : on regarde, on ne touche pas. Un bouton d'exemple qui répondrait
+// à moitié serait pire qu'une image.
+function apercu(html, classe){
+  return '<div class="apercu '+(classe||"")+'" inert aria-hidden="true"><div>'+html+'</div></div>';
+}
+function vueAccueil(){
+  E = soireeModele();                              // un téléphone ne sauvegarde rien
+  direct.bravos = { "x-billard":{ m2:17, m3:12 } };
+  var moi = trouverJoueur("m4");
+  function volet(repere, titre, sous, html, classe){
+    return '<section class="volet '+(classe||"")+'"><div>'+entete(repere, titre, sous)+'</div>'+html+'</section>';
+  }
+  return '<section class="accueil-tete"><div><span class="sigle">Tourneo</span>'+
+      '<h1>Tout le monde joue, même ceux qui regardent<span>.</span></h1>'+
+      '<p>Jeux vidéo, dards, jeux de table : une seule soirée, un seul classement. Tu passes ton tour ? '+
+        'Encourage quelqu\'un, et ses points deviennent les tiens.</p>'+
+      '<form id="form-code" class="carte"><label class="nom" for="accueil-code">Le code de ta soirée</label>'+
+        '<div class="rangee"><input type="text" id="accueil-code" value="'+esc(accueil.code)+'" maxlength="12" placeholder="&bull;&bull;&bull;&bull;" '+
+          'autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-describedby="accueil-aide">'+
+        '<button class="btn primaire" type="submit">'+(accueil.envoi ? "Un instant" : "Rejoindre")+'</button></div>'+
+        '<p id="accueil-aide" class="aide'+(accueil.message ? ' grave' : '')+'"'+(accueil.message ? ' role="alert"' : '')+'>'+
+          esc(accueil.message || "4 caractères, donnés par l'organisateur. Tu as plutôt reçu un lien d'invitation\u00A0? Ouvre-le, il fait la même chose.")+'</p></form></div>'+
+    apercu(telChoix(ep("x-tekken"), moi), "de-telephone")+'</section>'+
+
+    volet("Avant la soirée", "Chacun propose ses jeux.", "Dis ce que tu apportes et ce que tu veux jouer. Pas de compte à créer, ton téléphone suffit.",
+      apercu('<div class="tel-liste">'+E.propositions.map(function(x){ return telJeuPropose(x, moi); }).join("")+'</div>', "de-telephone"))+
+    volet("Pendant", "Tout le salon a son camp.", "Un duel se joue à deux, mais personne ne reste assis. Tes encouragements montent en direct sur la télé.",
+      apercu(telEnJeu(ep("x-billard"), moi), "de-telephone"), "inverse")+
+    volet("À la fin", "Un seul classement.", "Trois manches de course ou une partie de cartes : chaque jeu se compte à sa juste valeur, et le podium se met à jour tout seul.",
+      apercu(vueCeSoir(), "d-ecran"), "large")+
+
+    '<footer class="accueil-pied"><span>Tourneo &middot; pas de compte, pas de publicité, rien à installer.</span>'+
+      '<button class="btn lien" data-inv="admin">Je suis l\'organisateur</button></footer>';
+}
+
+function codePropre(t){ return String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4); }
+function rejoindre(){
+  if (accueil.envoi) return;
+  function dire(texte){
+    accueil.envoi = false; accueil.message = texte;
+    rendreTelephone();
+    var c = document.getElementById("accueil-code"); if (c){ c.focus(); c.select(); }
+  }
+  if (accueil.code.length < 4){ dire("Il faut les 4 caractères."); return; }
+  accueil.envoi = true; accueil.message = "";
+  appel("/api/invite/code", { code:accueil.code }).then(function(r){
+    if (!r.ok){ dire(r.texte); return; }
+    location.hash = "#i=" + r.invitation;            // la page se recharge sur l'invitation
+  }).catch(function(){ dire("Ça n'a pas passé. " + CONSEIL_LIEN); });
+}
+document.addEventListener("submit", function(e){
+  if (e.target.id !== "form-code") return;
+  e.preventDefault(); rejoindre();
+});
+// Au quatrième caractère, il n'y a plus rien à décider : on entre.
+document.addEventListener("input", function(e){
+  if (e.target.id !== "accueil-code") return;
+  var avant = accueil.code;
+  accueil.code = e.target.value = codePropre(e.target.value);
+  if (accueil.code.length === 4 && accueil.code !== avant) rejoindre();
+});
+
+/* ==========================================================================
    13. ACTIONS
    ========================================================================== */
 function reindexerRangs(m){
@@ -4406,6 +4545,9 @@ function traiterClic(a, b){
     case "homonyme": trancherHomonyme(b.getAttribute("data-n"), b.getAttribute("data-v")); break;
     // Le lien d'organisateur ne s'affiche jamais : la télé montre cet écran.
     case "copier": copier(b.getAttribute("data-v") === "organisateur" ? lienOrganisateur() : b.getAttribute("data-v"), b); return;
+    case "acces-retirer":
+      if (confirm("Retirer le mot de passe ?\n\nIl faudra votre lien secret pour entrer sur un nouvel appareil.")) choisirAcces("", "");
+      return;
     case "quitter-appareil": quitterCetAppareil(); return;
 
     /* déroulement */
@@ -4686,10 +4828,15 @@ function chargerExemple(){
 function lireInvitation(){
   try {
     var o = JSON.parse(Stockage.lire(CLE_INVITATION) || "null");
-    if (o && o.code) return o;
+    if (o && o.code && (o.court || !HOTE)) return o;
+    // Une invitation d'avant les codes courts : elle garde son lien.
+    if (o && o.code) return poserInvitation({ code:o.code, court:nouveauCode(4), ouverte:o.ouverte });
   } catch(e){}
-  return poserInvitation({ code:nouveauCode(), ouverte:true });
+  return neuveInvitation();
 }
+// Le lien porte un code long, impossible à deviner. Le court se dicte et se
+// tape ; le serveur compte les essais ratés pour qu'on ne les fasse pas tous.
+function neuveInvitation(){ return poserInvitation({ code:nouveauCode(), court:nouveauCode(4), ouverte:true }); }
 function poserInvitation(o){ Stockage.ecrire(CLE_INVITATION, JSON.stringify(o)); return o; }
 // Pour la télé, qui regarde sans jamais écrire.
 function invitationOuverte(){
@@ -4702,8 +4849,8 @@ function basculerInvitation(){
   publier(); rendre();
 }
 function changerInvitation(){
-  if (!confirm("Changer le lien d'invitation ?\n\nL'ancien ne fonctionnera plus. Ceux qui sont déjà inscrits gardent leur page.")) return;
-  poserInvitation({ code:nouveauCode(), ouverte:true });
+  if (!confirm("Changer le lien et le code d'invitation ?\n\nLes anciens ne fonctionneront plus. Ceux qui sont déjà inscrits gardent leur page.")) return;
+  neuveInvitation();
   publier(); rendre();
 }
 
@@ -4724,6 +4871,7 @@ function ouvrirEnLigne(){
   appel("/api/hote/reprendre").then(function(r){
     var accord = lireAccord();
     if (r.etat && !(accord && accord.v === r.v)) adopterSoiree(r);
+    acces.nom = r.acces || "";
     lien.repris = true;
     publier(true);
     rendreDoux();
@@ -4756,7 +4904,7 @@ var privePublie = null;
 function supplementEnLigne(prise){
   var inv = lireInvitation(), prive = { archives:lireArchives(), invitation:inv }, h = hacher(JSON.stringify(prive));
   var plus = {};
-  if (prise || h !== privePublie){ plus.prive = prive; plus.invitation = inv.ouverte ? inv.code : ""; plus.h = h; }
+  if (prise || h !== privePublie){ plus.prive = prive; plus.invitation = inv.ouverte ? inv.code : ""; plus.code = inv.ouverte ? inv.court : ""; plus.h = h; }
   if (file.faits.length) plus.faits = file.faits.slice();
   return Object.keys(plus).length ? plus : null;
 }
@@ -4857,12 +5005,13 @@ function blocInvitation(){
     '<p class="petit" style="margin:0">'+(o.ouverte
       ? 'Envoyez-le à votre gang, même des jours avant. Chacun s\'inscrit et dit ce qui le tente, que cette page soit ouverte ou non.'
       : 'Personne ne peut plus s\'inscrire. Ceux qui le sont déjà gardent leur page.')+'</p>'+
-    (o.ouverte ? '<code class="adresse">'+esc(u)+'</code>' : '')+
+    (o.ouverte ? '<div class="code-court"><b>'+esc(o.court)+'</b><span class="petit sourdine">Le code à dicter, à entrer sur '+esc(location.host)+'</span></div>'+
+      '<code class="adresse">'+esc(u)+'</code>' : '')+
     (venus.length ? '<p class="petit" style="margin:0;color:var(--joue)"><strong>Inscrits depuis l\'ouverture :</strong> '+esc(enumerer(venus))+'.</p>' : '')+
     '<div class="rangee" style="gap:8px;flex-wrap:wrap">'+(o.ouverte
       ? '<button class="btn mini primaire" data-act="copier" data-v="'+esc(u)+'">Copier le lien</button>' : '')+
       '<button class="btn mini" data-act="invitation-bascule">'+(o.ouverte ? "Fermer les inscriptions" : "Rouvrir les inscriptions")+'</button>'+
-      (o.ouverte ? '<button class="btn mini" data-act="invitation-change">Changer le lien</button>' : '')+'</div></div></div>';
+      (o.ouverte ? '<button class="btn mini" data-act="invitation-change">Changer le lien et le code</button>' : '')+'</div></div></div>';
   return h;
 }
 function copier(texte, bouton){
@@ -4877,6 +5026,72 @@ function copier(texte, bouton){
 }
 
 /* --- Dans les réglages ---------------------------------------------------- */
+// Un accès facile à retenir, en plus du lien secret. Le serveur n'en garde
+// qu'une empreinte ; ici, rien d'autre que le nom.
+var acces = { nom:"", message:"", bon:false, envoi:false };
+function blocAcces(){
+  if (!LIGNE || !HOTE) return "";
+  return '<h2 class="titre">Votre accès</h2><div class="carte"><p class="petit sourdine" style="margin-top:0">'+(acces.nom
+      ? 'Vous entrez par <strong>'+esc(location.host)+'/admin</strong> avec le nom <strong>'+esc(acces.nom)+'</strong>. Pour changer, choisissez un nouveau mot de passe.'
+      : 'Choisissez un nom et un mot de passe pour entrer par <strong>'+esc(location.host)+'/admin</strong>, sans chercher votre lien secret.')+'</p>'+
+    '<form id="form-acces"><div class="duo"><label class="champ"><span class="nom">Nom</span>'+
+      '<input type="text" id="acces-nom" data-focus="acces-nom" maxlength="40" value="'+esc(acces.nom)+'" autocomplete="username"></label>'+
+    '<label class="champ"><span class="nom">'+(acces.nom ? 'Nouveau mot de passe' : 'Mot de passe')+'</span>'+
+      '<input type="password" id="acces-mdp" data-focus="acces-mdp" maxlength="200" autocomplete="new-password">'+
+      '<span class="aide">Au moins 8 caractères. Quiconque le devine peut tenir la soirée.</span></label></div>'+
+    (acces.message ? '<p class="petit" role="status" style="color:var('+(acces.bon ? '--joue' : '--alerte')+')">'+esc(acces.message)+'</p>' : '')+
+    '<div class="rangee" style="gap:9px;flex-wrap:wrap"><button class="btn primaire" type="submit">Enregistrer</button>'+
+      (acces.nom ? '<button class="btn lien" type="button" data-act="acces-retirer">Retirer le mot de passe</button>' : '')+'</div></form></div>';
+}
+function choisirAcces(nom, mdp){
+  if (acces.envoi) return;
+  acces.envoi = true;
+  appel("/api/hote/acces", { nom:nom, mdp:mdp }).then(function(r){
+    acces.bon = r.ok;
+    acces.message = !r.ok ? r.texte : mdp ? "C'est fait. La prochaine fois, passez par "+location.host+"/admin." : "Mot de passe retiré. Votre lien secret fonctionne toujours.";
+    if (r.ok){
+      acces.nom = r.acces;
+      ["acces-nom", "acces-mdp"].forEach(function(i){ var c = document.getElementById(i); if (c) c.value = ""; });
+    }
+  }).catch(function(){ acces.bon = false; acces.message = "Le serveur ne répond pas. Réessayez dans un instant."; })
+    .then(function(){ acces.envoi = false; rendre(); });
+}
+
+/* La porte de l'organisateur : tourneo.fmpinfo.ca/admin. */
+var porte = { nom:"", message:"", envoi:false };
+function vuePorte(){
+  return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>Tenir la soirée.</h1>'+
+    '<form id="form-porte" class="carte tel-carte"><label class="champ"><span class="nom">Nom</span>'+
+      '<input type="text" id="porte-nom" value="'+esc(porte.nom)+'" autocomplete="username" autocapitalize="off" spellcheck="false"></label>'+
+    '<label class="champ"><span class="nom">Mot de passe</span><input type="password" id="porte-mdp" autocomplete="current-password"></label>'+
+    (porte.message ? '<p class="tel-aide" role="alert" style="color:var(--alerte)">'+esc(porte.message)+'</p>' : '')+
+    '<button class="tel-choix joue plein'+(porte.envoi ? ' envoi' : '')+'" type="submit"><span class="t"><b>Entrer</b></span></button></form>'+
+    '<p>Tu viens jouer ? <button class="btn lien" data-inv="accueil">Entre plutôt le code de la soirée</button></p></div>';
+}
+function entrer(nom, mdp){
+  if (porte.envoi) return;
+  porte.nom = nom;
+  if (!nom.trim() || !mdp){ porte.message = "Il faut le nom et le mot de passe."; rendreTelephone(); return; }
+  porte.envoi = true; porte.message = "";
+  appel("/api/organisateur/entrer", { nom:nom, mdp:mdp }).then(function(r){
+    porte.envoi = false;
+    if (!r.ok){ porte.message = r.texte; rendreTelephone(); document.getElementById("porte-mdp").focus(); return; }
+    Stockage.ecrire(CLE_ORGANISATEUR, r.cle);
+    // Sans localStorage, la clé ne tient que dans l'adresse, comme le lien secret.
+    history.replaceState(null, "", Stockage.dispo ? "/" : "/#o=" + r.cle);
+    location.reload();
+  }).catch(function(){ porte.envoi = false; porte.message = "Ça n'a pas passé. " + CONSEIL_LIEN; rendreTelephone(); });
+}
+document.addEventListener("submit", function(e){
+  function val(i){ return document.getElementById(i).value; }
+  if (e.target.id === "form-porte"){ e.preventDefault(); entrer(val("porte-nom"), val("porte-mdp")); }
+  if (e.target.id === "form-acces"){
+    e.preventDefault();
+    if (!val("acces-mdp")){ acces.bon = false; acces.message = "Il manque le mot de passe."; rendre(); return; }
+    choisirAcces(val("acces-nom"), val("acces-mdp"));
+  }
+});
+
 function lienOrganisateur(){ return location.origin + "/#o=" + cleOrganisateur; }
 function quitterCetAppareil(){
   if (lien.etat !== "ok" || lien.enCours){ alert("Le lien avec le serveur est coupé : ce qui est ici n'y est peut-être pas encore. Réessayez une fois le lien revenu."); return; }
@@ -4956,6 +5171,8 @@ function clicInvitation(b){
   if (champ) inv.nom = champ.value;
   inv.message = "";
   if (quoi === "ma-page"){ location.hash = "#j=" + Stockage.lire(CLE_MON_CODE); return; }
+  if (quoi === "accueil"){ history.replaceState(null, "", "/"); location.reload(); return; }
+  if (quoi === "admin"){ location.hash = "#admin"; return; }
   if (quoi === "autre") inv.autre = true;
   if (quoi === "couleur") inv.couleur = v;
   if (quoi === "envie") inv.envies[v] = !inv.envies[v];
@@ -4998,9 +5215,9 @@ function appel(chemin, corps, signal){
 function lireCodes(){
   try { return JSON.parse(Stockage.lire(CLE_CODES) || "{}") || {}; } catch(e){ return {}; }
 }
-function nouveauCode(){
+function nouveauCode(longueur){
   // Sans 0/O ni 1/I/L : un code se dicte aussi à voix haute.
-  var alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", t = new Uint8Array(10), s = "";
+  var alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", t = new Uint8Array(longueur || 10), s = "";
   try { window.crypto.getRandomValues(t); }
   catch(e){ for (var i=0;i<t.length;i++) t[i] = Math.floor(Math.random()*256); }
   for (var k=0;k<t.length;k++) s += alphabet[t[k] % alphabet.length];
@@ -5379,22 +5596,24 @@ function applaudir(epId, bouton){
 function rendreTelephone(){
   var racine = document.getElementById("telephone");
   var moi = tel.moi && trouverJoueur(tel.moi);
-  if (INVITATION) racine.innerHTML = vueInvitation();
-  else if (!CODE_JOUEUR && LIGNE) racine.innerHTML = telPorte("C'est par invitation",
-    "Ouvre le lien que l'organisateur t'a envoyé, ou vise le code à côté de ton nom sur la télé.");
+  document.body.classList.toggle("accueil", LIGNE && !ADMIN && !INVITATION && !CODE_JOUEUR);
+  if (ADMIN) racine.innerHTML = vuePorte();
+  else if (INVITATION) racine.innerHTML = vueInvitation();
+  else if (!CODE_JOUEUR && LIGNE) racine.innerHTML = vueAccueil();
   else if (!CODE_JOUEUR) racine.innerHTML = telPorte("Scanne ton code",
     "Chaque joueur a le sien, à côté de son nom sur l'écran principal et sur la télé. Ouvre l'appareil photo et vise-le.");
   else if (tel.etat === "inconnu") racine.innerHTML = telPorte("Ce code ne sert plus",
-    "Demande à l'organisateur de te montrer le nouveau, à côté de ton nom dans l'onglet Joueurs.");
+    "Demande à l'organisateur de te montrer le nouveau, à côté de ton nom dans l'onglet Joueurs.",
+    LIGNE ? '<button class="btn lien" data-inv="accueil">Entrer le code d\'une soirée</button>' : "");
   else if (!moi) racine.innerHTML = telPorte(tel.etat === "coupe" ? "Pas de lien pour l'instant" : "Un instant",
     tel.etat === "coupe" ? CONSEIL_LIEN+" On réessaie tout seul."
                          : "On attend l'écran principal. Ta page s'ouvrira toute seule.");
   else racine.innerHTML = vueTelephone(moi);
-  var aFaire = moi && (defisPour(moi.id).length || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
+  var aFaire = CODE_JOUEUR && moi && (defisPour(moi.id).length || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
   document.title = (aFaire ? "\u25CF \u00C0 toi de choisir \u2014 " : "") + "Tourneo";
 }
-function telPorte(titre, texte){
-  return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>'+esc(titre)+'</h1><p>'+esc(texte)+'</p></div>';
+function telPorte(titre, texte, suite){
+  return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>'+esc(titre)+'</h1><p>'+esc(texte)+'</p>'+(suite || "")+'</div>';
 }
 function aChoisi(x, j){ return roleDans(x, j) !== "absent" || !!x.paris[j]; }
 
@@ -5690,7 +5909,7 @@ function telProfil(moi){
 function demarrerTelephone(){
   document.body.classList.add("telephone");
   // Revenu par l'adresse toute nue : on le ramène à sa page.
-  if (!CODE_JOUEUR && !INVITATION && Stockage.lire(CLE_MON_CODE)){
+  if (!CODE_JOUEUR && !INVITATION && !ADMIN && Stockage.lire(CLE_MON_CODE)){
     location.replace("#j=" + Stockage.lire(CLE_MON_CODE)); location.reload(); return;
   }
   document.addEventListener("click", function(evt){
@@ -5832,6 +6051,7 @@ if (!TELEPHONE){
   else {
     if (HOTE) surveillerLaMain();
     if (HOTE && LIGNE){
+      if (ADMIN) history.replaceState(null, "", "/");     // déjà entré
       ouvrirEnLigne();
       window.addEventListener("hashchange", function(){ location.reload(); });   // un nouveau lien d'organisateur
     } else if (HOTE) publier(true);

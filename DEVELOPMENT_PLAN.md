@@ -128,7 +128,8 @@ Le relais tourne aussi sur le VPS de Fred (`deploiement/`). Un lien
 d'invitation s'envoie des jours avant : chacun s'inscrit et dit ce qui le
 tente, que l'écran principal soit ouvert ou non. Un lien secret fait
 l'organisateur, qui retrouve sa soirée sur n'importe quel appareil. Un
-push sur `dev` met le site à jour si les tests passent.
+push sur `dev` met le site à jour si les tests passent. L'accueil montre un
+aperçu et prend un code de quatre caractères ; Fred entre par `/admin`.
 
 ### 3.0 ter Phase préparatoire — **fait**
 

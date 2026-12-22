@@ -105,22 +105,24 @@ function applaudir(epId, bouton){
 function rendreTelephone(){
   var racine = document.getElementById("telephone");
   var moi = tel.moi && trouverJoueur(tel.moi);
-  if (INVITATION) racine.innerHTML = vueInvitation();
-  else if (!CODE_JOUEUR && LIGNE) racine.innerHTML = telPorte("C'est par invitation",
-    "Ouvre le lien que l'organisateur t'a envoyé, ou vise le code à côté de ton nom sur la télé.");
+  document.body.classList.toggle("accueil", LIGNE && !ADMIN && !INVITATION && !CODE_JOUEUR);
+  if (ADMIN) racine.innerHTML = vuePorte();
+  else if (INVITATION) racine.innerHTML = vueInvitation();
+  else if (!CODE_JOUEUR && LIGNE) racine.innerHTML = vueAccueil();
   else if (!CODE_JOUEUR) racine.innerHTML = telPorte("Scanne ton code",
     "Chaque joueur a le sien, à côté de son nom sur l'écran principal et sur la télé. Ouvre l'appareil photo et vise-le.");
   else if (tel.etat === "inconnu") racine.innerHTML = telPorte("Ce code ne sert plus",
-    "Demande à l'organisateur de te montrer le nouveau, à côté de ton nom dans l'onglet Joueurs.");
+    "Demande à l'organisateur de te montrer le nouveau, à côté de ton nom dans l'onglet Joueurs.",
+    LIGNE ? '<button class="btn lien" data-inv="accueil">Entrer le code d\'une soirée</button>' : "");
   else if (!moi) racine.innerHTML = telPorte(tel.etat === "coupe" ? "Pas de lien pour l'instant" : "Un instant",
     tel.etat === "coupe" ? CONSEIL_LIEN+" On réessaie tout seul."
                          : "On attend l'écran principal. Ta page s'ouvrira toute seule.");
   else racine.innerHTML = vueTelephone(moi);
-  var aFaire = moi && (defisPour(moi.id).length || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
+  var aFaire = CODE_JOUEUR && moi && (defisPour(moi.id).length || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
   document.title = (aFaire ? "\u25CF \u00C0 toi de choisir \u2014 " : "") + "Tourneo";
 }
-function telPorte(titre, texte){
-  return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>'+esc(titre)+'</h1><p>'+esc(texte)+'</p></div>';
+function telPorte(titre, texte, suite){
+  return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>'+esc(titre)+'</h1><p>'+esc(texte)+'</p>'+(suite || "")+'</div>';
 }
 function aChoisi(x, j){ return roleDans(x, j) !== "absent" || !!x.paris[j]; }
 
@@ -416,7 +418,7 @@ function telProfil(moi){
 function demarrerTelephone(){
   document.body.classList.add("telephone");
   // Revenu par l'adresse toute nue : on le ramène à sa page.
-  if (!CODE_JOUEUR && !INVITATION && Stockage.lire(CLE_MON_CODE)){
+  if (!CODE_JOUEUR && !INVITATION && !ADMIN && Stockage.lire(CLE_MON_CODE)){
     location.replace("#j=" + Stockage.lire(CLE_MON_CODE)); location.reload(); return;
   }
   document.addEventListener("click", function(evt){

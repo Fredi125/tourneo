@@ -84,6 +84,7 @@ if (!TELEPHONE){
   else {
     if (HOTE) surveillerLaMain();
     if (HOTE && LIGNE){
+      if (ADMIN) history.replaceState(null, "", "/");     // déjà entré
       ouvrirEnLigne();
       window.addEventListener("hashchange", function(){ location.reload(); });   // un nouveau lien d'organisateur
     } else if (HOTE) publier(true);
