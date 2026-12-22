@@ -220,7 +220,7 @@ près : le téléviseur dans un vrai salon. La suite se trouve en phase 3
 2. ~~**Le classement à la moyenne par jeu disputé.**~~ Fait : le segment
    *À la moyenne* remet le retardataire dans la conversation, sans
    toucher au vainqueur officiel, qui reste celui du cumul.
-3. ~~**Les profils de règles.**~~ Fait : *Amical*, *Compétitif* et
+3. ~~**Les profils de règles.**~~ Fait : *Simple*, *Compétitif* et
    *Chaos* posent un jeu de règles cohérent d'un coup, en tête des
    réglages.
 

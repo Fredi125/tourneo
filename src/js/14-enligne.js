@@ -212,29 +212,34 @@ function copier(texte, bouton){
 /* --- Dans les réglages ---------------------------------------------------- */
 // Un accès facile à retenir, en plus du lien secret. Le serveur n'en garde
 // qu'une empreinte ; ici, rien d'autre que le nom.
-var acces = { nom:"", message:"", bon:false, envoi:false };
+var acces = { nom:"", message:"", bon:false, envoi:false, ouvert:false };
 function blocAcces(){
   if (!LIGNE || !HOTE) return "";
-  return '<h2 class="titre">Votre accès</h2><div class="carte"><p class="petit sourdine" style="margin-top:0">'+(acces.nom
-      ? 'Vous entrez par <strong>'+esc(location.host)+'/admin</strong> avec le nom <strong>'+esc(acces.nom)+'</strong>. Pour changer, choisissez un nouveau mot de passe.'
-      : 'Choisissez un nom et un mot de passe pour entrer par <strong>'+esc(location.host)+'/admin</strong>, sans chercher votre lien secret.')+'</p>'+
-    '<form id="form-acces"><div class="duo"><label class="champ"><span class="nom">Nom</span>'+
+  var h = '<h2 class="titre">Votre accès</h2><div class="carte">'+
+    '<div class="rangee" style="gap:9px;flex-wrap:wrap"><span class="petit" style="flex:1 1 200px;min-width:0">'+(acces.nom
+      ? '<strong>'+esc(location.host)+'/admin</strong><br><span class="sourdine">Nom : '+esc(acces.nom)+'</span>'
+      : 'Entrez par <strong>'+esc(location.host)+'/admin</strong> avec un nom et un mot de passe.')+'</span>'+
+      (acces.nom ? '<button class="btn" data-act="acces-changer" aria-expanded="'+acces.ouvert+'">'+(acces.ouvert ? 'Annuler' : 'Changer')+'</button>' : '')+
+      // Il ouvre tout : il se copie, il ne s'affiche pas.
+      '<button class="btn" data-act="copier" data-v="organisateur">Copier mon lien secret</button></div>';
+  if (!acces.nom || acces.ouvert)
+    h += '<form id="form-acces"><div class="duo" style="margin-top:14px"><label class="champ"><span class="nom">Nom</span>'+
       '<input type="text" id="acces-nom" data-focus="acces-nom" maxlength="40" value="'+esc(acces.nom)+'" autocomplete="username"></label>'+
     '<label class="champ"><span class="nom">'+(acces.nom ? 'Nouveau mot de passe' : 'Mot de passe')+'</span>'+
       '<input type="password" id="acces-mdp" data-focus="acces-mdp" maxlength="200" autocomplete="new-password">'+
-      '<span class="aide">Au moins 8 caractères. Quiconque le devine peut tenir la soirée.</span></label></div>'+
-    (acces.message ? '<p class="petit" role="status" style="color:var('+(acces.bon ? '--joue' : '--alerte')+')">'+esc(acces.message)+'</p>' : '')+
+      '<span class="aide">8 caractères ou plus, difficile à deviner.</span></label></div>'+
     '<div class="rangee" style="gap:9px;flex-wrap:wrap"><button class="btn primaire" type="submit">Enregistrer</button>'+
-      (acces.nom ? '<button class="btn lien" type="button" data-act="acces-retirer">Retirer le mot de passe</button>' : '')+'</div></form></div>';
+      (acces.nom ? '<button class="btn lien" type="button" data-act="acces-retirer">Retirer le mot de passe</button>' : '')+'</div></form>';
+  return h + (acces.message ? '<p class="petit" id="acces-dit" role="status" style="margin:12px 0 0;color:var('+(acces.bon ? '--joue' : '--alerte')+')">'+esc(acces.message)+'</p>' : '')+'</div>';
 }
 function choisirAcces(nom, mdp){
   if (acces.envoi) return;
   acces.envoi = true;
   appel("/api/hote/acces", { nom:nom, mdp:mdp }).then(function(r){
     acces.bon = r.ok;
-    acces.message = !r.ok ? r.texte : mdp ? "C'est fait. La prochaine fois, passez par "+location.host+"/admin." : "Mot de passe retiré. Votre lien secret fonctionne toujours.";
+    acces.message = !r.ok ? r.texte : mdp ? "C'est fait." : "Mot de passe retiré. Votre lien secret fonctionne toujours.";
     if (r.ok){
-      acces.nom = r.acces;
+      acces.nom = r.acces; acces.ouvert = false;
       ["acces-nom", "acces-mdp"].forEach(function(i){ var c = document.getElementById(i); if (c) c.value = ""; });
     }
   }).catch(function(){ acces.bon = false; acces.message = "Le serveur ne répond pas. Réessayez dans un instant."; })

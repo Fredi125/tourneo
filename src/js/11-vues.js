@@ -382,14 +382,15 @@ function vueCeSoir(){
   }
 
   // Cercles d'équipe : ne révèlent aucun total, visibles même sous sceau.
-  if (E.reglages.plafondActif && Number(E.reglages.plafondPartenaires) > 0){
+  // Sans limite d'équipe, on ne montre que les liens qui existent : une liste
+  // de gens seuls n'apprend rien. Avec, les places libres comptent aussi.
+  var plafond = E.reglages.plafondActif ? Number(E.reglages.plafondPartenaires) || 0 : 0;
+  if (plafond || Object.keys(pairesAlliance()).length){
     alliances += entete("Alliances", "Qui suit qui.");
-    alliances += '<div class="carte mince petit sourdine" style="margin-bottom:10px">Chaque joueur peut faire équipe avec '+
-      esc(E.reglages.plafondPartenaires)+' personne'+(E.reglages.plafondPartenaires>1?'s':'')+' au maximum ce soir'+
-      (E.reglages.plafondBidirectionnel ? ' — porter quelqu\'un consomme un lien des deux côtés.' : '.')+'</div>';
-    alliances += E.joueurs.slice().sort(function(a,b){ return a.nom.localeCompare(b.nom,"fr"); }).map(function(j){
+    if (plafond) alliances += '<div class="petit sourdine" style="margin:-6px 0 11px">'+pluriel(plafond, "coéquipier")+' au plus par personne.</div>';
+    alliances += E.joueurs.slice().sort(function(a,b){ return a.nom.localeCompare(b.nom,"fr"); }).filter(function(j){ return plafond || partenairesDe(j.id).length; }).map(function(j){
       var p = partenairesDe(j.id);
-      var libres = Math.max(0, Number(E.reglages.plafondPartenaires) - p.length);
+      var libres = Math.max(0, plafond - p.length);
       return '<div class="carte mince rangee" style="gap:10px">'+ jeton(j.id)+
         '<span style="font-weight:650;font-size:.89rem;min-width:78px">'+esc(j.nom)+'</span>'+
         '<span class="cercle pousse">'+
@@ -861,121 +862,4 @@ function blocTelephones(){
     'qui on encourage, et on suit son score en direct.</p>'+
     '<p class="petit sourdine" style="margin:0">Fermez cette page et double-cliquez sur <strong>tourneo.bat</strong>, dans le dossier de Tourneo. '+
     'Si une soirée est déjà commencée ici, exportez-la d\'abord (Réglages &#8594; Exporter), puis importez-la là-bas.</p></div>';
-}
-
-/* ---------- Vue : réglages ---------- */
-function vueReglages(){
-  var R = E.reglages;
-  var h = entete("Réglages", "Comment ça compte.",
-    "Quinze paramètres, tous facultatifs. Posez une façon de jouer et n'y revenez plus, ou réglez tout au détail.");
-  h += '<div class="carte"><label class="champ"><span class="nom">Nom du tournoi</span>'+
-    '<input type="text" value="'+esc(E.nom)+'" data-act="r-nom" data-focus="r-nom"></label></div>';
-
-  var actif = profilActif();
-  h += '<h2 class="titre">Façon de jouer</h2><div class="carte">'+
-    '<p class="petit sourdine" style="margin-top:0">Trois jeux de règles complets, qui se tiennent. '+
-    'Choisissez-en un, ajustez le détail ensuite : rien n\'est verrouillé, et <strong>Annuler</strong> revient en arrière.</p>'+
-    '<div class="profils">'+ PROFILS.map(function(p){
-      return '<button class="profil'+(actif === p.cle ? ' actif' : '')+'" data-act="profil" data-p="'+esc(p.cle)+'" '+
-        'aria-pressed="'+(actif === p.cle)+'"><b>'+esc(p.nom)+'</b><span>'+esc(p.note)+'</span></button>';
-    }).join("")+'</div>'+
-    '<p class="petit sourdine" style="margin-bottom:0">'+(actif
-      ? 'Ils ne touchent que l\'affiliation, les paris et le suspense. Le barème, le chronomètre et les avertissements restent comme vous les avez laissés.'
-      : 'Vos réglages ne correspondent à aucun des trois. C\'est très bien aussi — ils sont là pour dépanner, pas pour enfermer.')+
-    '</p></div>';
-
-  h += '<h2 class="titre">Barème automatique</h2><div class="carte">'+
-    '<div class="avis info">Points d\'un jeu = <strong>base + étendue &#215; (N &#8722; rang) &#247; (N &#8722; 1)</strong>, '+
-    'où N est le nombre de participants réels. Le premier touche toujours le maximum, le dernier toujours la base. '+
-    'Un jeu à trois joueurs ne rapporte donc pas plus facilement qu\'un jeu à huit.</div>'+
-    '<div class="duo">'+
-      '<label class="champ"><span class="nom">Prime de participation (base)</span>'+
-      '<input type="number" step="any" value="'+esc(R.ptsBase)+'" data-act="r-num" data-k="ptsBase" data-focus="r-ptsBase">'+
-      '<span class="aide">Ce que touche le dernier classé.</span></label>'+
-      '<label class="champ"><span class="nom">Étendue</span>'+
-      '<input type="number" step="any" value="'+esc(R.ptsEtendue)+'" data-act="r-num" data-k="ptsEtendue" data-focus="r-ptsEtendue">'+
-      '<span class="aide">Écart entre le dernier et le premier. Maximum = '+esc(Number(R.ptsBase)+Number(R.ptsEtendue))+'.</span></label></div>'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="pointsEntiers"'+(R.pointsEntiers?' checked':'')+'>'+
-    '<span><strong>Arrondir aux points entiers</strong><br><span class="petit sourdine">Recommandé. '+
-    'Sans arrondi, six participants donnent 10 / 8,4 / 6,8 / 5,2 / 3,6 / 2 &#8212; illisible sur un téléviseur.</span></span></label>'+
-    '<label class="champ"><span class="nom">Décimales affichées</span>'+
-    '<input type="number" min="0" max="3" step="1" value="'+esc(R.decimales)+'" data-act="r-num" data-k="decimales" data-focus="r-decimales">'+
-    '<span class="aide">Passez à 1 si vous baissez le taux d\'héritage sous 100 %.</span></label></div>';
-
-  h += '<h2 class="titre">Affiliation</h2><div class="carte">'+
-    '<label class="champ"><span class="nom">Taux d\'héritage (%)</span>'+
-    '<input type="number" min="0" max="200" step="5" value="'+esc(R.tauxHeritage)+'" data-act="r-num" data-k="tauxHeritage" data-focus="r-tauxHeritage">'+
-    '<span class="aide">Part des points du porteur que reçoit l\'affilié. À 100 %, suivre quelqu\'un rapporte autant que de jouer soi-même '+
-    '&#8212; c\'est la capacité d\'accueil qui devient le seul frein.</span></label>'+
-    '<label class="champ"><span class="nom">Bonus au porteur</span>'+
-    '<input type="number" step="any" value="'+esc(R.bonusPorteur)+'" data-act="r-num" data-k="bonusPorteur" data-focus="r-bonusPorteur">'+
-    '<span class="aide">Points accordés au porteur pour chaque affilié accueilli.</span></label><hr class="sep">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="capaciteActive"'+(R.capaciteActive?' checked':'')+'>'+
-    '<span><strong>Limiter le nombre d\'affiliés par porteur</strong><br><span class="petit sourdine">'+
-    'Empêche tout le monde de se ranger derrière le meilleur joueur d\'un jeu.</span></span></label>'+
-    (R.capaciteActive ? '<label class="champ"><span class="nom">Affiliés maximum par porteur, par jeu</span>'+
-      '<input type="number" min="0" step="1" value="'+esc(R.capaciteAffilies)+'" data-act="r-num" data-k="capaciteAffilies" data-focus="r-capaciteAffilies">'+
-      '<span class="aide">0 = illimité.</span></label>' : '')+'<hr class="sep">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="plafondActif"'+(R.plafondActif?' checked':'')+'>'+
-    '<span><strong>Plafonner le cercle d\'équipe</strong><br><span class="petit sourdine">'+
-    'Limite le nombre de personnes distinctes avec qui on peut faire équipe dans la soirée. Force les noyaux à se former.</span></span></label>'+
-    (R.plafondActif ? '<label class="champ"><span class="nom">Coéquipiers distincts maximum</span>'+
-      '<input type="number" min="0" step="1" value="'+esc(R.plafondPartenaires)+'" data-act="r-num" data-k="plafondPartenaires" data-focus="r-plafondPartenaires">'+
-      '<span class="aide">0 = illimité.</span></label>'+
-      '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="plafondBidirectionnel"'+(R.plafondBidirectionnel?' checked':'')+'>'+
-      '<span><strong>Compter les liens dans les deux sens</strong><br><span class="petit sourdine">'+
-      'Activé : porter quelqu\'un consomme un lien chez le porteur aussi.</span></span></label>' : '')+'<hr class="sep">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="affiliationObligatoire"'+(R.affiliationObligatoire?' checked':'')+'>'+
-    '<span><strong>Signaler les joueurs sans camp</strong><br><span class="petit sourdine">'+
-    'Avertit avant de lancer si quelqu\'un ne joue, ne suit ni ne parie.</span></span></label></div>';
-
-  h += '<h2 class="titre">Départage</h2><div class="carte">'+
-    '<div class="avis">En cas d\'égalité de points, l\'ordre se décide dans cet ordre : '+
-    '<strong>jeux gagnés</strong>, puis <strong>meilleure manche</strong>, puis <strong>nombre de jeux disputés</strong>. '+
-    'Le motif s\'affiche à côté du joueur, pour que personne ne croie à un tri au hasard. '+
-    'Si tout est identique, l\'application le dit franchement plutôt que de trancher en silence.</div></div>';
-
-  h += '<h2 class="titre">Paris de salon</h2><div class="carte">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="parisActifs"'+(R.parisActifs?' checked':'')+'>'+
-    '<span><strong>Activer les paris</strong><br><span class="petit sourdine">'+
-    'Avant chaque jeu, n\'importe qui peut miser sur le vainqueur &#8212; y compris un joueur qui participe, tant qu\'il ne mise pas sur lui-même. '+
-    'Ça donne quelque chose à faire aux spectateurs.</span></span></label>'+
-    (R.parisActifs ? '<label class="champ"><span class="nom">Points d\'un bon pronostic</span>'+
-      '<input type="number" step="any" min="0" value="'+esc(R.gainPari)+'" data-act="r-num" data-k="gainPari" data-focus="r-gainPari">'+
-      '<span class="aide">Versés tels quels, sans pondération par le poids du jeu.</span></label>' : '')+'</div>';
-
-  h += '<h2 class="titre">Suspense</h2><div class="carte">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="aveugleActif"'+(R.aveugleActif?' checked':'')+'>'+
-    '<span><strong>Sceller le classement en fin de soirée</strong><br><span class="petit sourdine">'+
-    'Les points continuent d\'être comptés, mais le classement général disparaît des écrans jusqu\'à la révélation.</span></span></label>'+
-    (R.aveugleActif ? '<label class="champ"><span class="nom">Sceller pendant les derniers jeux</span>'+
-      '<input type="number" min="1" max="9" step="1" value="'+esc(R.aveugleDernieres)+'" data-act="r-num" data-k="aveugleDernieres" data-focus="r-aveugleDernieres">'+
-      '<span class="aide">Le sceau s\'active quand il ne reste plus que ce nombre de jeux.</span></label>' : '')+
-    (E.aveugleLeve ? '<div class="petit sourdine">Le sceau a été brisé pour cette soirée. '+
-      '<button class="btn lien" data-act="resceller">Le remettre</button></div>' : '')+'</div>';
-
-  h += '<h2 class="titre">Chronomètre</h2><div class="carte">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="chronoActif"'+(R.chronoActif?' checked':'')+'>'+
-    '<span><strong>Mesurer la durée de chaque jeu</strong><br><span class="petit sourdine">'+
-    'Optionnel. Démarre au lancement, s\'arrête à la clôture. Sert surtout à corriger les poids d\'une soirée à l\'autre.</span></span></label></div>';
-
-  h += blocAcces() + '<h2 class="titre">Données</h2><div class="carte">'+
-    '<p class="petit sourdine" style="margin-top:0">'+(Stockage.dispo
-      ? (LIGNE ? 'Tout est enregistré dans ce navigateur et sur votre serveur. Pour reprendre la soirée sur un autre appareil, entrez-y par votre mot de passe ou votre lien d\'organisateur. '+
-                 'Gardez ce lien pour vous : quiconque l\'a peut tenir la soirée.'
-               : 'Tout est enregistré dans ce navigateur au fil de la saisie. Exportez avant de changer d\'appareil.')
-      : 'La sauvegarde locale est bloquée ici. Exportez régulièrement, ou téléchargez ce fichier et ouvrez-le directement.')+'</p>'+
-    '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+
-      '<button class="btn" data-act="exporte">Exporter en JSON</button>'+
-      '<button class="btn" data-act="importe">Importer un fichier</button>'+
-      '<button class="btn danger pousse" data-act="reinit">Tout effacer</button></div>'+
-    (LIGNE && HOTE ? '<hr class="sep"><div class="rangee" style="gap:9px;flex-wrap:wrap">'+
-      '<button class="btn" data-act="copier" data-v="organisateur">Copier mon lien d\'organisateur</button>'+
-      '<button class="btn pousse" data-act="quitter-appareil">Oublier la soirée sur cet appareil</button></div>' : '')+
-    '<input type="file" id="fichier-import" accept="application/json,.json" hidden></div>';
-
-  return h + '<div class="petit sourdine" style="text-align:center;padding:10px 0 20px">'+
-    (LIGNE ? 'Tourneo &middot; la soirée vit dans ce navigateur et sur votre serveur, nulle part ailleurs.'
-     : SERVEUR ? 'Tourneo &middot; les téléphones passent par votre Wi-Fi, rien ne sort de la maison.'
-             : 'Tourneo &middot; fonctionne hors ligne, aucune donnée ne quitte l\'appareil.')+'</div>';
 }

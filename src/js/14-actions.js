@@ -45,6 +45,9 @@ function traiterClic(a, b){
       if (!p) return;
       Object.keys(p.reglages).forEach(function(c){ E.reglages[c] = p.reglages[c]; });
       break;
+    case "personnaliser": personnalise = !personnalise; break;
+    case "r-pas": pasReglage(E.reglages, b.getAttribute("data-k"), Number(b.getAttribute("data-s")) < 0 ? -1 : 1); break;
+    case "r-inter": basculerReglage(E.reglages, b.getAttribute("data-k")); break;
 
     case "joueur-ajoute":
       champ = document.getElementById("nouveau-joueur");
@@ -228,6 +231,7 @@ function traiterClic(a, b){
     case "homonyme": trancherHomonyme(b.getAttribute("data-n"), b.getAttribute("data-v")); break;
     // Le lien d'organisateur ne s'affiche jamais : la télé montre cet écran.
     case "copier": copier(b.getAttribute("data-v") === "organisateur" ? lienOrganisateur() : b.getAttribute("data-v"), b); return;
+    case "acces-changer": acces.ouvert = !acces.ouvert; acces.message = ""; break;
     case "acces-retirer":
       if (confirm("Retirer le mot de passe ?\n\nIl faudra votre lien secret pour entrer sur un nouvel appareil.")) choisirAcces("", "");
       return;
@@ -406,8 +410,6 @@ function traiterChangement(a, el){
       if (Number(el.value) > 0) m.rangs[j] = Number(el.value); else delete m.rangs[j];
       break;
     case "r-nom": E.nom = el.value.trim() || "Tournoi maison"; break;
-    case "r-num": E.reglages[el.getAttribute("data-k")] = nombre(el.value); break;
-    case "r-bool": E.reglages[el.getAttribute("data-k")] = el.checked; break;
     default: return;
   }
   rendre();

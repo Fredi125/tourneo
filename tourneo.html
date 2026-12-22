@@ -185,9 +185,6 @@ input[type=color]{background:none;border:1px solid var(--ligne);border-radius:9p
 label.champ{display:block;margin-bottom:14px}
 label.champ .nom{display:block;margin-bottom:6px;font-size:.82rem;font-weight:650}
 label.champ .aide{display:block;margin-top:6px;font-size:.77rem;color:var(--sourdine);line-height:1.45}
-.bascule{display:flex;align-items:flex-start;gap:11px;margin-bottom:14px;cursor:pointer;
-  padding:4px 0;min-height:40px}
-.bascule input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--encre);margin-top:2px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:540px){.duo{grid-template-columns:1fr}}
 
@@ -322,14 +319,66 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 
 /* Les trois façons de jouer : même langage visuel que le choix de
    pictogramme, puisque c'est le même geste — on en prend une et c'est tout. */
-.profils{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:9px;margin:4px 0 12px}
-.profil{display:flex;flex-direction:column;gap:3px;text-align:left;padding:11px 13px;min-height:var(--tap);
-  background:var(--fond);border:1px solid var(--ligne-douce);border-radius:12px;transition:border-color .14s ease}
-.profil:hover{border-color:var(--ligne)}
-.profil b{font-weight:700;font-size:.92rem}
-.profil span{font-size:.76rem;line-height:1.35;color:var(--sourdine)}
-.profil.actif{border-color:var(--encre);background:var(--teinte-encre)}
-.profil.actif b{color:var(--encre)}
+/* --- Les réglages : des règles qu'on regarde --- */
+.nom-soiree{margin:0!important;display:flex!important;align-items:center;gap:14px;flex-wrap:wrap}
+.nom-soiree .nom{margin:0!important} .nom-soiree input{flex:1 1 220px;width:auto}
+.facons{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:14px 0 4px}
+.facon{display:flex;flex-direction:column;align-items:center;gap:5px;padding:20px 12px 17px;text-align:center;border-radius:18px;
+  background:var(--surface);border:2px solid var(--ligne-douce);box-shadow:var(--ombre-carte);transition:border-color .14s ease,transform .1s ease}
+.facon:hover{border-color:var(--encre-pale)} .facon:active{transform:scale(.98)}
+.facon .rond{width:58px;height:58px;margin-bottom:5px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--sourdine)}
+.facon b{font-size:1.14rem;font-weight:800;letter-spacing:-.025em}
+.facon > span:last-child{font-size:.82rem;line-height:1.35;color:var(--sourdine);text-wrap:balance}
+.facon.actif{border-color:var(--encre);background:var(--teinte-encre)}
+.facon.actif .rond{background:var(--encre);color:var(--sur-encre)} .facon.actif b{color:var(--encre)}
+.tete-regles{margin:24px 0 10px;align-items:center} .tete-regles .titre{margin:0}
+
+.regles{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:8px}
+@media (min-width:600px){.regles.trois{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:599px){.regles.trois .fin{grid-column:1/-1} .regles.ouvertes{grid-template-columns:1fr}}
+.regle{--ton:var(--encre);display:flex;flex-direction:column;align-items:center;padding:16px 16px 15px;border-radius:18px;text-align:center;
+  background:var(--surface);border:1px solid var(--ligne-douce);box-shadow:var(--ombre-carte)}
+.regle.large{grid-column:1/-1}
+.regle.joue{--ton:var(--joue)} .regle.suit{--ton:var(--suit)} .regle.parie{--ton:var(--parie)}
+.regle h3{margin:0;font-size:1.02rem;font-weight:800;letter-spacing:-.02em;color:var(--ton)}
+.regle p{margin:6px 0 0;font-size:.87rem;color:var(--sourdine);line-height:1.35}
+.regle.eteint{--ton:var(--sourdine)} .regle.eteint .dessin{opacity:.5}
+.dessin{flex:1;display:grid;place-items:center;min-height:86px;width:100%;color:var(--ton)}
+.barres{display:flex;align-items:flex-end;justify-content:center;gap:clamp(9px,3vw,20px);padding-top:8px}
+.barres div{display:flex;flex-direction:column;align-items:center;gap:5px;width:46px}
+.barres i{width:100%;border-radius:9px 9px 3px 3px;background:var(--joue);transition:height .2s ease}
+.barres b{font-size:1.24rem;font-weight:800;color:var(--texte)} .barres span{font-size:.76rem;color:var(--sourdine)}
+.barres div:not(:first-child) i{background:color-mix(in srgb,var(--joue) 45%,var(--surface))}
+.passe{display:flex;align-items:center;gap:12px;font-size:1.5rem} .passe b{font-size:2.3rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.passe .gagne{color:var(--joue)} .passe span{color:var(--sourdine)}
+.places{display:inline-flex;gap:4px;margin-left:7px;vertical-align:middle}
+.places i,.ronds i{width:9px;height:9px;border-radius:50%;background:var(--ton)}
+.ronds{display:flex;font-size:2.3rem} .ronds b{line-height:1}
+.ronds i{width:30px;height:30px;border:3px solid var(--surface);margin-left:-9px;opacity:.55} .ronds i:first-child{margin-left:0;opacity:1}
+.jeux-fin{display:flex;gap:7px}
+.jeux-fin i{width:27px;height:35px;border-radius:6px;background:var(--encre)}
+.jeux-fin i.creux{background:repeating-linear-gradient(45deg,var(--encre-pale) 0 4px,var(--surface) 4px 8px);border:1px solid var(--encre-pale)}
+
+.boutons{width:100%;display:flex;flex-direction:column;margin-top:13px;border-top:1px solid var(--ligne-douce)}
+.reglage{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:58px;padding:6px 0;text-align:left;
+  font-size:.89rem;font-weight:600;border-bottom:1px solid var(--ligne-douce)}
+.reglage:last-child{border-bottom:0;padding-bottom:0}
+.pas{display:flex;align-items:center;flex:0 0 auto;border-radius:999px;background:var(--surface2)}
+.pas button{width:var(--tap);height:var(--tap);border-radius:50%;font-size:1.4rem;font-weight:700;line-height:1;color:var(--encre)}
+.pas button:active{background:var(--encre-pale)} .pas button[disabled]{color:var(--ligne);cursor:default}
+.pas output{min-width:46px;text-align:center;font-weight:800;font-size:1.02rem}
+.inter i{position:relative;flex:0 0 auto;width:54px;height:32px;border-radius:999px;background:var(--ligne);transition:background .16s ease}
+.inter i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--surface);box-shadow:var(--ombre-carte);transition:transform .16s ease}
+.inter[aria-checked="true"] i{background:var(--joue)} .inter[aria-checked="true"] i::after{transform:translateX(22px)}
+.extras .boutons{margin-top:6px;border-top:0}
+.egalite{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:12px;font-size:.82rem}
+.egalite span{padding:5px 12px;border-radius:999px;background:var(--surface2)} .egalite span+span::before{content:"puis ";color:var(--sourdine)}
+@media (min-width:600px){.regle.large .boutons{flex-direction:row;gap:0 28px} .regle.large .reglage{border-bottom:0;padding-bottom:0}}
+@media (max-width:560px){
+  .facons{grid-template-columns:1fr} .facon{flex-direction:row;flex-wrap:wrap;text-align:left;gap:2px 14px;padding:13px 15px;display:grid;grid-template-columns:auto 1fr}
+  .facon .rond{grid-row:1/3;width:48px;height:48px;margin:0} .facon b{align-self:end} .facon > span:last-child{align-self:start}
+  .regle{padding:14px 11px 13px} .passe b{font-size:1.9rem}
+}
 
 .avis{border-left:3px solid var(--encre);background:var(--teinte-encre);padding:10px 13px;border-radius:0 9px 9px 0;
   font-size:.84rem;line-height:1.5;margin-bottom:12px}
@@ -1067,7 +1116,7 @@ function reglagesDefaut(){
     ptsBase: 2, ptsEtendue: 8, pointsEntiers: true, decimales: 0,
     tauxHeritage: 100, bonusPorteur: 0,
     capaciteActive: true, capaciteAffilies: 2,
-    plafondActif: true, plafondPartenaires: 3, plafondBidirectionnel: true,
+    plafondActif: false, plafondPartenaires: 3, plafondBidirectionnel: true,
     affiliationObligatoire: true,
     parisActifs: true, gainPari: 3,
     aveugleActif: false, aveugleDernieres: 2,
@@ -1075,32 +1124,32 @@ function reglagesDefaut(){
   };
 }
 
-/* Trois façons de jouer, posées d'un geste. Quinze paramètres, personne ne
-   sait quelle combinaison se tient : celles-là se tiennent. Elles ne
-   touchent que les règles sociales — barème, chronomètre et avertissements
-   restent où Fred les a laissés.
+/* Trois façons de jouer, posées d'un geste. Elles ne touchent que
+   l'affiliation, les paris et le suspense : le barème, le chrono et les
+   avertissements restent où Fred les a laissés.
 
-   « Amical » reprend exactement les valeurs par défaut : une soirée neuve
-   doit s'ouvrir sur un profil nommé, pas sur « Personnalisé ». */
+   « Simple » reprend exactement les valeurs par défaut : une soirée neuve
+   s'ouvre sur des règles qui se disent en une phrase. Le cercle d'équipe,
+   qu'il faut expliquer, n'arrive qu'avec les autres ou sur demande. */
 var PROFILS = [
-  { cle:"amical", nom:"Amical",
-    note:"Suivre rapporte autant que jouer. Personne ne décroche.",
+  { cle:"simple", nom:"Simple", icone:"manette",
+    note:"Joue, suis ou devine : tout rapporte.",
     reglages:{ tauxHeritage:100, bonusPorteur:0, decimales:0,
                capaciteActive:true, capaciteAffilies:2,
-               plafondActif:true, plafondPartenaires:3, plafondBidirectionnel:true,
+               plafondActif:false, plafondPartenaires:3, plafondBidirectionnel:true,
                parisActifs:true, gainPari:3,
                aveugleActif:false, aveugleDernieres:2 } },
 
-  { cle:"competitif", nom:"Compétitif",
-    note:"Suivre coûte le tiers des points, et la fin se joue à l'aveugle.",
+  { cle:"competitif", nom:"Compétitif", icone:"trophee",
+    note:"Suivre rapporte moins, la fin se joue à l'aveugle.",
     reglages:{ tauxHeritage:70, bonusPorteur:0, decimales:1,
                capaciteActive:true, capaciteAffilies:1,
                plafondActif:true, plafondPartenaires:3, plafondBidirectionnel:true,
                parisActifs:true, gainPari:2,
                aveugleActif:true, aveugleDernieres:2 } },
 
-  { cle:"chaos", nom:"Chaos",
-    note:"Aucune limite d'équipe, porter rapporte, les paris pèsent lourd.",
+  { cle:"chaos", nom:"Chaos", icone:"impact",
+    note:"Aucune limite, gros paris.",
     reglages:{ tauxHeritage:100, bonusPorteur:2, decimales:0,
                capaciteActive:false, capaciteAffilies:2,
                plafondActif:false, plafondPartenaires:3, plafondBidirectionnel:true,
@@ -1124,7 +1173,7 @@ function profilActif(){
 }
 
 function etatVierge(){
-  return { version:3, nom:"Tournoi maison", reglages:reglagesDefaut(),
+  return { version:4, nom:"Tournoi maison", reglages:reglagesDefaut(),
            joueurs:[], epreuves:[], defis:[], propositions:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
@@ -1142,6 +1191,15 @@ function etatDepuis(o){
   e.propositions = liste(o.propositions).map(normaliserEpreuve);
   e.defis = liste(o.defis);
   e.compteurFin = Number(o.compteurFin) || 0;
+  // Avant la version 4, les règles par défaut limitaient le cercle d'équipe.
+  // Une soirée qui ne les a jamais touchées, et qui n'a pas commencé, passe
+  // aux règles simples. Une seule fois : qui remet la limite la garde.
+  if ((Number(o.version) || 0) < 4){
+    var R = e.reglages, neuf = reglagesDefaut();
+    if (R.plafondActif && Number(R.plafondPartenaires) === 3 && !e.epreuves.some(function(x){ return x.statut !== "a_venir"; }) &&
+        Object.keys(PROFILS[0].reglages).every(function(k){ return k === "plafondActif" || R[k] === neuf[k]; })) R.plafondActif = false;
+    e.version = 4;
+  }
   return e;
 }
 
@@ -1190,8 +1248,8 @@ var LIB_ACTION = {
   "archiver":"l'archivage de la soirée", "archive-retire":"le retrait d'une soirée",
   "reinit":"l'effacement du tournoi", "exemple":"le chargement de la soirée d'exemple",
   "importe":"l'import du fichier",
-  "r-nom":"le changement de nom du tournoi", "r-num":"le changement de réglage",
-  "r-bool":"le changement de réglage",
+  "r-nom":"le changement de nom du tournoi", "r-pas":"le changement de réglage",
+  "r-inter":"le changement de réglage", "profil":"le changement de règles",
   "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
   "joueur-cri":"le changement de cri de ralliement",
@@ -2564,6 +2622,139 @@ function jeuActif(){
 }
 
 /* ==========================================================================
+   9 bis. LES RÉGLAGES
+   Des règles qu'on lit d'un coup d'œil, pas un formulaire. Trois façons de
+   jouer en haut ; dessous, des tuiles qui montrent ce que ça donne. Ces mêmes
+   tuiles s'ouvrent sur leurs boutons quand on veut personnaliser : le dessin
+   bouge sous le doigt, et c'est lui qui explique.
+   ========================================================================== */
+var personnalise = false;      // les tuiles montrent-elles leurs boutons ?
+var SANS_LIMITE = 7;           // au-delà de six places, on ne compte plus
+
+/* Un cran de plus ou de moins. Travaille sur les réglages qu'on lui donne,
+   pour qu'on puisse aussi essayer sur une copie et savoir si ça bouge. */
+function pasReglage(R, k, sens){
+  function borne(v, min, max){ return Math.max(min, Math.min(max, v)); }
+  var places = R.capaciteActive && Number(R.capaciteAffilies) > 0 ? Math.min(6, Number(R.capaciteAffilies)) : SANS_LIMITE;
+  var base = Number(R.ptsBase) || 0, sommet = arrondiPropre(base + (Number(R.ptsEtendue) || 0));
+  switch(k){
+    // On pense « le premier touche 10, le dernier 2 ». Le moteur, lui, compte
+    // en base et en étendue : la traduction se fait ici, et nulle part ailleurs.
+    case "premier": sommet = borne(sommet + sens, base + 1, 50); R.ptsEtendue = arrondiPropre(sommet - base); break;
+    case "dernier": base = borne(base + sens, 0, sommet - 1); R.ptsBase = arrondiPropre(base); R.ptsEtendue = arrondiPropre(sommet - base); break;
+    case "taux":    R.tauxHeritage = borne((Number(R.tauxHeritage) || 0) + 10*sens, 0, 200); break;
+    case "bonus":   R.bonusPorteur = borne((Number(R.bonusPorteur) || 0) + sens, 0, 5); break;
+    case "pari":    R.gainPari = borne((Number(R.gainPari) || 0) + sens, 1, 20); break;
+    case "fin":     R.aveugleDernieres = borne((Number(R.aveugleDernieres) || 1) + sens, 1, 5); break;
+    case "equipe":  R.plafondPartenaires = borne((Number(R.plafondPartenaires) || 1) + sens, 1, 8); break;
+    case "places":
+      places = borne(places + sens, 1, SANS_LIMITE);
+      R.capaciteActive = places < SANS_LIMITE;
+      if (R.capaciteActive) R.capaciteAffilies = places;
+      break;
+  }
+}
+function arrondiPropre(n){ return Math.round(n * 100) / 100; }   // 0,1 + 0,2 ne doit pas s'afficher tel quel
+// « Points ronds » règle deux choses d'un coup : le calcul et l'affichage.
+function basculerReglage(R, k){
+  if (k !== "ronds"){ R[k] = !R[k]; return; }
+  var ronds = Number(R.decimales) === 0;
+  R.decimales = ronds ? 1 : 0; R.pointsEntiers = !ronds;
+}
+
+function vueReglages(){
+  var actif = profilActif();
+  var h = entete("Réglages", "Comment on joue.")+
+    '<div class="carte mince"><label class="champ nom-soiree"><span class="nom">Nom de la soirée</span>'+
+      '<input type="text" value="'+esc(E.nom)+'" data-act="r-nom" data-focus="r-nom"></label></div>'+
+    '<div class="facons">'+PROFILS.map(function(p){
+      return '<button class="facon'+(actif === p.cle ? ' actif' : '')+'" data-act="profil" data-p="'+esc(p.cle)+'" aria-pressed="'+(actif === p.cle)+'">'+
+        '<span class="rond">'+svgIcone(p.icone, 30)+'</span><b>'+esc(p.nom)+'</b><span>'+esc(p.note)+'</span></button>'; }).join("")+'</div>'+
+    '<div class="rangee entre tete-regles"><h2 class="titre">Les règles'+(actif ? '' : ' <span class="pastille etat declarations">à votre goût</span>')+'</h2>'+
+      '<button class="btn mini'+(personnalise ? ' primaire' : '')+'" data-act="personnaliser" data-focus="personnaliser" aria-expanded="'+personnalise+'">'+(personnalise ? 'Terminé' : 'Personnaliser')+'</button></div>'+
+    tuilesRegles(personnalise);
+
+  h += blocAcces() + '<h2 class="titre">Données</h2><div class="carte"><p class="petit sourdine" style="margin-top:0">'+(!Stockage.dispo
+      ? 'La sauvegarde est bloquée dans ce navigateur. Exportez régulièrement, ou téléchargez ce fichier et ouvrez-le directement.'
+      : LIGNE ? 'Gardées ici et sur votre serveur, au fil de la saisie.' : 'Gardées dans ce navigateur. Exportez avant de changer d\'appareil.')+'</p>'+
+    '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+
+      '<button class="btn" data-act="exporte">Exporter</button><button class="btn" data-act="importe">Importer</button>'+
+      (LIGNE && HOTE ? '<button class="btn" data-act="quitter-appareil">Oublier sur cet appareil</button>' : '')+
+      '<button class="btn danger pousse" data-act="reinit">Tout effacer</button></div>'+
+    '<input type="file" id="fichier-import" accept="application/json,.json" hidden></div>';
+
+  return h + '<div class="petit sourdine" style="text-align:center;padding:10px 0 20px">'+
+    (LIGNE ? 'Tourneo &middot; la soirée vit dans ce navigateur et sur votre serveur, nulle part ailleurs.'
+     : SERVEUR ? 'Tourneo &middot; les téléphones passent par votre Wi-Fi, rien ne sort de la maison.'
+             : 'Tourneo &middot; fonctionne hors ligne, aucune donnée ne quitte l\'appareil.')+'</div>';
+}
+
+/* --- Les tuiles ------------------------------------------------------------ */
+function tuilesRegles(ouvert){
+  var R = E.reglages, bareme = barmeAutoPour(5), sommet = bareme[0] || 1;
+  var taux = Number(R.tauxHeritage) || 0, suivi = arrondir(sommet * taux / 100);
+  var places = R.capaciteActive && Number(R.capaciteAffilies) > 0 ? Number(R.capaciteAffilies) : 0;
+  var fin = R.aveugleActif ? Math.min(5, Number(R.aveugleDernieres) || 0) : 0;
+
+  function tuile(classe, titre, dessin, dit, boutons){
+    return '<section class="regle '+classe+'"><h3>'+titre+'</h3><div class="dessin">'+dessin+'</div><p>'+dit+'</p>'+
+      (ouvert ? '<div class="boutons">'+boutons+'</div>' : '')+'</section>';
+  }
+  function points(n, plein){ for (var t = "", i = 0; i < n; i++) t += '<i'+(plein && i >= plein ? ' class="creux"' : '')+'></i>'; return t; }
+
+  var h = tuile("joue large", "Jouer",
+    '<div class="barres">'+bareme.map(function(v, i){
+      return '<div><b class="chiffre">'+fmt(v)+'</b><i style="height:'+Math.max(6, Math.round(v / sommet * 74))+'px"></i><span>'+ordinal(i+1)+'</span></div>'; }).join("")+'</div>',
+    "Chacun selon sa place",
+    pas("premier", "Le premier", fmtPas(Number(R.ptsBase) + Number(R.ptsEtendue)))+pas("dernier", "Le dernier", fmtPas(R.ptsBase))+
+    inter("ronds", "Points ronds", Number(R.decimales) === 0));
+
+  h += tuile("suit", "Suivre",
+    '<div class="passe"><b class="chiffre gagne">'+fmt(sommet)+'</b><span aria-hidden="true">&#8594;</span><b class="chiffre">'+fmt(suivi)+'</b></div>',
+    (taux === 100 ? "Les mêmes points" : taux+"&nbsp;% des points")+(places ? ", "+pluriel(places, "place") : ", sans limite")+
+      '<span class="places">'+(places ? points(places) : '')+'</span>',
+    pas("taux", "Part des points", taux+"&nbsp;%")+pas("places", "Places par joueur", places || "&#8734;")+
+    pas("bonus", "Bonus à qui est suivi", "+"+fmtPas(R.bonusPorteur)));
+
+  h += tuile("parie"+(R.parisActifs ? "" : " eteint"), "Deviner",
+    '<div class="passe">'+svgIcone("cible", 40)+'<b class="chiffre">'+(R.parisActifs ? "+"+fmtPas(R.gainPari) : "&#8212;")+'</b></div>',
+    R.parisActifs ? "Trouver le gagnant" : "Pas de paris",
+    inter("parisActifs", "Les paris", R.parisActifs)+(R.parisActifs ? pas("pari", "Bon pronostic", "+"+fmtPas(R.gainPari)) : ""));
+
+  if (ouvert || R.plafondActif) h += tuile("equipe"+(R.plafondActif ? "" : " eteint"), "Équipes",
+    '<div class="ronds">'+(R.plafondActif ? points(1 + Math.min(8, Number(R.plafondPartenaires) || 0)) : '<b class="chiffre">&#8734;</b>')+'</div>',
+    R.plafondActif ? pluriel(Number(R.plafondPartenaires) || 0, "coéquipier")+" au plus" : "On suit qui on veut",
+    inter("plafondActif", "Limiter les équipes", R.plafondActif)+(R.plafondActif ? pas("equipe", "Coéquipiers", R.plafondPartenaires) : ""));
+
+  h += tuile("fin", "La fin",
+    '<div class="jeux-fin">'+points(5, 5 - fin || -1)+'</div>',
+    fin ? (fin > 1 ? "Classement caché, "+fin+" derniers jeux" : "Classement caché au dernier jeu") : "Classement toujours visible",
+    inter("aveugleActif", "Cacher le classement", R.aveugleActif)+(R.aveugleActif ? pas("fin", "Derniers jeux", R.aveugleDernieres) : ""));
+
+  if (ouvert) h += '<section class="regle large extras"><h3>En plus</h3><div class="boutons">'+
+    inter("affiliationObligatoire", "Avertir si quelqu'un n'a rien choisi", R.affiliationObligatoire)+
+    inter("chronoActif", "Chronométrer les jeux", R.chronoActif)+'</div>'+
+    '<div class="egalite"><b>À égalité</b><span>jeux gagnés</span><span>meilleure manche</span><span>jeux joués</span></div></section>';
+  return '<div class="regles '+(ouvert ? 'ouvertes' : R.plafondActif ? 'quatre' : 'trois')+'">'+h+'</div>';
+}
+function fmtPas(n){ return String(arrondiPropre(Number(n) || 0)).replace(".", ","); }
+
+function pas(k, libelle, valeur){
+  function bouton(sens, signe, mot){
+    // On essaie sur une copie : un bouton au bout de sa course se grise.
+    var copie = Object.assign({}, E.reglages);
+    pasReglage(copie, k, sens);
+    var bout = JSON.stringify(copie) === JSON.stringify(E.reglages);
+    return '<button data-act="r-pas" data-k="'+k+'" data-s="'+sens+'" data-focus="pas-'+k+sens+'" aria-label="'+libelle+' : '+mot+'"'+(bout ? ' disabled' : '')+'>'+signe+'</button>';
+  }
+  return '<div class="reglage"><span>'+libelle+'</span><div class="pas" role="group" aria-label="'+libelle+'">'+
+    bouton(-1, "&#8722;", "moins")+'<output class="chiffre">'+valeur+'</output>'+bouton(1, "+", "plus")+'</div></div>';
+}
+function inter(k, libelle, oui){
+  return '<button class="reglage inter" role="switch" aria-checked="'+!!oui+'" data-act="r-inter" data-k="'+k+'" data-focus="inter-'+k+'"><span>'+libelle+'</span><i aria-hidden="true"></i></button>';
+}
+
+/* ==========================================================================
    10. RENDU
    ========================================================================== */
 var VUES = [
@@ -2947,14 +3138,15 @@ function vueCeSoir(){
   }
 
   // Cercles d'équipe : ne révèlent aucun total, visibles même sous sceau.
-  if (E.reglages.plafondActif && Number(E.reglages.plafondPartenaires) > 0){
+  // Sans limite d'équipe, on ne montre que les liens qui existent : une liste
+  // de gens seuls n'apprend rien. Avec, les places libres comptent aussi.
+  var plafond = E.reglages.plafondActif ? Number(E.reglages.plafondPartenaires) || 0 : 0;
+  if (plafond || Object.keys(pairesAlliance()).length){
     alliances += entete("Alliances", "Qui suit qui.");
-    alliances += '<div class="carte mince petit sourdine" style="margin-bottom:10px">Chaque joueur peut faire équipe avec '+
-      esc(E.reglages.plafondPartenaires)+' personne'+(E.reglages.plafondPartenaires>1?'s':'')+' au maximum ce soir'+
-      (E.reglages.plafondBidirectionnel ? ' — porter quelqu\'un consomme un lien des deux côtés.' : '.')+'</div>';
-    alliances += E.joueurs.slice().sort(function(a,b){ return a.nom.localeCompare(b.nom,"fr"); }).map(function(j){
+    if (plafond) alliances += '<div class="petit sourdine" style="margin:-6px 0 11px">'+pluriel(plafond, "coéquipier")+' au plus par personne.</div>';
+    alliances += E.joueurs.slice().sort(function(a,b){ return a.nom.localeCompare(b.nom,"fr"); }).filter(function(j){ return plafond || partenairesDe(j.id).length; }).map(function(j){
       var p = partenairesDe(j.id);
-      var libres = Math.max(0, Number(E.reglages.plafondPartenaires) - p.length);
+      var libres = Math.max(0, plafond - p.length);
       return '<div class="carte mince rangee" style="gap:10px">'+ jeton(j.id)+
         '<span style="font-weight:650;font-size:.89rem;min-width:78px">'+esc(j.nom)+'</span>'+
         '<span class="cercle pousse">'+
@@ -3426,123 +3618,6 @@ function blocTelephones(){
     'qui on encourage, et on suit son score en direct.</p>'+
     '<p class="petit sourdine" style="margin:0">Fermez cette page et double-cliquez sur <strong>tourneo.bat</strong>, dans le dossier de Tourneo. '+
     'Si une soirée est déjà commencée ici, exportez-la d\'abord (Réglages &#8594; Exporter), puis importez-la là-bas.</p></div>';
-}
-
-/* ---------- Vue : réglages ---------- */
-function vueReglages(){
-  var R = E.reglages;
-  var h = entete("Réglages", "Comment ça compte.",
-    "Quinze paramètres, tous facultatifs. Posez une façon de jouer et n'y revenez plus, ou réglez tout au détail.");
-  h += '<div class="carte"><label class="champ"><span class="nom">Nom du tournoi</span>'+
-    '<input type="text" value="'+esc(E.nom)+'" data-act="r-nom" data-focus="r-nom"></label></div>';
-
-  var actif = profilActif();
-  h += '<h2 class="titre">Façon de jouer</h2><div class="carte">'+
-    '<p class="petit sourdine" style="margin-top:0">Trois jeux de règles complets, qui se tiennent. '+
-    'Choisissez-en un, ajustez le détail ensuite : rien n\'est verrouillé, et <strong>Annuler</strong> revient en arrière.</p>'+
-    '<div class="profils">'+ PROFILS.map(function(p){
-      return '<button class="profil'+(actif === p.cle ? ' actif' : '')+'" data-act="profil" data-p="'+esc(p.cle)+'" '+
-        'aria-pressed="'+(actif === p.cle)+'"><b>'+esc(p.nom)+'</b><span>'+esc(p.note)+'</span></button>';
-    }).join("")+'</div>'+
-    '<p class="petit sourdine" style="margin-bottom:0">'+(actif
-      ? 'Ils ne touchent que l\'affiliation, les paris et le suspense. Le barème, le chronomètre et les avertissements restent comme vous les avez laissés.'
-      : 'Vos réglages ne correspondent à aucun des trois. C\'est très bien aussi — ils sont là pour dépanner, pas pour enfermer.')+
-    '</p></div>';
-
-  h += '<h2 class="titre">Barème automatique</h2><div class="carte">'+
-    '<div class="avis info">Points d\'un jeu = <strong>base + étendue &#215; (N &#8722; rang) &#247; (N &#8722; 1)</strong>, '+
-    'où N est le nombre de participants réels. Le premier touche toujours le maximum, le dernier toujours la base. '+
-    'Un jeu à trois joueurs ne rapporte donc pas plus facilement qu\'un jeu à huit.</div>'+
-    '<div class="duo">'+
-      '<label class="champ"><span class="nom">Prime de participation (base)</span>'+
-      '<input type="number" step="any" value="'+esc(R.ptsBase)+'" data-act="r-num" data-k="ptsBase" data-focus="r-ptsBase">'+
-      '<span class="aide">Ce que touche le dernier classé.</span></label>'+
-      '<label class="champ"><span class="nom">Étendue</span>'+
-      '<input type="number" step="any" value="'+esc(R.ptsEtendue)+'" data-act="r-num" data-k="ptsEtendue" data-focus="r-ptsEtendue">'+
-      '<span class="aide">Écart entre le dernier et le premier. Maximum = '+esc(Number(R.ptsBase)+Number(R.ptsEtendue))+'.</span></label></div>'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="pointsEntiers"'+(R.pointsEntiers?' checked':'')+'>'+
-    '<span><strong>Arrondir aux points entiers</strong><br><span class="petit sourdine">Recommandé. '+
-    'Sans arrondi, six participants donnent 10 / 8,4 / 6,8 / 5,2 / 3,6 / 2 &#8212; illisible sur un téléviseur.</span></span></label>'+
-    '<label class="champ"><span class="nom">Décimales affichées</span>'+
-    '<input type="number" min="0" max="3" step="1" value="'+esc(R.decimales)+'" data-act="r-num" data-k="decimales" data-focus="r-decimales">'+
-    '<span class="aide">Passez à 1 si vous baissez le taux d\'héritage sous 100 %.</span></label></div>';
-
-  h += '<h2 class="titre">Affiliation</h2><div class="carte">'+
-    '<label class="champ"><span class="nom">Taux d\'héritage (%)</span>'+
-    '<input type="number" min="0" max="200" step="5" value="'+esc(R.tauxHeritage)+'" data-act="r-num" data-k="tauxHeritage" data-focus="r-tauxHeritage">'+
-    '<span class="aide">Part des points du porteur que reçoit l\'affilié. À 100 %, suivre quelqu\'un rapporte autant que de jouer soi-même '+
-    '&#8212; c\'est la capacité d\'accueil qui devient le seul frein.</span></label>'+
-    '<label class="champ"><span class="nom">Bonus au porteur</span>'+
-    '<input type="number" step="any" value="'+esc(R.bonusPorteur)+'" data-act="r-num" data-k="bonusPorteur" data-focus="r-bonusPorteur">'+
-    '<span class="aide">Points accordés au porteur pour chaque affilié accueilli.</span></label><hr class="sep">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="capaciteActive"'+(R.capaciteActive?' checked':'')+'>'+
-    '<span><strong>Limiter le nombre d\'affiliés par porteur</strong><br><span class="petit sourdine">'+
-    'Empêche tout le monde de se ranger derrière le meilleur joueur d\'un jeu.</span></span></label>'+
-    (R.capaciteActive ? '<label class="champ"><span class="nom">Affiliés maximum par porteur, par jeu</span>'+
-      '<input type="number" min="0" step="1" value="'+esc(R.capaciteAffilies)+'" data-act="r-num" data-k="capaciteAffilies" data-focus="r-capaciteAffilies">'+
-      '<span class="aide">0 = illimité.</span></label>' : '')+'<hr class="sep">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="plafondActif"'+(R.plafondActif?' checked':'')+'>'+
-    '<span><strong>Plafonner le cercle d\'équipe</strong><br><span class="petit sourdine">'+
-    'Limite le nombre de personnes distinctes avec qui on peut faire équipe dans la soirée. Force les noyaux à se former.</span></span></label>'+
-    (R.plafondActif ? '<label class="champ"><span class="nom">Coéquipiers distincts maximum</span>'+
-      '<input type="number" min="0" step="1" value="'+esc(R.plafondPartenaires)+'" data-act="r-num" data-k="plafondPartenaires" data-focus="r-plafondPartenaires">'+
-      '<span class="aide">0 = illimité.</span></label>'+
-      '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="plafondBidirectionnel"'+(R.plafondBidirectionnel?' checked':'')+'>'+
-      '<span><strong>Compter les liens dans les deux sens</strong><br><span class="petit sourdine">'+
-      'Activé : porter quelqu\'un consomme un lien chez le porteur aussi.</span></span></label>' : '')+'<hr class="sep">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="affiliationObligatoire"'+(R.affiliationObligatoire?' checked':'')+'>'+
-    '<span><strong>Signaler les joueurs sans camp</strong><br><span class="petit sourdine">'+
-    'Avertit avant de lancer si quelqu\'un ne joue, ne suit ni ne parie.</span></span></label></div>';
-
-  h += '<h2 class="titre">Départage</h2><div class="carte">'+
-    '<div class="avis">En cas d\'égalité de points, l\'ordre se décide dans cet ordre : '+
-    '<strong>jeux gagnés</strong>, puis <strong>meilleure manche</strong>, puis <strong>nombre de jeux disputés</strong>. '+
-    'Le motif s\'affiche à côté du joueur, pour que personne ne croie à un tri au hasard. '+
-    'Si tout est identique, l\'application le dit franchement plutôt que de trancher en silence.</div></div>';
-
-  h += '<h2 class="titre">Paris de salon</h2><div class="carte">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="parisActifs"'+(R.parisActifs?' checked':'')+'>'+
-    '<span><strong>Activer les paris</strong><br><span class="petit sourdine">'+
-    'Avant chaque jeu, n\'importe qui peut miser sur le vainqueur &#8212; y compris un joueur qui participe, tant qu\'il ne mise pas sur lui-même. '+
-    'Ça donne quelque chose à faire aux spectateurs.</span></span></label>'+
-    (R.parisActifs ? '<label class="champ"><span class="nom">Points d\'un bon pronostic</span>'+
-      '<input type="number" step="any" min="0" value="'+esc(R.gainPari)+'" data-act="r-num" data-k="gainPari" data-focus="r-gainPari">'+
-      '<span class="aide">Versés tels quels, sans pondération par le poids du jeu.</span></label>' : '')+'</div>';
-
-  h += '<h2 class="titre">Suspense</h2><div class="carte">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="aveugleActif"'+(R.aveugleActif?' checked':'')+'>'+
-    '<span><strong>Sceller le classement en fin de soirée</strong><br><span class="petit sourdine">'+
-    'Les points continuent d\'être comptés, mais le classement général disparaît des écrans jusqu\'à la révélation.</span></span></label>'+
-    (R.aveugleActif ? '<label class="champ"><span class="nom">Sceller pendant les derniers jeux</span>'+
-      '<input type="number" min="1" max="9" step="1" value="'+esc(R.aveugleDernieres)+'" data-act="r-num" data-k="aveugleDernieres" data-focus="r-aveugleDernieres">'+
-      '<span class="aide">Le sceau s\'active quand il ne reste plus que ce nombre de jeux.</span></label>' : '')+
-    (E.aveugleLeve ? '<div class="petit sourdine">Le sceau a été brisé pour cette soirée. '+
-      '<button class="btn lien" data-act="resceller">Le remettre</button></div>' : '')+'</div>';
-
-  h += '<h2 class="titre">Chronomètre</h2><div class="carte">'+
-    '<label class="bascule"><input type="checkbox" data-act="r-bool" data-k="chronoActif"'+(R.chronoActif?' checked':'')+'>'+
-    '<span><strong>Mesurer la durée de chaque jeu</strong><br><span class="petit sourdine">'+
-    'Optionnel. Démarre au lancement, s\'arrête à la clôture. Sert surtout à corriger les poids d\'une soirée à l\'autre.</span></span></label></div>';
-
-  h += blocAcces() + '<h2 class="titre">Données</h2><div class="carte">'+
-    '<p class="petit sourdine" style="margin-top:0">'+(Stockage.dispo
-      ? (LIGNE ? 'Tout est enregistré dans ce navigateur et sur votre serveur. Pour reprendre la soirée sur un autre appareil, entrez-y par votre mot de passe ou votre lien d\'organisateur. '+
-                 'Gardez ce lien pour vous : quiconque l\'a peut tenir la soirée.'
-               : 'Tout est enregistré dans ce navigateur au fil de la saisie. Exportez avant de changer d\'appareil.')
-      : 'La sauvegarde locale est bloquée ici. Exportez régulièrement, ou téléchargez ce fichier et ouvrez-le directement.')+'</p>'+
-    '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+
-      '<button class="btn" data-act="exporte">Exporter en JSON</button>'+
-      '<button class="btn" data-act="importe">Importer un fichier</button>'+
-      '<button class="btn danger pousse" data-act="reinit">Tout effacer</button></div>'+
-    (LIGNE && HOTE ? '<hr class="sep"><div class="rangee" style="gap:9px;flex-wrap:wrap">'+
-      '<button class="btn" data-act="copier" data-v="organisateur">Copier mon lien d\'organisateur</button>'+
-      '<button class="btn pousse" data-act="quitter-appareil">Oublier la soirée sur cet appareil</button></div>' : '')+
-    '<input type="file" id="fichier-import" accept="application/json,.json" hidden></div>';
-
-  return h + '<div class="petit sourdine" style="text-align:center;padding:10px 0 20px">'+
-    (LIGNE ? 'Tourneo &middot; la soirée vit dans ce navigateur et sur votre serveur, nulle part ailleurs.'
-     : SERVEUR ? 'Tourneo &middot; les téléphones passent par votre Wi-Fi, rien ne sort de la maison.'
-             : 'Tourneo &middot; fonctionne hors ligne, aucune donnée ne quitte l\'appareil.')+'</div>';
 }
 
 /* ==========================================================================
@@ -4362,6 +4437,9 @@ function traiterClic(a, b){
       if (!p) return;
       Object.keys(p.reglages).forEach(function(c){ E.reglages[c] = p.reglages[c]; });
       break;
+    case "personnaliser": personnalise = !personnalise; break;
+    case "r-pas": pasReglage(E.reglages, b.getAttribute("data-k"), Number(b.getAttribute("data-s")) < 0 ? -1 : 1); break;
+    case "r-inter": basculerReglage(E.reglages, b.getAttribute("data-k")); break;
 
     case "joueur-ajoute":
       champ = document.getElementById("nouveau-joueur");
@@ -4545,6 +4623,7 @@ function traiterClic(a, b){
     case "homonyme": trancherHomonyme(b.getAttribute("data-n"), b.getAttribute("data-v")); break;
     // Le lien d'organisateur ne s'affiche jamais : la télé montre cet écran.
     case "copier": copier(b.getAttribute("data-v") === "organisateur" ? lienOrganisateur() : b.getAttribute("data-v"), b); return;
+    case "acces-changer": acces.ouvert = !acces.ouvert; acces.message = ""; break;
     case "acces-retirer":
       if (confirm("Retirer le mot de passe ?\n\nIl faudra votre lien secret pour entrer sur un nouvel appareil.")) choisirAcces("", "");
       return;
@@ -4723,8 +4802,6 @@ function traiterChangement(a, el){
       if (Number(el.value) > 0) m.rangs[j] = Number(el.value); else delete m.rangs[j];
       break;
     case "r-nom": E.nom = el.value.trim() || "Tournoi maison"; break;
-    case "r-num": E.reglages[el.getAttribute("data-k")] = nombre(el.value); break;
-    case "r-bool": E.reglages[el.getAttribute("data-k")] = el.checked; break;
     default: return;
   }
   rendre();
@@ -5028,29 +5105,34 @@ function copier(texte, bouton){
 /* --- Dans les réglages ---------------------------------------------------- */
 // Un accès facile à retenir, en plus du lien secret. Le serveur n'en garde
 // qu'une empreinte ; ici, rien d'autre que le nom.
-var acces = { nom:"", message:"", bon:false, envoi:false };
+var acces = { nom:"", message:"", bon:false, envoi:false, ouvert:false };
 function blocAcces(){
   if (!LIGNE || !HOTE) return "";
-  return '<h2 class="titre">Votre accès</h2><div class="carte"><p class="petit sourdine" style="margin-top:0">'+(acces.nom
-      ? 'Vous entrez par <strong>'+esc(location.host)+'/admin</strong> avec le nom <strong>'+esc(acces.nom)+'</strong>. Pour changer, choisissez un nouveau mot de passe.'
-      : 'Choisissez un nom et un mot de passe pour entrer par <strong>'+esc(location.host)+'/admin</strong>, sans chercher votre lien secret.')+'</p>'+
-    '<form id="form-acces"><div class="duo"><label class="champ"><span class="nom">Nom</span>'+
+  var h = '<h2 class="titre">Votre accès</h2><div class="carte">'+
+    '<div class="rangee" style="gap:9px;flex-wrap:wrap"><span class="petit" style="flex:1 1 200px;min-width:0">'+(acces.nom
+      ? '<strong>'+esc(location.host)+'/admin</strong><br><span class="sourdine">Nom : '+esc(acces.nom)+'</span>'
+      : 'Entrez par <strong>'+esc(location.host)+'/admin</strong> avec un nom et un mot de passe.')+'</span>'+
+      (acces.nom ? '<button class="btn" data-act="acces-changer" aria-expanded="'+acces.ouvert+'">'+(acces.ouvert ? 'Annuler' : 'Changer')+'</button>' : '')+
+      // Il ouvre tout : il se copie, il ne s'affiche pas.
+      '<button class="btn" data-act="copier" data-v="organisateur">Copier mon lien secret</button></div>';
+  if (!acces.nom || acces.ouvert)
+    h += '<form id="form-acces"><div class="duo" style="margin-top:14px"><label class="champ"><span class="nom">Nom</span>'+
       '<input type="text" id="acces-nom" data-focus="acces-nom" maxlength="40" value="'+esc(acces.nom)+'" autocomplete="username"></label>'+
     '<label class="champ"><span class="nom">'+(acces.nom ? 'Nouveau mot de passe' : 'Mot de passe')+'</span>'+
       '<input type="password" id="acces-mdp" data-focus="acces-mdp" maxlength="200" autocomplete="new-password">'+
-      '<span class="aide">Au moins 8 caractères. Quiconque le devine peut tenir la soirée.</span></label></div>'+
-    (acces.message ? '<p class="petit" role="status" style="color:var('+(acces.bon ? '--joue' : '--alerte')+')">'+esc(acces.message)+'</p>' : '')+
+      '<span class="aide">8 caractères ou plus, difficile à deviner.</span></label></div>'+
     '<div class="rangee" style="gap:9px;flex-wrap:wrap"><button class="btn primaire" type="submit">Enregistrer</button>'+
-      (acces.nom ? '<button class="btn lien" type="button" data-act="acces-retirer">Retirer le mot de passe</button>' : '')+'</div></form></div>';
+      (acces.nom ? '<button class="btn lien" type="button" data-act="acces-retirer">Retirer le mot de passe</button>' : '')+'</div></form>';
+  return h + (acces.message ? '<p class="petit" id="acces-dit" role="status" style="margin:12px 0 0;color:var('+(acces.bon ? '--joue' : '--alerte')+')">'+esc(acces.message)+'</p>' : '')+'</div>';
 }
 function choisirAcces(nom, mdp){
   if (acces.envoi) return;
   acces.envoi = true;
   appel("/api/hote/acces", { nom:nom, mdp:mdp }).then(function(r){
     acces.bon = r.ok;
-    acces.message = !r.ok ? r.texte : mdp ? "C'est fait. La prochaine fois, passez par "+location.host+"/admin." : "Mot de passe retiré. Votre lien secret fonctionne toujours.";
+    acces.message = !r.ok ? r.texte : mdp ? "C'est fait." : "Mot de passe retiré. Votre lien secret fonctionne toujours.";
     if (r.ok){
-      acces.nom = r.acces;
+      acces.nom = r.acces; acces.ouvert = false;
       ["acces-nom", "acces-mdp"].forEach(function(i){ var c = document.getElementById(i); if (c) c.value = ""; });
     }
   }).catch(function(){ acces.bon = false; acces.message = "Le serveur ne répond pas. Réessayez dans un instant."; })

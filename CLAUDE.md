@@ -169,8 +169,8 @@ Un jeu contient une ou plusieurs manches, chacune avec ses rangs.
 - Héritage à 100 % par défaut, paramétrable.
 - Capacité d'accueil : 2 affiliés par porteur et par jeu (0 = illimité).
   C'est le **seul frein** quand l'héritage est à 100 %.
-- Plafond de coéquipiers : 3 personnes distinctes pour la soirée,
-  **bidirectionnel** — porter quelqu'un consomme un lien des deux côtés.
+- Plafond de coéquipiers : **désactivé par défaut**. Allumé, 3 personnes
+  distinctes pour la soirée, **bidirectionnel** — porter quelqu'un consomme un lien des deux côtés.
   C'est ce qui fabrique les noyaux d'équipe et empêche la boule de neige.
 - Un porteur qui bascule vers une affiliation emporte ses propres
   affiliés, qui retombent « sans camp ». Comportement voulu, signalé.
@@ -254,15 +254,17 @@ tout est joué, ou quand Fred touche *Remettre les prix maintenant*.
 ### Façons de jouer
 
 `PROFILS` dans `02-etat.js` pose trois jeux de règles cohérents —
-*Amical*, *Compétitif*, *Chaos* — en tête des réglages. Ils ne touchent
+*Simple*, *Compétitif*, *Chaos* — en tête des réglages. Ils ne touchent
 que **l'affiliation, les paris et le suspense** : jamais le barème, le
 chronomètre ni les avertissements, que Fred règle séparément. Un profil
 ajouté ou modifié doit respecter cette frontière.
 
-*Amical* vaut exactement `reglagesDefaut()` : une soirée neuve s'ouvre
-sur un profil nommé, pas sur « Personnalisé ». Changer l'un oblige à
-changer l'autre. `profilActif()` se tait dès qu'un réglage s'écarte, et
-c'est voulu : les profils dépannent, ils n'enferment pas.
+*Simple* vaut exactement `reglagesDefaut()` et doit pouvoir se dire en une
+phrase à quelqu'un qui arrive : *joue, suis ou devine, tout rapporte*. Le
+plafond de coéquipiers n'en fait donc pas partie ; il vient avec les autres
+profils, ou sur demande. Changer l'un oblige à changer l'autre.
+`profilActif()` se tait dès qu'un réglage s'écarte, et c'est voulu : les
+profils dépannent, ils n'enferment pas.
 
 ### Paris
 
@@ -367,6 +369,22 @@ doit toujours tenir à l'écran, et une marche de 110 px ne le porte pas.
 
 *À la moyenne* et *La ligue* restent des listes. Un second podium ferait
 croire à un second vainqueur.
+
+### Les réglages
+
+`11-reglages.js`. **Des règles qu'on regarde, pas un formulaire.** Fred a
+trouvé l'ancien écran trop bavard : ne pas y remettre de paragraphes ni de
+champs numériques.
+
+- Trois façons de jouer, puis des tuiles qui *montrent* ce que ça donne : des
+  barres pour les points, 10 → 8 pour suivre, des cartes hachurées pour la fin.
+- **Personnaliser** ouvre les boutons dans ces mêmes tuiles. Le dessin bouge
+  sous le doigt, et c'est lui qui explique. Un libellé tient en quatre mots.
+- Un nombre se règle par crans (`pasReglage`), un oui-non par un
+  interrupteur. On y parle comme à table — « le premier touche 10, le dernier
+  2 » — et la traduction en base et étendue se fait dans `pasReglage`, nulle
+  part ailleurs.
+- Un nouveau réglage doit trouver sa tuile et son dessin, ou ne pas exister.
 
 ### La page du joueur
 
@@ -517,7 +535,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 274 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 293 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 64 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
@@ -576,7 +594,7 @@ n'a de toute façon pas besoin.
 - **La ligue cumule par nom**, seul identifiant stable entre deux
   soirées. Une faute de frappe crée un joueur fantôme. Documenté dans
   l'interface, à ne pas « corriger » par des identifiants.
-- Le fichier construit pèse ~648 ko dont 237 ko d'images — 26 photos et
+- Le fichier construit pèse ~653 ko dont 237 ko d'images — 26 photos et
   3 dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
   cette raison ; c'est aussi pour ça qu'elles sont lissées avant
   l'encodage. Ne pas gonfler `COTE` sans regarder ce que ça coûte : les

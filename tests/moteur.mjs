@@ -214,7 +214,7 @@ groupe("Profils de règles");
   const R = () => A.getE().reglages;
   neuf();
   A.historique.length = 0;
-  egal("une soirée neuve s'ouvre sur Amical", A.profilActif(), "amical");
+  egal("une soirée neuve s'ouvre sur les règles simples", A.profilActif(), "simple");
 
   geste("profil", { "data-p": "competitif" });
   egal("le profil choisi devient l'actif", A.profilActif(), "competitif");
@@ -228,15 +228,15 @@ groupe("Profils de règles");
 
   // Un profil ne touche ni le barème, ni le chrono, ni les avertissements.
   R().ptsEtendue = 12; R().chronoActif = true;
-  geste("profil", { "data-p": "amical" });
+  geste("profil", { "data-p": "simple" });
   egal("le barème et le chrono ne bougent pas", [R().ptsEtendue, R().chronoActif], [12, true]);
-  egal("et le profil reste reconnu", A.profilActif(), "amical");
+  egal("et le profil reste reconnu", A.profilActif(), "simple");
 
   R().gainPari = 4;
   egal("un réglage qui s'en écarte rend la main", A.profilActif(), null);
-  verifie("la vue le dit", /ne correspondent à aucun des trois/.test(A.vueReglages()));
+  verifie("la vue le dit", /à votre goût/.test(A.vueReglages()));
 
-  geste("profil", { "data-p": "amical" });
+  geste("profil", { "data-p": "simple" });
   egal("le profil écrase bien le réglage isolé", R().gainPari, 3);
   A.annuler();
   egal("poser un profil s'annule", R().gainPari, 4);
@@ -293,9 +293,42 @@ groupe("Un seul jeu déployé");
   egal("un jeu supprimé rend la main au choix automatique", A.jeuActif(), "b");
 }
 
+groupe("Réglages");
+{
+  neuf(); A.historique.length = 0;
+  const R = () => A.getE().reglages, cran = (k, s) => geste("r-pas", { "data-k": k, "data-s": String(s) }), un = (k) => geste("r-inter", { "data-k": k });
+  const lu = A.vueReglages();
+  verifie("les règles se lisent sans un seul bouton de réglage", !/r-pas|r-inter/.test(lu) && /Jouer/.test(lu) && /Suivre/.test(lu) && /Deviner/.test(lu));
+  verifie("et sans pavé de texte", !/<p[^>]*>[^<]{90,}/.test(lu), (lu.match(/<p[^>]*>[^<]{90,}/) || [""])[0]);
+  verifie("la limite d'équipe ne se montre que si elle existe", !/coéquipier/.test(lu));
+  geste("personnaliser");
+  verifie("un geste, et les boutons apparaissent", /data-act="r-pas"/.test(A.vueReglages()) && /role="switch"/.test(A.vueReglages()));
+  cran("premier", 1); egal("le premier touche 11, le dernier garde 2", [R().ptsBase, R().ptsEtendue, A.barmeAutoPour(3)[0]], [2, 9, 11]);
+  cran("dernier", 1); egal("le dernier monte à 3, le premier garde 11", [R().ptsBase, R().ptsEtendue], [3, 8]);
+  for (let i = 0; i < 20; i++) cran("dernier", 1);
+  verifie("le dernier ne rattrape jamais le premier", R().ptsEtendue === 1 && R().ptsBase === 10, JSON.stringify([R().ptsBase, R().ptsEtendue]));
+  verifie("un bouton au bout de sa course se grise", /data-k="dernier" data-s="1"[^>]*disabled/.test(A.vueReglages()));
+  for (let i = 0; i < 9; i++) cran("places", 1);
+  egal("au-delà de six places, plus de limite", [R().capaciteActive, /&#8734;/.test(A.vueReglages())], [false, true]);
+  cran("places", -1); egal("et on revient à six", [R().capaciteActive, R().capaciteAffilies], [true, 6]);
+  cran("taux", -1); egal("suivre rapporte par dixièmes", R().tauxHeritage, 90);
+  un("ronds"); egal("sans points ronds, on compte et on affiche les dixièmes", [R().pointsEntiers, R().decimales], [false, 1]);
+  un("ronds"); egal("et retour", [R().pointsEntiers, R().decimales], [true, 0]);
+  un("parisActifs"); verifie("sans paris, leur réglage se tait", !R().parisActifs && !/data-k="pari"/.test(A.vueReglages()));
+  A.annuler(); verifie("chaque cran s'annule", R().parisActifs);
+  geste("personnaliser");
+
+  const avant = { version: 3, joueurs: [], epreuves: [{ nom: "Dards" }], reglages: { ...A.reglagesDefaut(), plafondActif: true } };
+  const passe = (o) => A.etatDepuis(o).reglages.plafondActif;
+  egal("une soirée d'avant, jamais réglée, passe aux règles simples", passe(avant), false);
+  egal("une soirée commencée garde les siennes", passe({ ...avant, epreuves: [{ nom: "Dards", statut: "en_jeu" }] }), true);
+  egal("des règles choisies aussi", passe({ ...avant, reglages: { ...avant.reglages, gainPari: 5 } }), true);
+  egal("et qui remet la limite ensuite la garde", passe({ ...avant, version: 4 }), true);
+}
+
 groupe("Plafond de coéquipiers (bidirectionnel)");
 {
-  const E = neuf();
+  const E = neuf(); E.reglages.plafondActif = true;
   E.epreuves = [
     A.normaliserEpreuve({ id: "a", participants: ["j0"], affiliations: { j1: "j0" } }),
     A.normaliserEpreuve({ id: "b", participants: ["j0"], affiliations: { j2: "j0" } }),
@@ -356,7 +389,7 @@ groupe("Classement scellé");
   E.reglages.aveugleActif = true;
   E.reglages.aveugleDernieres = 2;
   E.epreuves = [
-    A.normaliserEpreuve({ id: "f1", statut: "terminee", participants: ["j0", "j1", "j2"],
+    A.normaliserEpreuve({ id: "f1", statut: "terminee", participants: ["j0", "j1", "j2"], affiliations: { j3: "j0" },
       manches: [{ id: "m", rangs: { j0: 1, j1: 2, j2: 3 } }] }),
     A.normaliserEpreuve({ id: "f2", statut: "terminee", participants: ["j0", "j1", "j2"],
       manches: [{ id: "m", rangs: { j1: 1, j0: 2, j2: 3 } }] }),
@@ -470,7 +503,7 @@ groupe("Podium");
   verifie("sans podium, la liste garde le titre du classement",
     /class="bloc-suite"><div class="entete"><span class="repere">Ce soir/.test(h) && !/Qui s&#39;accroche/.test(h));
 
-  E.epreuves = [kart({ j0: 1, j1: 2, j2: 3, j3: 4 })];
+  E.epreuves = [kart({ j0: 1, j1: 2, j2: 3, j3: 4 }, { affiliations: { j4: "j0" } })];
   h = A.vueCeSoir();
   verifie("trois marches dès qu'il y a des points", /class="podium n3"/.test(h));
   egal("exactement trois joueurs sur le podium", marches(h), 3);
@@ -496,7 +529,7 @@ groupe("Podium");
   // Sous le sceau, le podium est un total : il disparaît avec le reste.
   E = neuf();
   E.reglages.aveugleActif = true; E.reglages.aveugleDernieres = 2;
-  E.epreuves = [kart({ j0: 1, j1: 2, j2: 3 }), A.normaliserEpreuve({ id: "h", nom: "Dards" })];
+  E.epreuves = [kart({ j0: 1, j1: 2, j2: 3 }, { affiliations: { j4: "j0" } }), A.normaliserEpreuve({ id: "h", nom: "Dards" })];
   h = A.vueCeSoir();
   verifie("le sceau cache le podium", A.estAveugle() && !/class="podium/.test(h) && /scelle/.test(h));
   verifie("les alliances restent visibles sous le sceau", /Qui suit qui/.test(h));

@@ -44,6 +44,10 @@ tests `Classement à la moyenne`.
 écarte. Ils ne touchent que l'affiliation, les paris et le suspense : le
 barème, le chronomètre et les avertissements restent où Fred les a mis.
 
+**Depuis, *Amical* est devenu *Simple*** : mêmes valeurs, sans plafond de
+coéquipiers, et c'est le réglage par défaut. L'écran montre les règles au lieu
+de les expliquer (`11-reglages.js`).
+
 **Un écart assumé par rapport au tableau ci-dessous :** *Amical* garde le
 bonus au porteur à 0, c'est-à-dire exactement les valeurs par défaut. Une
 soirée neuve s'ouvre ainsi sur un profil nommé plutôt que sur

@@ -30,7 +30,7 @@ function reglagesDefaut(){
     ptsBase: 2, ptsEtendue: 8, pointsEntiers: true, decimales: 0,
     tauxHeritage: 100, bonusPorteur: 0,
     capaciteActive: true, capaciteAffilies: 2,
-    plafondActif: true, plafondPartenaires: 3, plafondBidirectionnel: true,
+    plafondActif: false, plafondPartenaires: 3, plafondBidirectionnel: true,
     affiliationObligatoire: true,
     parisActifs: true, gainPari: 3,
     aveugleActif: false, aveugleDernieres: 2,
@@ -38,32 +38,32 @@ function reglagesDefaut(){
   };
 }
 
-/* Trois façons de jouer, posées d'un geste. Quinze paramètres, personne ne
-   sait quelle combinaison se tient : celles-là se tiennent. Elles ne
-   touchent que les règles sociales — barème, chronomètre et avertissements
-   restent où Fred les a laissés.
+/* Trois façons de jouer, posées d'un geste. Elles ne touchent que
+   l'affiliation, les paris et le suspense : le barème, le chrono et les
+   avertissements restent où Fred les a laissés.
 
-   « Amical » reprend exactement les valeurs par défaut : une soirée neuve
-   doit s'ouvrir sur un profil nommé, pas sur « Personnalisé ». */
+   « Simple » reprend exactement les valeurs par défaut : une soirée neuve
+   s'ouvre sur des règles qui se disent en une phrase. Le cercle d'équipe,
+   qu'il faut expliquer, n'arrive qu'avec les autres ou sur demande. */
 var PROFILS = [
-  { cle:"amical", nom:"Amical",
-    note:"Suivre rapporte autant que jouer. Personne ne décroche.",
+  { cle:"simple", nom:"Simple", icone:"manette",
+    note:"Joue, suis ou devine : tout rapporte.",
     reglages:{ tauxHeritage:100, bonusPorteur:0, decimales:0,
                capaciteActive:true, capaciteAffilies:2,
-               plafondActif:true, plafondPartenaires:3, plafondBidirectionnel:true,
+               plafondActif:false, plafondPartenaires:3, plafondBidirectionnel:true,
                parisActifs:true, gainPari:3,
                aveugleActif:false, aveugleDernieres:2 } },
 
-  { cle:"competitif", nom:"Compétitif",
-    note:"Suivre coûte le tiers des points, et la fin se joue à l'aveugle.",
+  { cle:"competitif", nom:"Compétitif", icone:"trophee",
+    note:"Suivre rapporte moins, la fin se joue à l'aveugle.",
     reglages:{ tauxHeritage:70, bonusPorteur:0, decimales:1,
                capaciteActive:true, capaciteAffilies:1,
                plafondActif:true, plafondPartenaires:3, plafondBidirectionnel:true,
                parisActifs:true, gainPari:2,
                aveugleActif:true, aveugleDernieres:2 } },
 
-  { cle:"chaos", nom:"Chaos",
-    note:"Aucune limite d'équipe, porter rapporte, les paris pèsent lourd.",
+  { cle:"chaos", nom:"Chaos", icone:"impact",
+    note:"Aucune limite, gros paris.",
     reglages:{ tauxHeritage:100, bonusPorteur:2, decimales:0,
                capaciteActive:false, capaciteAffilies:2,
                plafondActif:false, plafondPartenaires:3, plafondBidirectionnel:true,
@@ -87,7 +87,7 @@ function profilActif(){
 }
 
 function etatVierge(){
-  return { version:3, nom:"Tournoi maison", reglages:reglagesDefaut(),
+  return { version:4, nom:"Tournoi maison", reglages:reglagesDefaut(),
            joueurs:[], epreuves:[], defis:[], propositions:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
@@ -105,6 +105,15 @@ function etatDepuis(o){
   e.propositions = liste(o.propositions).map(normaliserEpreuve);
   e.defis = liste(o.defis);
   e.compteurFin = Number(o.compteurFin) || 0;
+  // Avant la version 4, les règles par défaut limitaient le cercle d'équipe.
+  // Une soirée qui ne les a jamais touchées, et qui n'a pas commencé, passe
+  // aux règles simples. Une seule fois : qui remet la limite la garde.
+  if ((Number(o.version) || 0) < 4){
+    var R = e.reglages, neuf = reglagesDefaut();
+    if (R.plafondActif && Number(R.plafondPartenaires) === 3 && !e.epreuves.some(function(x){ return x.statut !== "a_venir"; }) &&
+        Object.keys(PROFILS[0].reglages).every(function(k){ return k === "plafondActif" || R[k] === neuf[k]; })) R.plafondActif = false;
+    e.version = 4;
+  }
   return e;
 }
 
@@ -153,8 +162,8 @@ var LIB_ACTION = {
   "archiver":"l'archivage de la soirée", "archive-retire":"le retrait d'une soirée",
   "reinit":"l'effacement du tournoi", "exemple":"le chargement de la soirée d'exemple",
   "importe":"l'import du fichier",
-  "r-nom":"le changement de nom du tournoi", "r-num":"le changement de réglage",
-  "r-bool":"le changement de réglage",
+  "r-nom":"le changement de nom du tournoi", "r-pas":"le changement de réglage",
+  "r-inter":"le changement de réglage", "profil":"le changement de règles",
   "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
   "joueur-cri":"le changement de cri de ralliement",

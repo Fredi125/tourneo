@@ -170,9 +170,6 @@ input[type=color]{background:none;border:1px solid var(--ligne);border-radius:9p
 label.champ{display:block;margin-bottom:14px}
 label.champ .nom{display:block;margin-bottom:6px;font-size:.82rem;font-weight:650}
 label.champ .aide{display:block;margin-top:6px;font-size:.77rem;color:var(--sourdine);line-height:1.45}
-.bascule{display:flex;align-items:flex-start;gap:11px;margin-bottom:14px;cursor:pointer;
-  padding:4px 0;min-height:40px}
-.bascule input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--encre);margin-top:2px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:540px){.duo{grid-template-columns:1fr}}
 
@@ -307,14 +304,66 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 
 /* Les trois façons de jouer : même langage visuel que le choix de
    pictogramme, puisque c'est le même geste — on en prend une et c'est tout. */
-.profils{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:9px;margin:4px 0 12px}
-.profil{display:flex;flex-direction:column;gap:3px;text-align:left;padding:11px 13px;min-height:var(--tap);
-  background:var(--fond);border:1px solid var(--ligne-douce);border-radius:12px;transition:border-color .14s ease}
-.profil:hover{border-color:var(--ligne)}
-.profil b{font-weight:700;font-size:.92rem}
-.profil span{font-size:.76rem;line-height:1.35;color:var(--sourdine)}
-.profil.actif{border-color:var(--encre);background:var(--teinte-encre)}
-.profil.actif b{color:var(--encre)}
+/* --- Les réglages : des règles qu'on regarde --- */
+.nom-soiree{margin:0!important;display:flex!important;align-items:center;gap:14px;flex-wrap:wrap}
+.nom-soiree .nom{margin:0!important} .nom-soiree input{flex:1 1 220px;width:auto}
+.facons{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:14px 0 4px}
+.facon{display:flex;flex-direction:column;align-items:center;gap:5px;padding:20px 12px 17px;text-align:center;border-radius:18px;
+  background:var(--surface);border:2px solid var(--ligne-douce);box-shadow:var(--ombre-carte);transition:border-color .14s ease,transform .1s ease}
+.facon:hover{border-color:var(--encre-pale)} .facon:active{transform:scale(.98)}
+.facon .rond{width:58px;height:58px;margin-bottom:5px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--sourdine)}
+.facon b{font-size:1.14rem;font-weight:800;letter-spacing:-.025em}
+.facon > span:last-child{font-size:.82rem;line-height:1.35;color:var(--sourdine);text-wrap:balance}
+.facon.actif{border-color:var(--encre);background:var(--teinte-encre)}
+.facon.actif .rond{background:var(--encre);color:var(--sur-encre)} .facon.actif b{color:var(--encre)}
+.tete-regles{margin:24px 0 10px;align-items:center} .tete-regles .titre{margin:0}
+
+.regles{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:8px}
+@media (min-width:600px){.regles.trois{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:599px){.regles.trois .fin{grid-column:1/-1} .regles.ouvertes{grid-template-columns:1fr}}
+.regle{--ton:var(--encre);display:flex;flex-direction:column;align-items:center;padding:16px 16px 15px;border-radius:18px;text-align:center;
+  background:var(--surface);border:1px solid var(--ligne-douce);box-shadow:var(--ombre-carte)}
+.regle.large{grid-column:1/-1}
+.regle.joue{--ton:var(--joue)} .regle.suit{--ton:var(--suit)} .regle.parie{--ton:var(--parie)}
+.regle h3{margin:0;font-size:1.02rem;font-weight:800;letter-spacing:-.02em;color:var(--ton)}
+.regle p{margin:6px 0 0;font-size:.87rem;color:var(--sourdine);line-height:1.35}
+.regle.eteint{--ton:var(--sourdine)} .regle.eteint .dessin{opacity:.5}
+.dessin{flex:1;display:grid;place-items:center;min-height:86px;width:100%;color:var(--ton)}
+.barres{display:flex;align-items:flex-end;justify-content:center;gap:clamp(9px,3vw,20px);padding-top:8px}
+.barres div{display:flex;flex-direction:column;align-items:center;gap:5px;width:46px}
+.barres i{width:100%;border-radius:9px 9px 3px 3px;background:var(--joue);transition:height .2s ease}
+.barres b{font-size:1.24rem;font-weight:800;color:var(--texte)} .barres span{font-size:.76rem;color:var(--sourdine)}
+.barres div:not(:first-child) i{background:color-mix(in srgb,var(--joue) 45%,var(--surface))}
+.passe{display:flex;align-items:center;gap:12px;font-size:1.5rem} .passe b{font-size:2.3rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.passe .gagne{color:var(--joue)} .passe span{color:var(--sourdine)}
+.places{display:inline-flex;gap:4px;margin-left:7px;vertical-align:middle}
+.places i,.ronds i{width:9px;height:9px;border-radius:50%;background:var(--ton)}
+.ronds{display:flex;font-size:2.3rem} .ronds b{line-height:1}
+.ronds i{width:30px;height:30px;border:3px solid var(--surface);margin-left:-9px;opacity:.55} .ronds i:first-child{margin-left:0;opacity:1}
+.jeux-fin{display:flex;gap:7px}
+.jeux-fin i{width:27px;height:35px;border-radius:6px;background:var(--encre)}
+.jeux-fin i.creux{background:repeating-linear-gradient(45deg,var(--encre-pale) 0 4px,var(--surface) 4px 8px);border:1px solid var(--encre-pale)}
+
+.boutons{width:100%;display:flex;flex-direction:column;margin-top:13px;border-top:1px solid var(--ligne-douce)}
+.reglage{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:58px;padding:6px 0;text-align:left;
+  font-size:.89rem;font-weight:600;border-bottom:1px solid var(--ligne-douce)}
+.reglage:last-child{border-bottom:0;padding-bottom:0}
+.pas{display:flex;align-items:center;flex:0 0 auto;border-radius:999px;background:var(--surface2)}
+.pas button{width:var(--tap);height:var(--tap);border-radius:50%;font-size:1.4rem;font-weight:700;line-height:1;color:var(--encre)}
+.pas button:active{background:var(--encre-pale)} .pas button[disabled]{color:var(--ligne);cursor:default}
+.pas output{min-width:46px;text-align:center;font-weight:800;font-size:1.02rem}
+.inter i{position:relative;flex:0 0 auto;width:54px;height:32px;border-radius:999px;background:var(--ligne);transition:background .16s ease}
+.inter i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--surface);box-shadow:var(--ombre-carte);transition:transform .16s ease}
+.inter[aria-checked="true"] i{background:var(--joue)} .inter[aria-checked="true"] i::after{transform:translateX(22px)}
+.extras .boutons{margin-top:6px;border-top:0}
+.egalite{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:12px;font-size:.82rem}
+.egalite span{padding:5px 12px;border-radius:999px;background:var(--surface2)} .egalite span+span::before{content:"puis ";color:var(--sourdine)}
+@media (min-width:600px){.regle.large .boutons{flex-direction:row;gap:0 28px} .regle.large .reglage{border-bottom:0;padding-bottom:0}}
+@media (max-width:560px){
+  .facons{grid-template-columns:1fr} .facon{flex-direction:row;flex-wrap:wrap;text-align:left;gap:2px 14px;padding:13px 15px;display:grid;grid-template-columns:auto 1fr}
+  .facon .rond{grid-row:1/3;width:48px;height:48px;margin:0} .facon b{align-self:end} .facon > span:last-child{align-self:start}
+  .regle{padding:14px 11px 13px} .passe b{font-size:1.9rem}
+}
 
 .avis{border-left:3px solid var(--encre);background:var(--teinte-encre);padding:10px 13px;border-radius:0 9px 9px 0;
   font-size:.84rem;line-height:1.5;margin-bottom:12px}
