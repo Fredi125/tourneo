@@ -639,6 +639,8 @@ function carteJeu(x){
       '<select style="width:74px;flex:0 0 auto" data-act="rang-select" data-ep="'+x.id+'" data-j="'+p+'" '+
       'aria-label="Rang de '+esc(nomDe(p))+'">'+opts.join("")+'</select></div>';
   }).join("") + '</div>';
+  // Catan n'a qu'un gagnant : on le touche, et les autres en un seul geste.
+  if (N && parts.length - N > 1) h += '<button class="btn mini" style="margin-top:10px" data-act="rang-autres" data-ep="'+x.id+'">Les '+(parts.length - N)+' autres sont ex æquo</button>';
 
   var orphelins = porteursSansRang(x, res);
   if (orphelins.length){
@@ -683,7 +685,7 @@ function carteJeu(x){
       (v && v.pts !== null ? '<span class="chiffre" style="font-weight:700">'+fmt(v.pts)+'</span>' : '')+'</div>'; }).join("")+'</div>';
 
   h += '<div class="petit sourdine" style="margin-top:11px">'+N+' joueur'+(N>1?'s':'')+' classé'+(N>1?'s':'')+
-       ' sur '+parts.length+' dans cette manche. Les égalités sont permises : donnez le même rang à deux joueurs.</div>';
+       ' sur '+parts.length+' dans cette manche. Au même rang, on se partage les points.</div>';
   // Une fois la manche classée, clôturer est le geste suivant : la rangée
   // colle au bas de l'écran pour ne pas se mériter en redescendant toute la
   // liste des affiliations et des paris. Seul le geste principal flotte —

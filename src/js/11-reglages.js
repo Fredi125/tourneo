@@ -84,7 +84,7 @@ function tuilesRegles(ouvert){
   var h = tuile("joue large", "Jouer",
     '<div class="barres">'+bareme.map(function(v, i){
       return '<div><b class="chiffre">'+fmt(v)+'</b><i style="height:'+Math.max(6, Math.round(v / sommet * 74))+'px"></i><span>'+ordinal(i+1)+'</span></div>'; }).join("")+'</div>',
-    "Selon la place, ici à cinq",
+    "Selon la place, ici à cinq. À égalité, on partage.",
     pas("premier", "Le premier", fmtPas(Number(R.ptsBase) + Number(R.ptsEtendue)))+pas("dernier", "Le dernier", fmtPas(R.ptsBase))+
     inter("ronds", "Points ronds", Number(R.decimales) === 0));
 

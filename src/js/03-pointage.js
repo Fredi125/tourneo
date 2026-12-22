@@ -1,7 +1,8 @@
 /* ==========================================================================
    3. MOTEUR DE POINTAGE
    ========================================================================== */
-function pointsRang(ep, rang, N){
+// Ce que vaut une place, avant tout arrondi.
+function valeurPlace(ep, rang, N){
   if (!rang || rang < 1) return 0;
   if (ep.mode === "manuel"){
     var b = ep.baremeManuel || [];
@@ -10,9 +11,30 @@ function pointsRang(ep, rang, N){
   }
   var base = Number(E.reglages.ptsBase) || 0;
   var etendue = Number(E.reglages.ptsEtendue) || 0;
-  var v = (N <= 1) ? base + etendue
-                   : base + etendue * (N - Math.min(rang, N)) / (N - 1);
-  return E.reglages.pointsEntiers ? Math.round(v) : v;
+  return (N <= 1) ? base + etendue
+                  : base + etendue * (N - Math.min(rang, N)) / (N - 1);
+}
+function pointsRang(ep, rang, N){
+  var v = valeurPlace(ep, rang, N);
+  return E.reglages.pointsEntiers && ep.mode !== "manuel" ? Math.round(v) : v;
+}
+
+/* Les points d'une manche. Des ex æquo occupent plusieurs places à la fois et
+   s'en partagent les points : quatre perdants à Catan se partagent ceux de la
+   2e à la 5e. Leur donner à tous ceux de la 2e faisait d'un jeu à un seul
+   gagnant une distribution générale, et la somme des points dépendait du
+   nombre d'égalités. L'ordre seul compte, pas les numéros saisis : « 1er,
+   1er, 2e » et « 1er, 1er, 3e » disent la même chose. */
+function pointsManche(ep, m, participants){
+  var classes = participants.filter(function(j){ return m.rangs[j] > 0; }), N = classes.length, out = {};
+  classes.forEach(function(j){
+    var devant = classes.filter(function(k){ return m.rangs[k] < m.rangs[j]; }).length;
+    var egaux = classes.filter(function(k){ return m.rangs[k] === m.rangs[j]; }).length, somme = 0;
+    if (egaux === 1){ out[j] = pointsRang(ep, devant + 1, N); return; }
+    for (var p = 1; p <= egaux; p++) somme += valeurPlace(ep, devant + p, N);
+    out[j] = E.reglages.pointsEntiers ? Math.round(somme / egaux) : somme / egaux;
+  });
+  return out;
 }
 
 // Ce que touche le mieux classé. Un barème saisi à la main peut très bien
@@ -58,12 +80,8 @@ function calculerEpreuve(ep){
   manches.forEach(function(m){
     var N = participants.filter(function(j){ return m.rangs[j] > 0; }).length;
     sommet += meilleurRang(ep, N);
-    participants.forEach(function(j){
-      var r = m.rangs[j] || 0;
-      if (!r) return;
-      brut[j] += pointsRang(ep, r, N);
-      nbManches[j]++;
-    });
+    var gagnes = pointsManche(ep, m, participants);
+    Object.keys(gagnes).forEach(function(j){ brut[j] += gagnes[j]; nbManches[j]++; });
   });
   if (ep.cumul === "moyenne"){
     participants.forEach(function(j){ if (nbManches[j] > 1) brut[j] = brut[j] / nbManches[j]; });

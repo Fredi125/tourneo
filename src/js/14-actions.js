@@ -346,6 +346,11 @@ function traiterClic(a, b){
       else m.rangs[j] = prochainRangLibre(m);
       break;
 
+    case "rang-autres":
+      m = e.manches[indexManche(e)]; k = prochainRangLibre(m);
+      e.participants.forEach(function(q){ if (!m.rangs[q]) m.rangs[q] = k; });
+      break;
+
     /* petits jeux */
     case "ep-petit": changerPetit(e, b.getAttribute("data-v")); fermerPanneaux(); break;
     case "petit-lancer":

@@ -177,7 +177,7 @@ var LIB_ACTION = {
   "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
   "joueur-cri":"le changement de cri de ralliement", "portrait":"le changement de photo",
-  "petit-toucher":"le résultat", "petit-lancer":"le lancement du jeu", "petit-rouvrir":"le retour à la préparation", "ep-petit":"la façon de compter",
+  "rang-autres":"le classement des autres", "petit-toucher":"le résultat", "petit-lancer":"le lancement du jeu", "petit-rouvrir":"le retour à la préparation", "ep-petit":"la façon de compter",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
   "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
   "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",

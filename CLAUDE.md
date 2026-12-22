@@ -176,8 +176,13 @@ plus facilement qu'un jeu à huit. **Ne pas remplacer par un barème fixe
 type F1 sans comprendre ce que ça casse.** Le test
 `Barème → espérance constante` protège cette propriété.
 
-Défauts : base 2, étendue 8, arrondi à l'entier. Les égalités sont
-permises : deux joueurs au même rang touchent la même chose.
+Défauts : base 2, étendue 8, arrondi à l'entier.
+
+**Des ex æquo se partagent les points des places qu'ils occupent**
+(`pointsManche`) : à cinq, un gagnant et quatre perdants touchent 10 et 5, pas
+10 et 8. C'est ce qui garde l'espérance constante quand il y a des égalités ;
+le test la vérifie avec. Seul l'ordre compte, pas les numéros saisis. Un
+barème manuel se partage de la même façon.
 
 ### Manches
 
@@ -658,7 +663,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 420 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 430 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 82 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)

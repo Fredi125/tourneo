@@ -132,6 +132,24 @@ groupe("Barème normalisé");
   }
   verifie("le premier touche toujours le maximum", A.barmeAutoPour(9)[0] === 10);
   verifie("le dernier touche toujours la base", A.barmeAutoPour(9)[8] === 2);
+
+  const E = A.getE();
+  const pts = (rangs, plus = {}) => { const x = A.normaliserEpreuve({ id: "e", nom: "Catan", statut: "terminee", participants: rangs.map((_, i) => "j" + i), manches: [{ id: "m", rangs: Object.fromEntries(rangs.map((r, i) => ["j" + i, r])) }], ...plus });
+    E.epreuves = [x]; const r = A.calculerEpreuve(x).parJoueur; return rangs.map((_, i) => r["j" + i].pts); };
+  egal("un gagnant, quatre ex æquo : ils se partagent leurs places", pts([1, 2, 2, 2, 2]), [10, 5, 5, 5, 5]);
+  egal("un seul perdant aussi", pts([1, 1, 1, 1, 2]), [7, 7, 7, 7, 2]);
+  egal("à poids double, Catan donne 20 et 10", pts([1, 2, 2, 2, 2], { poids: 2 }), [20, 10, 10, 10, 10]);
+  egal("le suivant garde sa vraie place", pts([1, 1, 2, 3]), [9, 9, 5, 2]);
+  egal("le numéro saisi n'y change rien", pts([1, 1, 3, 5]), pts([1, 1, 2, 3]));
+  egal("un duel nul se partage", pts([1, 1]), [6, 6]);
+  egal("sans égalité, rien ne change", pts([3, 1, 2, 5, 4]), [6, 10, 8, 2, 4]);
+  const essais = [[1, 1, 2], [1, 2, 2, 2], [1, 1, 2, 2, 3], [1, 2, 2, 3, 3], [1, 1, 1, 1, 1]];
+  verifie("INVARIANT : l'espérance reste constante avec des égalités", essais.every((r) => Math.abs(pts(r).reduce((s, n) => s + n, 0) / r.length - 6) < 0.6), JSON.stringify(essais.map((r) => pts(r))));
+  egal("un barème à la main se partage aussi", pts([1, 2, 2], { mode: "manuel", baremeManuel: [12, 6, 2] }), [12, 4, 4]);
+
+  const x = A.normaliserEpreuve({ id: "e", nom: "Catan", statut: "en_jeu", participants: ["j0", "j1", "j2", "j3"], manches: [{ id: "m", rangs: {} }] }); E.epreuves = [x];
+  geste("rang-suivant", { "data-ep": "e", "data-j": "j2" }); geste("rang-autres", { "data-ep": "e" });
+  egal("un geste pour le gagnant, un pour tous les autres", x.manches[0].rangs, { j2: 1, j0: 2, j1: 2, j3: 2 });
 }
 
 /* ── 2. Manches ─────────────────────────────────────────────────────── */

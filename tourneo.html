@@ -1499,7 +1499,7 @@ var LIB_ACTION = {
   "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
   "joueur-cri":"le changement de cri de ralliement", "portrait":"le changement de photo",
-  "petit-toucher":"le résultat", "petit-lancer":"le lancement du jeu", "petit-rouvrir":"le retour à la préparation", "ep-petit":"la façon de compter",
+  "rang-autres":"le classement des autres", "petit-toucher":"le résultat", "petit-lancer":"le lancement du jeu", "petit-rouvrir":"le retour à la préparation", "ep-petit":"la façon de compter",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
   "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
   "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",
@@ -1610,7 +1610,8 @@ function normaliserEpreuve(ep){
 /* ==========================================================================
    3. MOTEUR DE POINTAGE
    ========================================================================== */
-function pointsRang(ep, rang, N){
+// Ce que vaut une place, avant tout arrondi.
+function valeurPlace(ep, rang, N){
   if (!rang || rang < 1) return 0;
   if (ep.mode === "manuel"){
     var b = ep.baremeManuel || [];
@@ -1619,9 +1620,30 @@ function pointsRang(ep, rang, N){
   }
   var base = Number(E.reglages.ptsBase) || 0;
   var etendue = Number(E.reglages.ptsEtendue) || 0;
-  var v = (N <= 1) ? base + etendue
-                   : base + etendue * (N - Math.min(rang, N)) / (N - 1);
-  return E.reglages.pointsEntiers ? Math.round(v) : v;
+  return (N <= 1) ? base + etendue
+                  : base + etendue * (N - Math.min(rang, N)) / (N - 1);
+}
+function pointsRang(ep, rang, N){
+  var v = valeurPlace(ep, rang, N);
+  return E.reglages.pointsEntiers && ep.mode !== "manuel" ? Math.round(v) : v;
+}
+
+/* Les points d'une manche. Des ex æquo occupent plusieurs places à la fois et
+   s'en partagent les points : quatre perdants à Catan se partagent ceux de la
+   2e à la 5e. Leur donner à tous ceux de la 2e faisait d'un jeu à un seul
+   gagnant une distribution générale, et la somme des points dépendait du
+   nombre d'égalités. L'ordre seul compte, pas les numéros saisis : « 1er,
+   1er, 2e » et « 1er, 1er, 3e » disent la même chose. */
+function pointsManche(ep, m, participants){
+  var classes = participants.filter(function(j){ return m.rangs[j] > 0; }), N = classes.length, out = {};
+  classes.forEach(function(j){
+    var devant = classes.filter(function(k){ return m.rangs[k] < m.rangs[j]; }).length;
+    var egaux = classes.filter(function(k){ return m.rangs[k] === m.rangs[j]; }).length, somme = 0;
+    if (egaux === 1){ out[j] = pointsRang(ep, devant + 1, N); return; }
+    for (var p = 1; p <= egaux; p++) somme += valeurPlace(ep, devant + p, N);
+    out[j] = E.reglages.pointsEntiers ? Math.round(somme / egaux) : somme / egaux;
+  });
+  return out;
 }
 
 // Ce que touche le mieux classé. Un barème saisi à la main peut très bien
@@ -1667,12 +1689,8 @@ function calculerEpreuve(ep){
   manches.forEach(function(m){
     var N = participants.filter(function(j){ return m.rangs[j] > 0; }).length;
     sommet += meilleurRang(ep, N);
-    participants.forEach(function(j){
-      var r = m.rangs[j] || 0;
-      if (!r) return;
-      brut[j] += pointsRang(ep, r, N);
-      nbManches[j]++;
-    });
+    var gagnes = pointsManche(ep, m, participants);
+    Object.keys(gagnes).forEach(function(j){ brut[j] += gagnes[j]; nbManches[j]++; });
   });
   if (ep.cumul === "moyenne"){
     participants.forEach(function(j){ if (nbManches[j] > 1) brut[j] = brut[j] / nbManches[j]; });
@@ -4139,7 +4157,7 @@ function tuilesRegles(ouvert){
   var h = tuile("joue large", "Jouer",
     '<div class="barres">'+bareme.map(function(v, i){
       return '<div><b class="chiffre">'+fmt(v)+'</b><i style="height:'+Math.max(6, Math.round(v / sommet * 74))+'px"></i><span>'+ordinal(i+1)+'</span></div>'; }).join("")+'</div>',
-    "Selon la place, ici à cinq",
+    "Selon la place, ici à cinq. À égalité, on partage.",
     pas("premier", "Le premier", fmtPas(Number(R.ptsBase) + Number(R.ptsEtendue)))+pas("dernier", "Le dernier", fmtPas(R.ptsBase))+
     inter("ronds", "Points ronds", Number(R.decimales) === 0));
 
@@ -4843,6 +4861,8 @@ function carteJeu(x){
       '<select style="width:74px;flex:0 0 auto" data-act="rang-select" data-ep="'+x.id+'" data-j="'+p+'" '+
       'aria-label="Rang de '+esc(nomDe(p))+'">'+opts.join("")+'</select></div>';
   }).join("") + '</div>';
+  // Catan n'a qu'un gagnant : on le touche, et les autres en un seul geste.
+  if (N && parts.length - N > 1) h += '<button class="btn mini" style="margin-top:10px" data-act="rang-autres" data-ep="'+x.id+'">Les '+(parts.length - N)+' autres sont ex æquo</button>';
 
   var orphelins = porteursSansRang(x, res);
   if (orphelins.length){
@@ -4887,7 +4907,7 @@ function carteJeu(x){
       (v && v.pts !== null ? '<span class="chiffre" style="font-weight:700">'+fmt(v.pts)+'</span>' : '')+'</div>'; }).join("")+'</div>';
 
   h += '<div class="petit sourdine" style="margin-top:11px">'+N+' joueur'+(N>1?'s':'')+' classé'+(N>1?'s':'')+
-       ' sur '+parts.length+' dans cette manche. Les égalités sont permises : donnez le même rang à deux joueurs.</div>';
+       ' sur '+parts.length+' dans cette manche. Au même rang, on se partage les points.</div>';
   // Une fois la manche classée, clôturer est le geste suivant : la rangée
   // colle au bas de l'écran pour ne pas se mériter en redescendant toute la
   // liste des affiliations et des paris. Seul le geste principal flotte —
@@ -6226,6 +6246,11 @@ function traiterClic(a, b){
       m = e.manches[indexManche(e)];
       if (m.rangs[j]){ delete m.rangs[j]; reindexerRangs(m); }
       else m.rangs[j] = prochainRangLibre(m);
+      break;
+
+    case "rang-autres":
+      m = e.manches[indexManche(e)]; k = prochainRangLibre(m);
+      e.participants.forEach(function(q){ if (!m.rangs[q]) m.rangs[q] = k; });
       break;
 
     /* petits jeux */
