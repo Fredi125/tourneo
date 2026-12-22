@@ -149,6 +149,12 @@ qu'un seul rangement, le sien comme celui d'un vrai RetroArch. L'archive
 principale répondait 404 partout le jour où ç'a été écrit ; l'outil se
 rabat sur le dépôt GitHub d'où elle se remplit.
 
+**Une illustration par jeu, faite avec Codex.** Les dames, le backgammon et
+Puissance 4 partageaient la même photo encrée. Fred a prêté son compte
+ChatGPT le temps de générer 78 couvertures peintes, à une consigne commune :
+un seul sujet, une palette propre, ni texte ni marque. Rien n'en dépend
+ensuite : ce sont des fichiers comme les autres.
+
 **Un relais, pas un serveur d'application.** Fred a demandé que chacun
 accède à son profil par un code QR. Le plan prévoyait une application
 hébergée avec base de données ; c'était un second produit, avec ses
@@ -204,8 +210,8 @@ synchronise par l'événement `storage`, qui exige la même origine. En
 `file://` les navigateurs sont inégaux. En HTTPS depuis le VPS, ça marche.
 À tester en vrai avant de compter dessus le soir de la soirée.
 
-**Le poids du fichier.** 1 060 ko dont environ 660 ko d'images, depuis que
-le catalogue compte 180 jeux. Les photos pèsent un peu plus depuis qu'elles sont imprimées à l'encre : des
+**Le poids du fichier.** 2,1 Mo dont environ 1,7 Mo d'images, depuis que
+chaque jeu a la sienne. Les photos pèsent un peu plus depuis qu'elles sont imprimées à l'encre : des
 aplats saturés se compriment moins bien qu'une image sombre. Acceptable pour
 une application locale mise en cache une fois. Les photos sont déjà
 lissées, ramenées à 256 px et encodées en JPEG ; le prochain levier

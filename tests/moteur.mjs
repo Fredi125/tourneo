@@ -593,16 +593,15 @@ groupe("Illustrations");
   A.PRESETS.forEach((f) => f.jeux.forEach((g) => { if (!A.APERCUS[g.icone]) orphelins.push(g.nom); }));
   egal("aucun préréglage sans illustration", orphelins, []);
   verifie("toutes embarquées, aucune adresse externe",
-    Object.values(A.APERCUS).every((v) => /^data:image\/(png|jpeg);base64,/.test(v)));
-  // Les aperçus photo sortent en JPEG, les dessins en PNG : si une photo
+    Object.values(A.APERCUS).every((v) => /^data:image\/(png|jpeg|webp);base64,/.test(v)));
+  // Les aperçus photo sortent en WebP, les dessins en PNG : si une photo
   // libre de droit disparaît d'assets/photos, le jeu retombe au dessin et
   // cette vérification le voit. Ces sept-là sont dessinés, faute de photo.
   const dessines = new Set();
   A.PRESETS.forEach((f) => f.jeux.forEach((g) => { if (/^data:image\/png/.test(A.APERCUS[g.icone])) dessines.add(g.icone); }));
   egal("les autres jeux montrent une photo", [...dessines].sort(), ["coeur", "fer", "loupe", "navire", "petanque", "pion", "pique"]);
   const dessins = Object.values(A.COUVERTURES), sans = A.catalogue().filter((o) => !o.g.boite);
-  const manquants = sans.filter((o) => !A.COUVERTURES[o.cle]).map((o) => o.g.nom);
-  if (manquants.length) console.log("  à faire : " + manquants.length + " illustrations — " + manquants.join(", "));
+  egal("chaque jeu sans jaquette connue a son illustration à lui", sans.filter((o) => !A.COUVERTURES[o.cle]).map((o) => o.g.nom), []);
   verifie("jamais deux fois la même", new Set(dessins).size === dessins.length && dessins.every((d) => /^data:image\/webp;base64,/.test(d)));
   egal("aucune qui ne serve à rien", Object.keys(A.COUVERTURES).filter((k) => !sans.some((o) => o.cle === k)), []);
   verifie("elles restent légères", dessins.join("").length < 1500000, String(dessins.join("").length));

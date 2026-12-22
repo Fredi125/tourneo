@@ -51,9 +51,10 @@ LUMIERE_CIBLE = 112
 ADOUCI = 0.75
 
 # Les dessins restent en PNG : à plat, une palette de 64 teintes les rend au
-# bit près pour 4 ko. Les photos partent en JPEG, deux fois plus léger qu'un
+# bit près pour 4 ko. Les photos partent en WebP, trois fois plus léger qu'un
 # PNG à qualité égale — et tout est embarqué dans le fichier unique.
-QUALITE_JPEG = 70
+QUALITE_JPEG = 70      # visuels personnels
+QUALITE_WEBP = 60      # photos encrées : un tiers plus léger que le JPEG
 
 # ── Jetons, alignés sur le bloc :root de l'application ──────────────────
 PAPIER = "#FFFFFF"   # --surface
@@ -292,8 +293,8 @@ def encoder(svg, photo):
     im = Image.open(io.BytesIO(brut)).convert("RGB")
     out = io.BytesIO()
     if photo:
-        im.save(out, "JPEG", quality=QUALITE_JPEG, optimize=True, progressive=True, subsampling=2)
-        return ".jpg", out.getvalue()
+        im.save(out, "WEBP", quality=QUALITE_WEBP, method=6)
+        return ".webp", out.getvalue()
     # Octree sans tramage : le bruit de tramage triple le poids d'un PNG
     # pour un gain invisible dans une vignette de 54 px.
     im = im.quantize(colors=64, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
@@ -351,9 +352,9 @@ if __name__ == "__main__":
         (SORTIE / (cle + ext)).write_bytes(data)
         # Une clé n'a qu'un aperçu : si elle passe du dessin à la photo, la
         # version précédente doit disparaître, sinon le build en voit deux.
-        autre = SORTIE / (cle + (".png" if ext == ".jpg" else ".jpg"))
-        if autre.exists():
-            autre.unlink()
+        for vieux in (".png", ".jpg", ".webp"):
+            if vieux != ext and (SORTIE / (cle + vieux)).exists():
+                (SORTIE / (cle + vieux)).unlink()
         total += len(data)
         print(f"  {cle:<10} {len(data)/1024:6.1f} ko  {'photo' if photo else 'dessin'}")
 

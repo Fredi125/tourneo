@@ -20,7 +20,7 @@ COUVERTURES = RACINE / "assets" / "couvertures"
 PUBLIC = RACINE / "public"
 
 
-TYPES = {".png": "image/png", ".jpg": "image/jpeg"}
+TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp"}
 
 # Rempli au passage : sert à prévenir avant de recopier le fichier construit
 # par-dessus la version que le dépôt distribue.

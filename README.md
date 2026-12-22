@@ -55,7 +55,7 @@ dans les réglages du jeu, ou glissez-la sur sa tuile. Tout reste chez vous :
 
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
-node tests/moteur.mjs       # 360 vérifications de régression
+node tests/moteur.mjs       # 369 vérifications de régression
 python3 tests/relais.py     # 75 vérifications du relais
 ```
 
@@ -71,6 +71,7 @@ src/js/*.js         concaténés dans l'ordre alphabétique
 assets/photos/      51 photos libres de droit, une par sujet
 assets/photos/perso/  vos visuels à vous, ignorés par git
 assets/apercus/     les aperçus composés, embarqués au build
+assets/couvertures/ une illustration originale par jeu, embarquée aussi
 outils/build.py     assemble le fichier unique
 outils/serveur.py   relais local entre l'écran principal et les téléphones
 tourneo.bat         le même, d'un double-clic sous Windows
@@ -91,7 +92,8 @@ dist/               produit, non versionné
 
 ## Licence et visuels
 
-Les jeux du catalogue montrent une photo **libre de droit** — CC0 ou
+Les jeux que RetroArch ne connaît pas ont chacun leur illustration, générée
+pour Tourneo : des scènes originales, sans marque. Les autres montrent une photo **libre de droit** — CC0 ou
 domaine public, sujet générique, provenance dans
 `assets/photos/SOURCES.md` — ou un dessin original. Aucun visuel de jeu sous licence n'est utilisé — ni
 jaquette, ni logo, ni personnage — et il ne faut pas en ajouter. Voir

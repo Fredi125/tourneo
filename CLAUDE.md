@@ -600,10 +600,10 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 360 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 369 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 75 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
-python3 outils/generer-apercus.py  # régénère les 60 aperçus (cairosvg + Pillow)
+python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)
 python3 outils/jaquettes.py --essai  # la liste des jaquettes connues, sans rien télécharger
 ```
 
@@ -612,7 +612,8 @@ python3 outils/jaquettes.py --essai  # la liste des jaquettes connues, sans rien
 
 `src/js/08-apercus.js` n'existe pas dans le dépôt : la banque d'images
 est fabriquée au build à partir de `assets/apercus/` — les photos en
-`.jpg`, les dessins en `.png`, une seule extension par clé. Ne pas la
+`.webp`, les dessins en `.png`, une seule extension par clé — et de
+`assets/couvertures/`. Ne pas la
 créer à la main.
 
 **Pousser sur `dev` met le site en ligne.** Le VPS regarde chaque minute,
@@ -660,8 +661,8 @@ n'a de toute façon pas besoin.
 - **La ligue cumule par nom**, seul identifiant stable entre deux
   soirées. Une faute de frappe crée un joueur fantôme. Documenté dans
   l'interface, à ne pas « corriger » par des identifiants.
-- Le fichier construit pèse ~1 060 ko dont ~660 ko d'images — 51 photos et
-  des dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
-  cette raison ; c'est aussi pour ça qu'elles sont lissées avant
+- Le fichier construit pèse ~2,1 Mo dont ~1,7 Mo d'images : 78 illustrations
+  de jeux, 51 photos et des dessins. Normal, et chargé une seule fois. Tout
+  sort en WebP pour cette raison ; c'est aussi pour ça qu'elles sont lissées avant
   l'encodage. Ne pas gonfler `COTE` sans regarder ce que ça coûte : les
   aperçus s'affichent à 54 px dans un blason et à ~214 px sur une tuile.
