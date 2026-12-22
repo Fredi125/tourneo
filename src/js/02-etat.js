@@ -141,7 +141,8 @@ var LIB_ACTION = {
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
   "joueur-cri":"le changement de cri de ralliement",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
-  "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix"
+  "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
+  "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne"
 };
 // Douze gestes suffisaient quand Fred était seul à toucher l'écran. Avec dix
 // téléphones, sa propre erreur disparaîtrait sous les choix des autres.

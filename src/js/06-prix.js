@@ -24,6 +24,12 @@ function noterClameur(j, n){
   c[E.soiree][j] = (c[E.soiree][j] || 0) + n;
   Stockage.ecrire(CLE_CLAMEUR, JSON.stringify(c));
 }
+// En ligne : la soirée reprise d'un autre appareil arrive avec son vacarme.
+function adopterClameur(c){
+  if (!c || !c.soiree || !c.n) return;
+  lireClameurs()[c.soiree] = c.n;
+  Stockage.ecrire(CLE_CLAMEUR, JSON.stringify(clameurs));
+}
 function clameurSoiree(){
   if (!SPECTATEUR) return lireClameurs()[E.soiree] || {};
   return direct.clameur && direct.clameur.soiree === E.soiree ? direct.clameur.n : {};

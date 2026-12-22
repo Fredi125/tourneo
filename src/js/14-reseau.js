@@ -2,13 +2,15 @@
    13 bis. LE LIEN AVEC LES TÉLÉPHONES — côté écran principal
    Ne s'éveille que si la page est servie par outils/serveur.py. L'écran
    principal reste seul arbitre : il publie l'état, reçoit des demandes, les
-   applique avec les mêmes règles que ses propres boutons, et répond.
+   applique avec les mêmes règles que ses propres boutons, et répond. Ce qui
+   ne sert qu'en ligne est dans 14-enligne.js.
    ========================================================================== */
 function appel(chemin, corps, signal){
   var o = { headers:{ "X-Tourneo":"1" }, cache:"no-store", signal:signal };
+  if (cleOrganisateur && chemin.indexOf("/api/hote/") === 0) o.headers["X-Tourneo-Cle"] = cleOrganisateur;
   if (corps){ o.method = "POST"; o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(corps); }
   return fetch(chemin, o).then(function(r){
-    if (!r.ok) throw new Error("réponse " + r.status);
+    if (!r.ok){ var e = new Error("réponse " + r.status); e.statut = r.status; throw e; }
     return r.json();
   });
 }
@@ -50,6 +52,7 @@ function lireDirect(){
   catch(e){}
 }
 function choisirAdresse(){
+  if (LIGNE){ direct.adresse = location.origin; return; }
   var voulue = Stockage.lire(CLE_ADRESSE);
   var a = lien.adresses.indexOf(voulue) !== -1 ? voulue : (lien.adresses[0] || "");
   direct.adresse = a ? "http://" + a + ":" + lien.port : "";
@@ -68,22 +71,24 @@ function etatPublic(){
 }
 function publier(prise){
   if (!HOTE || lien.etat === "releve" && !prise) return;
+  if (LIGNE && !lien.repris) return;       // on ne parle pas avant d'avoir lu ce que le serveur garde
   if (lien.enCours){ lien.sale = true; return; }
   var etat = etatPublic(), codes = {};
   E.joueurs.forEach(function(j){ codes[codeDe(j.id)] = j.id; });
   var empreinte = JSON.stringify([etat, codes]);
-  if (!prise && empreinte === lien.publie) return;
+  var plus = LIGNE ? supplementEnLigne(prise) : null;
+  if (!prise && empreinte === lien.publie && !plus) return;
   bravosPublies = JSON.stringify(direct.bravos);
   etiqueterClameur();
-  envoyer({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur } },
-          function(){ lien.publie = empreinte; });
+  envoyer(Object.assign({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur } }, plus),
+          function(r){ lien.publie = empreinte; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
 }
 function envoyer(corps, fait){
   lien.enCours = true; lien.sale = false;
   appel("/api/hote/publier", corps).then(function(r){
     if (r.releve) return changerLien("releve");
-    if (fait) fait();
-  }).catch(function(){ lien.publie = null; }).then(function(){
+    if (fait) fait(r);
+  }).catch(function(e){ lien.publie = null; if (e.statut === 403) changerLien("refuse"); }).then(function(){
     lien.enCours = false;
     // On n'écoute qu'une fois la main prise : après un rechargement, le
     // relais connaît encore l'ancienne fenêtre et nous croirait relevés.
@@ -108,6 +113,9 @@ function changerLien(etat){
   rendreDoux();
 }
 function prendreLaMain(){
+  // En ligne, l'autre fenêtre est peut-être un autre ordinateur, plus à jour
+  // que celui-ci : on repart de ce que le serveur garde.
+  if (LIGNE){ location.reload(); return; }
   lien.publie = null; lien.v = -1; lien.etat = "attente";
   publier(true);
   rendre();
@@ -125,7 +133,8 @@ function ecouterTelephones(){
     recevoir(r);
     changerLien("ok");
     ecouterTelephones();
-  }).catch(function(){
+  }).catch(function(e){
+    if (e.statut === 403){ lien.ecoute = false; changerLien("refuse"); return; }
     changerLien("coupe");
     setTimeout(ecouterTelephones, 1500);
   });
@@ -145,6 +154,7 @@ function recevoir(r){
     if (JSON.stringify(E) !== etatAvant) bouge = true;
   });
   if (reponses.length) appel("/api/hote/repondre", { session:lien.session, reponses:reponses }).catch(function(){});
+  if (LIGNE && recevoirFile(r.file || [], r.instance)) bouge = true;
 
   if (bouge){
     Stockage.ecrire(CLE, JSON.stringify(E));   // la fenêtre miroir n'attend pas la minuterie
@@ -268,9 +278,14 @@ function surveillerLaMain(){
 function ouvrirCode(jid){
   var u = urlJoueur(jid);
   if (!u) return;
-  document.getElementById("code-nom").textContent = nomDe(jid);
-  document.getElementById("code-image").innerHTML = qrSVG(u, "Code de " + nomDe(jid));
+  montrerCode(nomDe(jid), "Code de " + nomDe(jid), u);
+}
+function montrerCode(titre, description, u){
+  document.getElementById("code-nom").textContent = titre;
+  document.getElementById("code-image").innerHTML = qrSVG(u, description);
   document.getElementById("code-adresse").textContent = u;
+  document.getElementById("code-conseil").textContent = "Ouvre l'appareil photo de ton téléphone et vise le code." +
+    (LIGNE ? "" : " Il faut être sur le Wi-Fi de la maison.");
   document.getElementById("code-grand").classList.add("actif");
   document.getElementById("code-fermer").focus();
 }

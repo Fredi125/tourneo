@@ -1,0 +1,10 @@
+[Unit]
+Description=Tourneo, mise à jour depuis GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/tourneo deployer
+TimeoutStartSec=10min
+Nice=10

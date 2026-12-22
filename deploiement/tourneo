@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Tourneo sur un serveur. Installé dans /usr/local/bin par installer.sh.
+#
+#   sudo tourneo etat          où en est le site
+#   sudo tourneo lien          le lien secret de l'organisateur
+#   sudo tourneo deployer      met à jour tout de suite, sans attendre la minuterie
+#   sudo tourneo changer-lien  annule l'ancien lien d'organisateur et en donne un neuf
+#
+# Ce fichier-ci ne se met pas à jour tout seul : il tourne en administrateur,
+# et rien de ce qui arrive du dépôt ne doit pouvoir en faire autant. Le code
+# du dépôt, lui, est assemblé, essayé et servi par l'utilisateur « tourneo ».
+set -euo pipefail
+
+CONF="${TOURNEO_CONF:-/etc/tourneo.conf}"
+[ -r "$CONF" ] || { echo "Il faut lancer cette commande avec sudo." >&2; exit 1; }
+. "$CONF"          # DOMAINE, PORT, BRANCHE, DEPOT
+BASE=/opt/tourneo
+DONNEES=/var/lib/tourneo
+cd /
+
+comme() { runuser -u tourneo -- env -i PATH=/usr/bin:/bin HOME="$BASE/versions" LANG=C.UTF-8 "$@"; }
+
+noeud() {
+  local n
+  for n in /usr/bin/node /usr/local/bin/node "$BASE/node"; do
+    if [ -x "$n" ] && [ "$("$n" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -ge 18 ]; then echo "$n"; return; fi
+  done
+}
+
+essayer() {        # assemble puis éprouve une version, sans toucher à celle qui sert
+  local d="$1" n; n="$(noeud)"
+  [ -n "$n" ] || { echo "Node est introuvable : le moteur ne peut pas être vérifié."; return 1; }
+  cd "$d"
+  timeout 120 runuser -u tourneo -- env -i PATH=/usr/bin:/bin LANG=C.UTF-8 python3 outils/build.py &&
+  timeout 120 runuser -u tourneo -- env -i PATH=/usr/bin:/bin LANG=C.UTF-8 python3 tests/relais.py &&
+  timeout 120 runuser -u tourneo -- env -i PATH=/usr/bin:/bin LANG=C.UTF-8 "$n" tests/moteur.mjs
+}
+
+vivante() {        # la version attendue répond-elle vraiment ?
+  local i
+  for i in $(seq 1 30); do
+    [ "$(curl -fsS -m 3 --noproxy '*' -H "Host: $DOMAINE" "http://127.0.0.1:$PORT/api/version" 2>/dev/null || true)" = "$1" ] && return 0
+    sleep 0.5
+  done
+  return 1
+}
+
+pointer() { ln -sfn "$1" "$BASE/actuel.neuf" && mv -Tf "$BASE/actuel.neuf" "$BASE/actuel"; }
+
+deployer() {
+  exec 9>/run/tourneo-deploiement.verrou
+  flock -n 9 || { echo "Une mise à jour est déjà en cours."; return 0; }
+
+  local voulu actuel ancien neuf journal
+  voulu="$(comme git ls-remote "$DEPOT" "refs/heads/$BRANCHE" | cut -f1)"
+  [ -n "$voulu" ] || { echo "La branche $BRANCHE est introuvable dans $DEPOT."; return 1; }
+  actuel="$(cat "$BASE/actuel/VERSION" 2>/dev/null || true)"
+  if [ "${1:-}" != "--force" ]; then
+    [ "$voulu" = "$actuel" ] && return 0
+    [ "$voulu" = "$(cat "$BASE/refusee" 2>/dev/null || true)" ] && return 0      # déjà essayée : on attend le prochain push
+  fi
+
+  [ -d "$BASE/depot.git" ] || comme git init -q --bare "$BASE/depot.git"
+  comme git -C "$BASE/depot.git" fetch -q --depth 1 "$DEPOT" "refs/heads/$BRANCHE"
+  voulu="$(comme git -C "$BASE/depot.git" rev-parse FETCH_HEAD)"
+  neuf="$BASE/versions/$voulu"; journal="$BASE/dernier-essai.log"
+  echo "Nouvelle version : ${voulu:0:7}"
+  rm -rf "$neuf"; comme mkdir -p "$neuf"
+  comme sh -c 'git -C "$1" archive "$2" | tar -x -C "$3"' _ "$BASE/depot.git" "$voulu" "$neuf"
+  comme sh -c 'echo "$1" > "$2/VERSION"' _ "$voulu" "$neuf"
+
+  if ! (essayer "$neuf") > "$journal" 2>&1; then
+    echo "$voulu" > "$BASE/refusee"
+    grep -E "ÉCHEC|Error|Traceback|introuvable" "$journal" | head -5 || true
+    echo "Les vérifications échouent : le site garde la version précédente. Détail : $journal"
+    rm -rf "$neuf"
+    return 1
+  fi
+
+  [ -f "$DONNEES/soiree.json" ] && cp -p "$DONNEES/soiree.json" "$DONNEES/soiree.avant.json"
+  ancien="$(readlink "$BASE/actuel" 2>/dev/null || true)"
+  pointer "versions/$voulu"
+  systemctl restart tourneo.service || true
+  if ! vivante "$voulu"; then
+    echo "$voulu" > "$BASE/refusee"
+    echo "La nouvelle version ne répond pas."
+    if [ -n "$ancien" ]; then
+      pointer "$ancien"; systemctl restart tourneo.service
+      echo "Retour à la version précédente."
+    fi
+    return 1
+  fi
+  rm -f "$BASE/refusee"
+  echo "En ligne : ${voulu:0:7}"
+  # Trois versions suffisent pour revenir en arrière.
+  find "$BASE/versions" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn | tail -n +4 | cut -d' ' -f2- |
+    while read -r d; do [ "$d" = "$neuf" ] || rm -rf "$d"; done
+}
+
+lien() { comme python3 "$BASE/actuel/outils/serveur.py" --en-ligne "https://$DOMAINE" --donnees "$DONNEES" --lien; }
+
+etat() {
+  local v; v="$(cat "$BASE/actuel/VERSION" 2>/dev/null || echo aucune)"
+  echo "Site        : https://$DOMAINE"
+  echo "Service     : $(systemctl is-active tourneo.service || true)"
+  echo "Version     : ${v:0:7}, installée le $(date -r "$BASE/actuel/VERSION" '+%Y-%m-%d à %H:%M' 2>/dev/null || echo '?')"
+  echo "Répond      : $(vivante "$v" && echo oui || echo NON)"
+  echo "Auto-deploy : $(systemctl is-active tourneo-deploiement.timer || true), branche $BRANCHE, chaque minute"
+  if [ -f "$BASE/refusee" ]; then echo "Refusée     : $(cut -c1-7 "$BASE/refusee"), voir $BASE/dernier-essai.log"; fi
+}
+
+[ "$(id -u)" = 0 ] || { echo "Il faut lancer cette commande avec sudo." >&2; exit 1; }
+case "${1:-etat}" in
+  deployer) deployer "${2:-}" ;;
+  lien) lien ;;
+  changer-lien) rm -f "$DONNEES/organisateur.cle"; systemctl restart tourneo.service; sleep 1; lien ;;
+  etat) etat ;;
+  *) sed -n '4,7s/^# *//p' "$0"; exit 1 ;;
+esac

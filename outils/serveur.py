@@ -1,22 +1,30 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Le relais de la soirée : il met les téléphones du salon en lien avec l'écran
-principal, sur le réseau de la maison et nulle part ailleurs.
+Le relais de la soirée : il met les téléphones en lien avec l'écran principal.
 
-    python3 outils/serveur.py
+    python3 outils/serveur.py                                    à la maison
+    python3 outils/serveur.py --en-ligne https://mon.domaine.ca  sur un serveur
 
 Il ne connaît aucune règle du tournoi. L'écran principal lui dépose l'état de
 la soirée, les téléphones viennent le lire ; les téléphones lui déposent des
 demandes, l'écran principal vient les chercher, les applique ou les refuse, et
 répond. Un seul arbitre, donc jamais deux versions de la vérité.
 
-Rien n'est écrit sur le disque, rien ne part vers Internet, et la bibliothèque
-standard de Python suffit : c'est la contrepartie de l'invariant « rien ne
-sort de la maison ». Éteindre le relais n'efface rien : la soirée vit dans le
-navigateur de l'ordinateur qui la tient.
+À la maison, rien n'est écrit sur le disque et rien ne part vers Internet.
+Éteindre le relais n'efface rien : la soirée vit dans le navigateur de
+l'ordinateur qui la tient, et c'est cet ordinateur, reconnu à son adresse, qui
+a le droit de la tenir.
+
+En ligne, deux choses changent. On ne reconnaît plus personne à son adresse —
+derrière un serveur web, tout le monde a la même — donc c'est une clé qui fait
+l'organisateur. Et on s'inscrit avant la soirée, quand l'écran principal est
+éteint : le relais garde alors la dernière soirée publiée et une file de
+demandes, sur son propre disque. Il ne les applique pas pour autant : la file
+attend l'écran principal, qui reste seul arbitre.
 """
-import argparse, ipaddress, json, os, pathlib, secrets, socket, sys, threading, time, webbrowser
+import argparse, base64, hashlib, hmac, ipaddress, json, os, pathlib, re, secrets, signal
+import socket, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -32,12 +40,64 @@ PRESENCE = 28         # un téléphone muet depuis plus longtemps n'est plus là
 LIMITE_HOTE = 12 * 1024 * 1024
 LIMITE_JOUEUR = 8 * 1024
 GESTES_EN_ATTENTE = 200
+ECOUTES_MAX = 300     # au-delà, ce n'est plus une soirée d'amis
+
+# Ce qui peut attendre l'ouverture de la soirée : rien qui touche une partie.
+DIFFERABLES = ("envie", "nom", "couleur", "cri")
+INSCRIPTIONS_EN_ATTENTE = 60
+DEMANDES_PAR_PERSONNE = 80
+# Le même alphabet que l'écran principal : ni 0/O, ni 1/I/L.
+ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+def court(v, n):
+    return " ".join(str(v if v is not None else "").split())[:n]
+
+
+class Coffre:
+    """Le disque, en ligne seulement : la clé de l'organisateur et la soirée."""
+
+    def __init__(self, dossier):
+        self.dossier = pathlib.Path(dossier)
+        self.dossier.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.fichier = self.dossier / "soiree.json"
+
+    def _ecrire(self, fichier, texte):
+        # D'abord à côté, ensuite à la place : une panne au mauvais moment
+        # laisse l'ancienne version entière plutôt qu'une moitié de nouvelle.
+        neuf = fichier.with_name(fichier.name + ".neuf")
+        with open(os.open(neuf, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+            f.write(texte)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(neuf, fichier)
+
+    def cle(self):
+        f = self.dossier / "organisateur.cle"
+        if not f.exists():
+            self._ecrire(f, secrets.token_urlsafe(24))
+        return f.read_text(encoding="utf-8").strip()
+
+    def lire(self):
+        if not self.fichier.exists():
+            return {}
+        try:
+            o = json.loads(self.fichier.read_text(encoding="utf-8"))
+            return o if isinstance(o, dict) else {}
+        except ValueError:
+            # On ne l'efface pas : quelqu'un pourra peut-être le réparer.
+            os.replace(self.fichier, self.fichier.with_name("soiree.abimee.json"))
+            print("La soirée enregistrée est illisible, mise de côté : soiree.abimee.json", file=sys.stderr)
+            return {}
+
+    def garder(self, texte):
+        self._ecrire(self.fichier, texte)
 
 
 class Relais:
-    """Ce que le relais retient, en mémoire vive. Un seul verrou pour tout."""
+    """Ce que le relais retient. Un seul verrou pour tout."""
 
-    def __init__(self):
+    def __init__(self, coffre=None):
         self.verrou = threading.Condition()
         self.instance = secrets.token_hex(6)   # change à chaque démarrage
         self.session = None                    # la fenêtre qui tient la soirée
@@ -49,6 +109,52 @@ class Relais:
         self.attendus = set()                  # gestes dont un téléphone attend la réponse
         self.bravos = {}                       # {(joueur, jeu): combien}
         self.vus = {}                          # {joueur: dernière nouvelle}
+        self.ecoutes = 0
+        # En ligne seulement. La file garde l'ordre d'arrivée ; ses numéros
+        # servent à l'écran principal pour dire ce qu'il a traité.
+        self.coffre, self.sale, self.plume = coffre, False, threading.Lock()
+        self.invitation, self.prive = "", None
+        self.file, self.v_file = [], 0
+        if coffre:
+            self._reprendre_du_disque(coffre.lire())
+
+    def _reprendre_du_disque(self, o):
+        self.etat, self.prive = o.get("etat"), o.get("prive")
+        self.codes, self.direct = o.get("codes") or {}, o.get("direct") or {}
+        self.invitation = o.get("invitation") or ""
+        self.file = o.get("file") or []
+        self.v_etat, self.v_file, self.numero = (int(o.get(k) or 0) for k in ("v_etat", "v_file", "numero"))
+
+    def garder(self):
+        """Pose la soirée sur le disque si quelque chose a bougé. Une seule
+        plume : à l'arrêt, on attend celle du gardien avant de partir."""
+        with self.plume:
+            with self.verrou:
+                if not self.coffre or not self.sale:
+                    return
+                self.sale = False
+                texte = json.dumps({k: getattr(self, k) for k in (
+                    "etat", "prive", "codes", "direct", "invitation", "file", "v_etat", "v_file", "numero")},
+                    ensure_ascii=False, separators=(",", ":"))
+            try:
+                self.coffre.garder(texte)
+            except OSError as e:
+                self.sale = True
+                print("La soirée n'a pas pu être enregistrée :", e, file=sys.stderr)
+
+    def _bouge(self):
+        self.sale = True
+        self.verrou.notify_all()
+
+    # Ce que les téléphones comparent : la soirée, ou leurs propres demandes.
+    def version(self):
+        return self.v_etat + self.v_file
+
+    def demandes_de(self, code):
+        return [g for g in self.file if g["code"] == code]
+
+    def en_attente(self, code):
+        return any(g["type"] == "inscription" for g in self.demandes_de(code))
 
     def hote_present(self):
         return self.hote_ecoute > 0 or time.monotonic() - self.hote_vu < 6
@@ -75,8 +181,30 @@ class Relais:
             if "direct" in corps:
                 self.direct = corps["direct"]
                 self.v_direct += 1
-            self.verrou.notify_all()
-            return {"ok": True}
+            if self.coffre:
+                if "invitation" in corps:
+                    self.invitation = str(corps["invitation"] or "")
+                if "prive" in corps:
+                    self.prive = corps["prive"]
+                self._purger(set(corps.get("faits") or []))
+            self._bouge()
+            return {"ok": True, "v": self.v_etat}
+
+    def _purger(self, faits):
+        """Retire ce que l'écran principal a traité, et ce que plus personne
+        ne réclame : les demandes d'un joueur retiré de la soirée."""
+        reste = [g for g in self.file if g["n"] not in faits]
+        vivants = set(self.codes) | {g["code"] for g in reste if g["type"] == "inscription"}
+        reste = [g for g in reste if g["code"] in vivants]
+        if len(reste) != len(self.file):
+            self.file = reste
+            self.v_file += 1
+
+    def reprendre(self):
+        """L'organisateur ouvre la soirée, peut-être sur un autre appareil."""
+        with self.verrou:
+            return {"v": self.v_etat, "etat": self.etat, "codes": self.codes, "prive": self.prive,
+                    "invitation": self.invitation, "direct": self.direct}
 
     def ecouter_hote(self, session, connu):
         with self.verrou:
@@ -91,6 +219,7 @@ class Relais:
                 r["releve"] = True
                 return r
             r["gestes"], self.gestes = self.gestes, []
+            r["file"] = self.file
             r["bravos"] = [{"j": j, "ep": e, "n": n} for (j, e), n in self.bravos.items()]
             self.bravos = {}
             return r
@@ -114,32 +243,93 @@ class Relais:
 
     def suivre(self, code, v_etat, v_direct):
         with self.verrou:
+            if self.ecoutes >= ECOUTES_MAX:
+                return None
             joueur = self.codes.get(code)
             if joueur:
                 self._saluer(joueur)
             present = self.hote_present()
-            self.verrou.wait_for(lambda: self.v_etat != v_etat or self.v_direct != v_direct, timeout=ATTENTE
-                                 if present else 3)
+            self.ecoutes += 1
+            try:
+                # En ligne, une page peut rester ouverte des jours avant la
+                # soirée : pas question de la faire revenir aux trois secondes.
+                self.verrou.wait_for(lambda: self.version() != v_etat or self.v_direct != v_direct, timeout=ATTENTE
+                                     if present or self.coffre else 3)
+            finally:
+                self.ecoutes -= 1
             joueur = self.codes.get(code)
             if joueur:
                 self._saluer(joueur)
-            r = {"e": self.v_etat, "d": self.v_direct, "hote": self.hote_present(), "direct": self.direct}
+            r = {"e": self.version(), "d": self.v_direct, "hote": self.hote_present(), "direct": self.direct}
             if self.etat is None:
                 r["attente"] = True
-            elif not joueur:
+            elif not joueur and not self.en_attente(code):
                 r["inconnu"] = True
             else:
                 r["moi"] = joueur
-                if self.v_etat != v_etat:
-                    r["etat"] = self.etat
+                if self.version() != v_etat:
+                    r["etat"], r["file"] = self.etat, self.demandes_de(code)
             return r
+
+    # ── s'inscrire avant la soirée ──────────────────────────────────────
+    def programme(self, invitation):
+        with self.verrou:
+            if not self._invite(invitation):
+                return {"ferme": True}
+            return {"etat": self.etat}
+
+    def _invite(self, invitation):
+        return bool(self.etat is not None and self.invitation
+                    and hmac.compare_digest(self.invitation.encode(), str(invitation or "").encode()))
+
+    def inscrire(self, corps):
+        with self.verrou:
+            if not self._invite(corps.get("invitation")):
+                return {"ok": False, "texte": "Les inscriptions sont fermées. Demande un nouveau lien à l'organisateur."}
+            nom = court(corps.get("nom"), 24)
+            if not nom:
+                return {"ok": False, "texte": "Il faut au moins une lettre."}
+            if sum(g["type"] == "inscription" for g in self.file) >= INSCRIPTIONS_EN_ATTENTE:
+                return {"ok": False, "texte": "Trop d'inscriptions attendent déjà. Écris à l'organisateur."}
+            couleur = str(corps.get("couleur") or "")
+            envies = corps.get("envies") if isinstance(corps.get("envies"), list) else []
+            code = "".join(secrets.choice(ALPHABET) for _ in range(10))
+            self._ranger({"type": "inscription", "code": code, "nom": nom,
+                          "couleur": couleur if re.fullmatch(r"#[0-9A-Fa-f]{6}", couleur) else "",
+                          "envies": [court(e, 40) for e in envies[:60]]})
+            return {"ok": True, "code": code}
+
+    def _ranger(self, g):
+        self.numero += 1
+        self.file = self.file + [dict(g, n=self.numero)]
+        self.v_file += 1
+        self.v_hote += 1
+        self._bouge()
+
+    def _differer(self, code, corps):
+        """Note une demande pour plus tard. La dernière remplace la même
+        d'avant : changer d'idée dix fois ne fait pas dix demandes."""
+        type_, jeu = corps["type"], court(corps.get("ep"), 40)
+        val = bool(corps.get("val")) if type_ == "envie" else court(corps.get("val"), 60)
+        self.file = [g for g in self.file
+                     if not (g["code"] == code and g["type"] == type_ and g.get("ep", "") == jeu)]
+        if len(self.demandes_de(code)) >= DEMANDES_PAR_PERSONNE:
+            return {"ok": False, "texte": "Ça fait beaucoup de demandes. Attends l'ouverture de la soirée."}
+        self._ranger({"type": type_, "code": code, "ep": jeu, "val": val})
+        return {"ok": True}
 
     def geste(self, corps):
         with self.verrou:
-            joueur = self.codes.get(str(corps.get("code", "")))
-            if not joueur:
+            code = str(corps.get("code", ""))
+            joueur = self.codes.get(code)
+            if not joueur and not self.en_attente(code):
                 return {"ok": False, "texte": "Ce code ne mène plus à personne. Scanne-le de nouveau."}
-            self._saluer(joueur)
+            if joueur:
+                self._saluer(joueur)
+            if self.coffre and (not joueur or not self.hote_present()):
+                if corps.get("type") in DIFFERABLES:
+                    return self._differer(code, corps)
+                return {"ok": False, "texte": "Ça, ce sera possible quand la soirée sera ouverte."}
             if not self.hote_present():
                 return {"ok": False, "texte": "L'écran principal est fermé. Réessaie dès qu'il est rouvert."}
             if len(self.gestes) >= GESTES_EN_ATTENTE:
@@ -214,13 +404,26 @@ def page():
     return None
 
 
-def fabrique_guichet(relais, port, adresses):
-    noms = {"localhost", socket.gethostname().lower(), socket.gethostname().lower() + ".local"}
+def politique(html):
+    """N'autorise que le script du fichier lui-même, reconnu à son empreinte.
+    Un nom de joueur qui cacherait du code resterait du texte, même si un
+    échappement manquait un jour quelque part."""
+    script = re.search(r"<script>(.*?)</script>", html, re.S)
+    empreinte = base64.b64encode(hashlib.sha256(script.group(1).encode("utf-8")).digest()).decode() if script else ""
+    return ("default-src 'none'; script-src 'sha256-" + empreinte + "'; style-src 'unsafe-inline'; "
+            "img-src data: blob:; connect-src 'self'; manifest-src 'self'; "
+            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+def fabrique_guichet(relais, port, adresses, domaine=None, cle=None, version=""):
+    en_ligne = domaine is not None
+    noms = {domaine} if en_ligne else {"localhost", socket.gethostname().lower(), socket.gethostname().lower() + ".local"}
 
     class Guichet(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "Tourneo"
         sys_version = ""
+        timeout = 75                           # une ligne muette finit par raccrocher
 
         def log_message(self, *a):
             pass
@@ -229,8 +432,10 @@ def fabrique_guichet(relais, port, adresses):
         def _envoyer(self, statut, contenu, genre, entetes=()):
             self.send_response(statut)
             self.send_header("Content-Type", genre)
-            self.send_header("Content-Length", str(len(contenu)))
-            self.send_header("Cache-Control", "no-store")
+            if statut != 304:
+                self.send_header("Content-Length", str(len(contenu)))
+            if not any(k == "Cache-Control" for k, _ in entetes):
+                self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             for k, v in entetes:
@@ -254,6 +459,8 @@ def fabrique_guichet(relais, port, adresses):
             """Refuse les noms de domaine étrangers : une page malveillante
             ouverte ailleurs ne doit pas pouvoir se faire passer pour nous."""
             h = self._hote_demande()
+            if en_ligne:
+                return h in noms
             try:
                 ipaddress.ip_address(h)
                 return True
@@ -266,6 +473,13 @@ def fabrique_guichet(relais, port, adresses):
             if not self._nom_connu() or self.headers.get("X-Tourneo") != "1":
                 self._json({"erreur": "refusé"}, 403)
                 return False
+            if hote and en_ligne:
+                # Derrière un serveur web, toutes les requêtes viennent de la
+                # même adresse : seule la clé fait l'organisateur.
+                if not hmac.compare_digest((self.headers.get("X-Tourneo-Cle") or "").encode("utf-8", "replace"), cle.encode()):
+                    self._json({"erreur": "réservé à l'organisateur"}, 403)
+                    return False
+                return True
             if hote and not est_locale(self.client_address[0]):
                 self._json({"erreur": "réservé à l'ordinateur qui tient la soirée"}, 403)
                 return False
@@ -288,26 +502,45 @@ def fabrique_guichet(relais, port, adresses):
             if url.path == "/api/hote/ecouter":
                 if self._admis(True):
                     r = relais.ecouter_hote(q.get("session", ""), nombre("v"))
-                    r["adresses"], r["port"] = adresses(), port
+                    r["adresses"], r["port"] = [] if en_ligne else adresses(), port
                     self._json(r)
                 return
             if url.path == "/api/joueur/suivre":
                 if self._admis(False):
-                    self._json(relais.suivre(q.get("code", ""), nombre("e"), nombre("d")))
+                    r = relais.suivre(q.get("code", ""), nombre("e"), nombre("d"))
+                    self._json(r or {"erreur": "trop de monde"}, 200 if r else 503)
+                return
+            if en_ligne and url.path == "/api/hote/reprendre":
+                if self._admis(True):
+                    self._json(relais.reprendre())
+                return
+            if en_ligne and url.path == "/api/invite/programme":
+                if self._admis(False):
+                    self._json(relais.programme(q.get("i", "")))
                 return
             if not self._nom_connu():
                 return self._texte(403, "Adresse inconnue.")
+            if en_ligne and url.path == "/api/version":
+                return self._texte(200, version)
             if url.path in ("/", "/tourneo.html"):
                 # Une seule adresse pour l'écran principal : « localhost » et
                 # « 127.0.0.1 » sont deux tiroirs différents pour le navigateur.
-                if self._hote_demande() == "localhost":
+                if not en_ligne and self._hote_demande() == "localhost":
                     return self._envoyer(302, b"", "text/plain", [("Location", f"http://127.0.0.1:{port}/")])
                 html = page()
                 if html is None:
                     return self._texte(500, "tourneo.html est introuvable. Lancez outils/build.py.")
-                role = "hote" if est_locale(self.client_address[0]) else "invite"
+                role = "ligne" if en_ligne else "hote" if est_locale(self.client_address[0]) else "invite"
                 html = html.replace('<html lang="fr-CA">', f'<html lang="fr-CA" data-serveur="{role}">', 1)
-                return self._envoyer(200, html.encode("utf-8"), "text/html; charset=utf-8")
+                contenu, entetes = html.encode("utf-8"), [("Content-Security-Policy", politique(html))]
+                if en_ligne:
+                    # La page pèse plus d'un demi-mégaoctet et se rouvre souvent
+                    # sur les données d'un téléphone : on ne la renvoie que neuve.
+                    marque = '"' + hashlib.sha256(contenu).hexdigest()[:20] + '"'
+                    entetes += [("Cache-Control", "no-cache"), ("ETag", marque)]
+                    if marque in (self.headers.get("If-None-Match") or ""):
+                        return self._envoyer(304, b"", "text/html; charset=utf-8", entetes)
+                return self._envoyer(200, contenu, "text/html; charset=utf-8", entetes)
             if url.path == "/favicon.ico":
                 return self._envoyer(204, b"", "image/x-icon")
             self._texte(404, "Rien ici.")
@@ -317,6 +550,8 @@ def fabrique_guichet(relais, port, adresses):
             chemin = urlsplit(self.path).path
             routes = {"/api/hote/publier": (relais.publier, True), "/api/hote/repondre": (relais.repondre, True),
                       "/api/joueur/geste": (relais.geste, False), "/api/joueur/bravo": (relais.bravo, False)}
+            if en_ligne:
+                routes["/api/invite/inscrire"] = (relais.inscrire, False)
             try:
                 taille = int(self.headers.get("Content-Length") or 0)
             except ValueError:
@@ -325,6 +560,11 @@ def fabrique_guichet(relais, port, adresses):
             if taille < 0 or taille > (LIMITE_HOTE if hote else LIMITE_JOUEUR):
                 self.close_connection = True      # le corps n'est pas lu : on raccroche
                 return self._json({"erreur": "trop gros"}, 413)
+            # En ligne, on demande la clé avant de lire douze mégaoctets de
+            # n'importe qui.
+            if hote and en_ligne and not self._admis(True):
+                self.close_connection = True
+                return
             corps = self.rfile.read(taille)
             if action is None:
                 return self._texte(404, "Rien ici.")
@@ -351,6 +591,28 @@ class Serveur(ThreadingHTTPServer):
         # Un téléphone qui se verrouille coupe sa connexion : c'est normal.
         if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
             super().handle_error(request, client_address)
+
+
+def demarrer_en_ligne(domaine, dossier, port=PORT, ecoute="127.0.0.1"):
+    """La même chose sur un serveur : derrière un serveur web qui s'occupe du
+    HTTPS, avec une clé d'organisateur et la soirée gardée sur le disque."""
+    coffre = Coffre(dossier)
+    relais = Relais(coffre)
+    try:
+        version = (RACINE / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        version = "inconnue"
+    serveur = Serveur((ecoute, port), BaseHTTPRequestHandler)
+    serveur.RequestHandlerClass = fabrique_guichet(relais, serveur.server_address[1], None,
+                                                   domaine.lower(), coffre.cle(), version)
+    serveur.relais = relais
+
+    def gardien():
+        while True:
+            time.sleep(1)
+            relais.garder()
+    threading.Thread(target=gardien, daemon=True).start()
+    return serveur
 
 
 def demarrer(port=PORT, adresse=None):
@@ -389,8 +651,14 @@ def main():
     p.add_argument("--adresse", help="l'adresse de cet ordinateur sur le Wi-Fi, si la bonne n'est pas trouvée")
     p.add_argument("--sans-ouvrir", action="store_true", help="ne pas ouvrir le navigateur")
     p.add_argument("--sans-construire", action="store_true", help="servir le fichier tel quel")
+    p.add_argument("--en-ligne", metavar="ADRESSE", help="tourner sur un serveur, derrière un serveur web : https://mon.domaine.ca")
+    p.add_argument("--donnees", default="donnees", help="en ligne : où garder la soirée et la clé de l'organisateur")
+    p.add_argument("--ecoute", default="127.0.0.1", help="en ligne : l'adresse d'où parle le serveur web")
+    p.add_argument("--lien", action="store_true", help="en ligne : afficher le lien secret de l'organisateur, et rien d'autre")
     o = p.parse_args()
 
+    if o.en_ligne:
+        return main_en_ligne(o)
     if not o.sans_construire:
         reconstruire()
     ici = f"http://127.0.0.1:{o.port}/"
@@ -420,6 +688,38 @@ def main():
         print("\nÀ la prochaine.")
     finally:
         serveur.server_close()
+    return 0
+
+
+def main_en_ligne(o):
+    adresse = urlsplit(o.en_ligne if "//" in o.en_ligne else "https://" + o.en_ligne)
+    if not adresse.hostname:
+        print("Adresse illisible :", o.en_ligne)
+        return 1
+    if o.lien:
+        print(f"{adresse.scheme}://{adresse.netloc}/#o={Coffre(o.donnees).cle()}")
+        return 0
+    if not o.sans_construire:
+        reconstruire()
+    try:
+        serveur = demarrer_en_ligne(adresse.hostname, o.donnees, o.port, o.ecoute)
+    except OSError as e:
+        print(f"Impossible de démarrer sur {o.ecoute}:{o.port} :", e, file=sys.stderr)
+        return 1
+
+    def arret(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, arret)
+    # Le lien de l'organisateur n'est jamais écrit ici : ce texte finit dans
+    # le journal du serveur, que d'autres peuvent lire.
+    print(f"Tourneo sert {adresse.netloc} sur {o.ecoute}:{o.port}. Lien de l'organisateur : relancer avec --lien.", flush=True)
+    try:
+        serveur.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        serveur.server_close()
+        serveur.relais.garder()
     return 0
 
 

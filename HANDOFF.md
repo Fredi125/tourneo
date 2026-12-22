@@ -37,6 +37,7 @@ Ce qui existe :
 | Défis lancés d'un joueur à l'autre, depuis le téléphone ou l'écran | complet |
 | Prix de fin de soirée : télé, téléphones, récapitulatif, ligue | complet |
 | Page du joueur sur son téléphone, code QR, relais local | complet, à éprouver en vrai |
+| En ligne : invitation, inscription à l'avance, auto-deploy | complet, à éprouver sur le VPS |
 
 **Non fait, et assumé :** pas de compte, pas de nuage, pas
 d'appariements pour les duels. Voir le plan de développement.
@@ -161,6 +162,12 @@ spectateurs de seconde zone.
 ---
 
 ## Ce qui est incertain
+
+**L'installation sur le VPS.** Essayée de bout en bout avec le même nginx
+qu'Ubuntu 24.04, mais avec un faux `systemctl` : les restrictions du
+service (`IPAddressDeny`, `ProtectSystem`) n'ont été que validées par
+`systemd-analyze`, pas vécues. Certbot non plus. Si le service refuse de
+démarrer, regarder d'abord de ce côté : `journalctl -u tourneo -n 30`.
 
 **Le relais chez Fred.** Tout a été vérifié avec de vrais navigateurs sur
 une même machine Linux : un écran principal, une fenêtre miroir et cinq

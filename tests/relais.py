@@ -9,7 +9,7 @@ Bibliothèque standard seulement. Le rôle de l'écran principal et ceux des
 téléphones sont joués ici ; les règles du tournoi, elles, sont dans
 tests/moteur.mjs.
 """
-import http.client, json, pathlib, sys, threading, time
+import http.client, json, pathlib, sys, tempfile, threading, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "outils"))
 import serveur as S
@@ -31,8 +31,8 @@ def verifie(quoi, condition, detail=""):
         print(f"  ÉCHEC {quoi}  ({detail})")
 
 
-def appel(methode, chemin, corps=None, entetes=None, hote="127.0.0.1", brut=False):
-    c = http.client.HTTPConnection(hote, PORT, timeout=8)
+def appel(methode, chemin, corps=None, entetes=None, hote="127.0.0.1", brut=False, port=None):
+    c = http.client.HTTPConnection(hote, port or PORT, timeout=8)
     e = {"X-Tourneo": "1", "Content-Type": "application/json"}
     e.update(entetes or {})
     c.request(methode, chemin, json.dumps(corps) if corps is not None else None,
@@ -125,6 +125,83 @@ r = appel("GET", "/api/joueur/suivre?code=CA&e=-1&d=-1")[1]
 verifie("sans avoir pu écraser la soirée", r["etat"] == {"nom": "S"}, r)
 
 srv.shutdown()
+
+print("\nEn ligne")
+dossier = tempfile.TemporaryDirectory()
+DOMAINE = "tourneo.exemple.ca"
+
+
+def allumer():
+    s = S.demarrer_en_ligne(DOMAINE, dossier.name, 0)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s
+
+
+def ligne(methode, chemin, corps=None, cle=None, brut=False, **entetes):
+    e = {"Host": DOMAINE, "X-Forwarded-For": "203.0.113.9"}
+    if cle:
+        e["X-Tourneo-Cle"] = cle
+    e.update({k.replace("_", "-"): v for k, v in entetes.items()})
+    return appel(methode, chemin, corps, e, brut=brut, port=srv.server_address[1])
+
+
+srv = allumer()
+CLE = S.Coffre(dossier.name).cle()
+s, t, r = ligne("GET", "/", brut=True)
+verifie("la page ne fait d'office un organisateur de personne", 'data-serveur="ligne"' in t and "hote" not in t[:200], t[:120])
+verifie("elle n'exécute que son propre script", "script-src 'sha256-" in r.getheader("Content-Security-Policy", ""))
+s2, t2, _ = ligne("GET", "/", brut=True, If_None_Match="W/" + r.getheader("ETag"))
+verifie("et ne se retélécharge que si elle a changé", s2 == 304 and t2 == "", s2)
+verifie("un autre nom que le domaine est refusé, même local", [ligne("GET", "/", brut=True, Host=h)[0]
+        for h in ("127.0.0.1", "localhost", "mechant.example")] == [403] * 3)
+verifie("sans la clé, on ne tient pas la soirée", [ligne("POST", "/api/hote/publier", {})[0], ligne("POST", "/api/hote/publier", {}, "x")[0],
+        ligne("GET", "/api/hote/reprendre")[0], ligne("GET", "/api/hote/ecouter?session=A&v=0")[0]] == [403] * 4)
+verifie("la clé ne s'écrit que pour son propriétaire", ((pathlib.Path(dossier.name) / "organisateur.cle").stat().st_mode & 0o077) == 0 or sys.platform == "win32")
+soiree = {"nom": "N"}
+r = ligne("POST", "/api/hote/publier", {"session": "A", "prise": True, "etat": soiree, "codes": {"CA": "a"}, "direct": {},
+          "invitation": "INV", "prive": {"archives": [1]}}, CLE)[1]
+verifie("l'organisateur publie avec sa clé", r == {"ok": True, "v": 1}, r)
+verifie("l'invitation montre le programme", ligne("GET", "/api/invite/programme?i=INV")[1] == {"etat": soiree})
+verifie("un mauvais lien ne montre rien", ligne("GET", "/api/invite/programme?i=AUTRE")[1] == {"ferme": True}
+        and ligne("GET", "/api/invite/programme")[1] == {"ferme": True}
+        and not ligne("POST", "/api/invite/inscrire", {"invitation": "", "nom": "Z"})[1]["ok"])
+srv.relais.hote_vu = -99                           # l'écran principal est fermé
+r = ligne("POST", "/api/invite/inscrire", {"invitation": "INV", "nom": "  Zoé \n x" + "y" * 40, "couleur": "rouge", "envies": ["g", 3]})[1]
+code = r.get("code", "")
+verifie("on s'inscrit sans que l'écran principal soit ouvert", r["ok"] and len(code) == 10, r)
+r = ligne("GET", f"/api/joueur/suivre?code={code}&e=-1&d=-1")[1]
+verifie("on voit déjà sa page", r["moi"] is None and r["etat"] == soiree and r["file"][0]["nom"].startswith("Zoé xy")
+        and len(r["file"][0]["nom"]) == 24 and r["file"][0]["couleur"] == "", r)
+for k in (True, False, True):
+    ligne("POST", "/api/joueur/geste", {"code": code, "type": "envie", "ep": "g", "val": k})
+ligne("POST", "/api/joueur/geste", {"code": "CA", "type": "cri", "val": "Yé"})
+r = ligne("POST", "/api/joueur/geste", {"code": "CA", "type": "joue", "ep": "g"})[1]
+verifie("ce qui touche une partie attend la soirée", not r["ok"] and "ouverte" in r["texte"], r)
+r = ligne("GET", "/api/joueur/suivre?code=CA&e=-1&d=-1")[1]
+verifie("chacun ne reçoit que ses propres demandes", [g["type"] for g in r["file"]] == ["cri"] and code not in json.dumps(r) and "archives" not in json.dumps(r), r)
+
+srv.shutdown(); srv.server_close(); srv.relais.garder()
+srv = allumer()
+r = ligne("GET", "/api/hote/reprendre", cle=CLE)[1]
+verifie("un redémarrage n'oublie rien", r["etat"] == soiree and r["codes"] == {"CA": "a"} and r["prive"] == {"archives": [1]} and r["v"] == 1, r)
+ligne("POST", "/api/hote/publier", {"session": "B", "prise": True, "etat": soiree, "codes": {"CA": "a"}}, CLE)
+f1 = ligne("GET", "/api/hote/ecouter?session=B&v=-1", cle=CLE)[1]["file"]
+verifie("la file attend l'écran principal, dans l'ordre", [(g["type"], g.get("val")) for g in f1] == [("inscription", None), ("envie", True), ("cri", "Yé")], f1)
+f2 = ligne("GET", "/api/hote/ecouter?session=B&v=-1", cle=CLE)[1]["file"]
+verifie("et se redonne tant que rien n'est confirmé", f1 == f2)
+ligne("POST", "/api/hote/publier", {"session": "B", "etat": soiree, "codes": {"CA": "a", code: "z"}, "faits": [g["n"] for g in f1]}, CLE)
+verifie("puis se vide", ligne("GET", "/api/hote/ecouter?session=B&v=-1", cle=CLE)[1]["file"] == []
+        and ligne("GET", f"/api/joueur/suivre?code={code}&e=-1&d=-1")[1]["moi"] == "z")
+ligne("POST", "/api/hote/publier", {"session": "B", "invitation": ""}, CLE)
+verifie("fermer les inscriptions les ferme", not ligne("POST", "/api/invite/inscrire", {"invitation": "INV", "nom": "T"})[1]["ok"])
+ligne("POST", "/api/hote/publier", {"session": "B", "invitation": "INV"}, CLE)
+n = [ligne("POST", "/api/invite/inscrire", {"invitation": "INV", "nom": "T"})[1]["ok"] for _ in range(S.INSCRIPTIONS_EN_ATTENTE + 1)]
+verifie("un farceur ne remplit pas le serveur", n.count(True) == S.INSCRIPTIONS_EN_ATTENTE and not n[-1])
+(pathlib.Path(dossier.name) / "soiree.json").write_text("{cassé", encoding="utf-8")
+verifie("une soirée illisible est mise de côté, pas effacée", S.Coffre(dossier.name).lire() == {}
+        and (pathlib.Path(dossier.name) / "soiree.abimee.json").exists())
+srv.shutdown()
+
 print("\n" + "─" * 58)
 if echecs:
     print(f"{reussis} vérifications passées, {len(echecs)} ÉCHEC(S) :\n  · " + "\n  · ".join(echecs))

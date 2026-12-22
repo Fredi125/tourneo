@@ -6,20 +6,6 @@
    ========================================================================== */
 var MIROIR = location.hash === "#tv";
 
-/* Le relais local (outils/serveur.py) signe la page qu'il sert : "hote" pour
-   l'ordinateur qui tient la soirée, "invite" pour les téléphones du salon.
-   Ouvert en double-cliquant, le fichier ne porte aucune signature et ne fait
-   donc aucune requête : c'est l'invariant, et c'est ici qu'il se joue. */
-var SERVEUR = (function(){
-  try { return document.documentElement.getAttribute("data-serveur") || ""; } catch(e){ return ""; }
-})();
-// Le code personnel porté par le lien du QR, sinon une chaîne vide.
-var CODE_JOUEUR = SERVEUR ? ((/^#j=([A-Za-z0-9]+)$/.exec(location.hash) || [])[1] || "") : "";
-var TELEPHONE = !!CODE_JOUEUR || SERVEUR === "invite";
-var HOTE = SERVEUR === "hote" && !TELEPHONE && !MIROIR;
-// Tout ce qui n'est pas l'écran principal regarde et ne touche pas à l'état.
-var SPECTATEUR = MIROIR || TELEPHONE;
-
 var Stockage = (function(){
   var dispo = false;
   try {
@@ -63,3 +49,43 @@ var CLE_CODES = "tourneo-codes";      // le code personnel de chaque joueur
 var CLE_DIRECT = "tourneo-direct";    // présences et bravos, pour la fenêtre miroir
 var CLE_CLAMEUR = "tourneo-clameur";  // les bravos de chacun, pour le prix du vacarme
 var CLE_ADRESSE = "tourneo-adresse";  // l'adresse retenue quand l'ordinateur en a plusieurs
+var CLE_ORGANISATEUR = "tourneo-organisateur"; // en ligne : ce qui fait de ce navigateur l'écran principal
+var CLE_INVITATION = "tourneo-invitation";     // en ligne : { code, ouverte }
+var CLE_ACCORD = "tourneo-accord";             // en ligne : la dernière version que le serveur a confirmée
+var CLE_MON_CODE = "tourneo-mon-code";         // sur un téléphone : sa propre page, pour y revenir
+
+/* --- Qui ouvre cette page ? -----------------------------------------------
+   Le relais (outils/serveur.py) signe la page qu'il sert : "hote" pour
+   l'ordinateur qui tient la soirée, "invite" pour les téléphones du salon,
+   "ligne" pour tout le monde quand il tourne sur un serveur. Ouvert en
+   double-cliquant, le fichier ne porte aucune signature et ne fait donc
+   aucune requête : c'est l'invariant, et c'est ici qu'il se joue. */
+var SERVEUR = (function(){
+  try { return document.documentElement.getAttribute("data-serveur") || ""; } catch(e){ return ""; }
+})();
+var LIGNE = SERVEUR === "ligne";
+function dansLAdresse(motif){ return (motif.exec(location.hash) || [])[1] || ""; }
+
+// Le code personnel porté par le lien du QR, sinon une chaîne vide.
+var CODE_JOUEUR = SERVEUR ? dansLAdresse(/^#j=([A-Za-z0-9]+)$/) : "";
+var INVITATION  = LIGNE ? dansLAdresse(/^#i=([A-Za-z0-9]+)$/) : "";
+/* En ligne, l'organisateur se reconnaît à une clé, reçue une fois par son lien
+   secret puis gardée dans ce navigateur. On l'efface aussitôt de l'adresse :
+   cet écran-là finit sur la télé du salon. */
+var cleOrganisateur = (function(){
+  if (!LIGNE) return "";
+  var recue = dansLAdresse(/^#o=([A-Za-z0-9_-]+)$/);
+  if (recue && Stockage.ecrire(CLE_ORGANISATEUR, recue)){
+    try { history.replaceState(null, "", location.pathname); } catch(e){}
+  }
+  return recue || Stockage.lire(CLE_ORGANISATEUR) || "";
+})();
+
+var TELEPHONE = !!CODE_JOUEUR || !!INVITATION || SERVEUR === "invite" || (LIGNE && !cleOrganisateur);
+var HOTE = (SERVEUR === "hote" || LIGNE) && !TELEPHONE && !MIROIR;
+// L'écran principal ou son miroir, quand des téléphones peuvent s'y relier.
+var RELIE = (SERVEUR === "hote" || LIGNE) && !TELEPHONE;
+// Tout ce qui n'est pas l'écran principal regarde et ne touche pas à l'état.
+var SPECTATEUR = MIROIR || TELEPHONE;
+// Où regarder quand le lien manque : ça dépend de l'endroit où vit le relais.
+var CONSEIL_LIEN = LIGNE ? "Vérifie ta connexion Internet." : "Vérifie que ton téléphone est sur le Wi-Fi de la maison.";

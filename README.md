@@ -43,8 +43,8 @@ le reste.
 
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
-node tests/moteur.mjs       # 242 vérifications de régression
-python3 tests/relais.py     # 27 vérifications du relais
+node tests/moteur.mjs       # 251 vérifications de régression
+python3 tests/relais.py     # 47 vérifications du relais
 ```
 
 Python 3 et Node suffisent. `cairosvg` et `Pillow` ne sont nécessaires
@@ -64,6 +64,7 @@ outils/serveur.py   relais local entre l'écran principal et les téléphones
 tourneo.bat         le même, d'un double-clic sous Windows
 outils/generer-apercus.py   régénère les aperçus
 tests/moteur.mjs    suite de régression du tournoi
+deploiement/        installation sur un serveur et mise à jour automatique
 tests/relais.py     suite de régression du relais
 dist/               produit, non versionné
 ```

@@ -122,6 +122,14 @@ par joueur avec serveur » de la phase 5, sans compte ni hébergement.
 **Reste à faire en vrai :** une soirée complète sous Windows avec de vrais
 téléphones. Voir `HANDOFF.md`, « Ce qui est incertain ».
 
+### 3.0 bis En ligne, avec inscription à l'avance — **fait**
+
+Le relais tourne aussi sur le VPS de Fred (`deploiement/`). Un lien
+d'invitation s'envoie des jours avant : chacun s'inscrit et dit ce qui le
+tente, que l'écran principal soit ouvert ou non. Un lien secret fait
+l'organisateur, qui retrouve sa soirée sur n'importe quel appareil. Un
+push sur `dev` met le site à jour si les tests passent.
+
 ### 3.1 Mode « passe l'appareil »
 
 Moins urgent depuis 3.0 : ne sert plus qu'à ceux qui n'ont pas leur
@@ -204,10 +212,8 @@ penchent vers le versus.
 À n'entreprendre que si l'événement se répète vraiment. Chacun de ces
 points est un projet, pas une amélioration.
 
-- **Application par joueur avec serveur.** Rendue inutile par 3.0, qui
-  donne la même chose dans la maison sans base de données ni VPS. N'y
-  revenir que si des gens doivent jouer à distance, et relire d'abord
-  l'invariant « rien ne sort de la maison ».
+- **Application par joueur avec serveur.** Faite en 3.0 et 3.0 bis, sans
+  base de données ni compte.
 - **Liaison avec GameCrawler.** Importer une bibliothèque de jeux pour
   peupler le catalogue. Un échange de données, pas d'allure : Dan a
   demandé qu'on ne reprenne pas son style, et la question des données

@@ -29,7 +29,8 @@ récapitulatif. Ne pas confondre les deux ni les fusionner.
 autres regardent le téléviseur et, s'ils le veulent, ont leur page sur
 leur téléphone. Celui qui n'a pas de téléphone n'est jamais pénalisé :
 tout ce que fait un téléphone, l'écran principal le fait aussi. Pas de
-compte, pas de mot de passe, pas de nuage.
+compte, pas de mot de passe, pas de nuage : quand Tourneo tourne en ligne,
+c'est sur le serveur de Fred.
 
 ---
 
@@ -90,12 +91,20 @@ boutons : un téléphone en retard d'une seconde trouve porte close. Dire
 « je veux jouer » avant l'ouverture (`envies`) n'est ni une affiliation
 ni un pari, et n'entame pas ce verrou.
 
-**INVARIANT — Rien ne sort de la maison.** Pas de télémétrie, pas
-d'analytique, aucun appel vers Internet. L'invariant disait « de
-l'appareil » jusqu'à ce que Fred demande que chacun ait sa page sur son
-téléphone ; il s'arrête maintenant au Wi-Fi de la maison, et pas un pas
-plus loin. Le relais ne parle qu'au réseau local, ne garde rien sur le
-disque et n'utilise que la bibliothèque standard de Python. Fred
+**INVARIANT — Rien ne sort de chez Fred.** Pas de télémétrie, pas
+d'analytique, aucun appel vers un service extérieur. L'invariant disait
+« de l'appareil », puis « de la maison » quand chacun a eu sa page sur son
+téléphone ; Fred l'a ouvert à **son propre serveur**, pour qu'on s'inscrive
+avant la soirée, et pas un pas plus loin. Deux façons de tourner, le même
+code :
+
+- **à la maison** (`tourneo.bat`), le relais ne parle qu'au réseau local et
+  ne garde rien sur le disque ;
+- **en ligne** (`--en-ligne`), il tourne sur le VPS de Fred et garde la
+  soirée dans `/var/lib/tourneo`. Le service n'a pas le droit de parler à
+  autre chose qu'à nginx, sur la même machine.
+
+Le relais n'utilise que la bibliothèque standard de Python. Fred
 construit sous une philosophie qu'il appelle *anti-enshittification* :
 local d'abord, souveraineté des données. Toute suggestion d'abonnement,
 de compte ou de synchronisation infonuagique est hors sujet.
@@ -120,7 +129,10 @@ dans la pile, et le bouton dit de qui vient ce qu'on va défaire.
 la soirée. Les téléphones demandent, il applique ou refuse avec le motif,
 il publie. Le relais ne connaît aucune règle et ne doit jamais en
 apprendre une ; les téléphones chargent le même moteur, en lecture seule.
-Une règle écrite à deux endroits finit par dire deux choses.
+Une règle écrite à deux endroits finit par dire deux choses. En ligne,
+quand l'écran principal est fermé, le serveur **range** les demandes dans
+une file sans les comprendre ; elles s'appliquent à l'ouverture. Seul ce
+qui ne touche aucune partie peut attendre ainsi (`DIFFERABLES`).
 
 ---
 
@@ -352,6 +364,31 @@ d'eux-mêmes en arrivant : voir `estVedette`. `tvCodes()` montre les codes
 de ceux qui ne sont pas encore reliés, et disparaît quand tout le monde
 l'est.
 
+### En ligne
+
+`14-enligne.js` et `demarrer_en_ligne()` dans `outils/serveur.py`. Ne sert
+que si la page est signée `data-serveur="ligne"`.
+
+- **Un lien secret fait l'organisateur** (`#o=`), rien d'autre. Derrière un
+  serveur web, toutes les requêtes ont la même adresse : ne jamais y
+  reconnaître Fred à son adresse. La clé quitte la barre d'adresse aussitôt
+  lue, ne s'affiche nulle part — cet écran finit sur la télé — et ne
+  s'écrit dans aucun journal.
+- **Un lien d'invitation pour tout le monde** (`#i=`), que Fred ferme ou
+  change quand il veut. On s'inscrit, on reçoit sa page. Rouvrir
+  l'invitation ramène à sa page.
+- **Un nom déjà pris attend la réponse de Fred** : même personne, ou
+  quelqu'un d'autre. Ne jamais relier d'office, n'importe qui pourrait
+  prendre la place d'un autre.
+- **La file se redonne tant qu'elle n'est pas confirmée**, donc chaque
+  demande doit pouvoir s'appliquer deux fois sans dommage.
+- **Quel navigateur a raison ?** `ouvrirEnLigne()` compare la dernière
+  version confirmée (`tourneo-accord`) à celle du serveur. Identique : ce
+  navigateur est à jour ou en avance. Différente : on reprend celle du
+  serveur, et ça s'annule.
+- **Une politique de contenu n'autorise que le script du fichier**, par son
+  empreinte. Donc aucun `onclick=` dans le HTML, jamais.
+
 ### Grand écran
 
 Au-delà de 900 px, l'application cesse d'être un téléphone étiré. La
@@ -441,8 +478,8 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 242 vérifications, sortie non nulle si échec
-python3 tests/relais.py          # 27 vérifications du relais des téléphones
+node tests/moteur.mjs            # 251 vérifications, sortie non nulle si échec
+python3 tests/relais.py          # 47 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
 ```
@@ -454,6 +491,15 @@ python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pil
 est fabriquée au build à partir de `assets/apercus/` — les photos en
 `.jpg`, les dessins en `.png`, une seule extension par clé. Ne pas la
 créer à la main.
+
+**Pousser sur `dev` met le site en ligne.** Le VPS regarde chaque minute,
+assemble, lance les deux suites et ne remplace la version en place que si
+tout passe et que la nouvelle répond. Ne pas pousser pendant une soirée :
+ça se remet tout seul, mais un redémarrage coupe les téléphones quelques
+secondes. Tout est dans `deploiement/`, mode d'emploi compris. Le script
+`deploiement/tourneo` tourne en administrateur et ne se met pas à jour
+tout seul, exprès : ce qui vient du dépôt ne s'exécute que sous
+l'utilisateur `tourneo`.
 
 Sous Windows, `tourneo.bat` lance le relais d'un double-clic. Pour servir
 le fichier sans relais, comme sur un hébergement :
@@ -479,8 +525,9 @@ n'a de toute façon pas besoin.
   et l'inverse. On passe de l'un à l'autre par *Exporter* puis *Importer*
   — la ligue voyage avec. C'est aussi pourquoi le port est fixe et que
   `localhost` est renvoyé vers `127.0.0.1`.
-- **Le relais fait confiance à l'ordinateur qui le porte**, et à lui seul,
-  pour tenir la soirée. Un autre appareil reçoit la page d'invité. Ne pas
+- **À la maison, le relais fait confiance à l'ordinateur qui le porte**, et
+  à lui seul, pour tenir la soirée. Ne jamais mettre ce mode-là derrière un
+  serveur web : tout visiteur deviendrait l'organisateur. Un autre appareil reçoit la page d'invité. Ne pas
   assouplir ça sans penser à qui d'autre est sur le Wi-Fi.
 - **La fenêtre miroir** (`#tv`) est en lecture seule et se synchronise
   par l'événement `storage`. Elle ne doit jamais écrire.
@@ -490,7 +537,7 @@ n'a de toute façon pas besoin.
 - **La ligue cumule par nom**, seul identifiant stable entre deux
   soirées. Une faute de frappe crée un joueur fantôme. Documenté dans
   l'interface, à ne pas « corriger » par des identifiants.
-- Le fichier construit pèse ~590 ko dont 237 ko d'images — 26 photos et
+- Le fichier construit pèse ~615 ko dont 237 ko d'images — 26 photos et
   3 dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
   cette raison ; c'est aussi pour ça qu'elles sont lissées avant
   l'encodage. Ne pas gonfler `COTE` sans regarder ce que ça coûte : les

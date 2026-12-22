@@ -1,0 +1,33 @@
+[Unit]
+Description=Tourneo, le relais de la soirée
+After=network.target
+
+[Service]
+User=tourneo
+Group=tourneo
+WorkingDirectory=/opt/tourneo/actuel
+ExecStart=/usr/bin/python3 -u outils/serveur.py --en-ligne https://@DOMAINE@ --port @PORT@ --donnees /var/lib/tourneo --sans-construire
+StateDirectory=tourneo
+StateDirectoryMode=0700
+UMask=0077
+Restart=always
+RestartSec=2
+MemoryMax=300M
+
+# Rien ne sort d'ici : le relais ne peut parler qu'à nginx, sur cette machine.
+IPAddressDeny=any
+IPAddressAllow=localhost
+# Et il ne peut écrire que dans /var/lib/tourneo.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+NoNewPrivileges=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -754,8 +754,9 @@ function chronoTexte(x){
 function vueJoueurs(){
   var relie = HOTE && direct.adresse;
   var h = entete("Autour de la table", "Qui est là.", relie
-    ? "Chacun vise son code avec l'appareil photo de son téléphone : il choisit ses parties et suit son score lui-même."
-    : null);
+    ? (LIGNE ? "Chacun s'inscrit par l'invitation, ou vise le code à côté de son nom. Ensuite, il choisit ses parties et suit son score lui-même."
+             : "Chacun vise son code avec l'appareil photo de son téléphone : il choisit ses parties et suit son score lui-même.")
+    : null) + blocInvitation();
   h += '<div class="carte"><div class="rangee" style="gap:9px">'+
     '<input type="text" id="nouveau-joueur" data-focus="nouveau-joueur" placeholder="Nom du joueur" autocomplete="off">'+
     '<button class="btn primaire" data-act="joueur-ajoute" style="flex:0 0 auto">Ajouter</button></div></div>';
@@ -785,11 +786,18 @@ function blocTelephones(){
   if (HOTE && lien.etat === "releve")
     return '<div class="avis grave"><strong>Une autre fenêtre tient la soirée.</strong> Celle-ci ne reçoit plus les téléphones. '+
       '<button class="btn mini" style="margin-top:9px" data-act="reprendre-main">Reprendre ici</button></div>';
+  if (HOTE && lien.etat === "refuse")
+    return '<div class="avis grave"><strong>Ce lien d\'organisateur n\'est plus bon.</strong> Ouvrez le nouveau dans ce navigateur. '+
+      'En attendant, la soirée est gardée ici.</div>';
+  if (HOTE && LIGNE && lien.etat === "coupe")
+    return '<div class="avis grave"><strong>Le lien avec le serveur est coupé.</strong> Vérifiez Internet, et ne fermez pas cette page. '+
+      'Continuez à pointer : tout est gardé ici et repartira dès que le lien revient.</div>';
   if (HOTE && lien.etat === "coupe")
     return '<div class="avis grave"><strong>Le lien avec les téléphones est coupé.</strong> La fenêtre noire de Tourneo s\'est-elle fermée ? '+
       'Relancez-la : tout reprend où c\'était, rien n\'est perdu.</div>';
   if (HOTE && lien.etat === "ok" && !direct.adresse)
     return '<div class="avis grave"><strong>Aucun réseau trouvé.</strong> Branchez cet ordinateur au Wi-Fi de la maison et les codes apparaîtront.</div>';
+  if (HOTE && LIGNE) return "";
   if (HOTE){
     if (lien.adresses.length < 2) return "";
     return '<div class="carte mince"><label class="champ" style="margin:0"><span class="nom">Adresse de cet ordinateur</span>'+
@@ -902,15 +910,21 @@ function vueReglages(){
 
   h += '<h2 class="titre">Données</h2><div class="carte">'+
     '<p class="petit sourdine" style="margin-top:0">'+(Stockage.dispo
-      ? 'Tout est enregistré dans ce navigateur au fil de la saisie. Exportez avant de changer d\'appareil.'
+      ? (LIGNE ? 'Tout est enregistré dans ce navigateur et sur votre serveur. Pour reprendre la soirée sur un autre appareil, ouvrez-y votre lien d\'organisateur. '+
+                 'Gardez-le pour vous : quiconque l\'a peut tenir la soirée.'
+               : 'Tout est enregistré dans ce navigateur au fil de la saisie. Exportez avant de changer d\'appareil.')
       : 'La sauvegarde locale est bloquée ici. Exportez régulièrement, ou téléchargez ce fichier et ouvrez-le directement.')+'</p>'+
     '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+
       '<button class="btn" data-act="exporte">Exporter en JSON</button>'+
       '<button class="btn" data-act="importe">Importer un fichier</button>'+
       '<button class="btn danger pousse" data-act="reinit">Tout effacer</button></div>'+
+    (LIGNE && HOTE ? '<hr class="sep"><div class="rangee" style="gap:9px;flex-wrap:wrap">'+
+      '<button class="btn" data-act="copier" data-v="organisateur">Copier mon lien d\'organisateur</button>'+
+      '<button class="btn pousse" data-act="quitter-appareil">Oublier la soirée sur cet appareil</button></div>' : '')+
     '<input type="file" id="fichier-import" accept="application/json,.json" hidden></div>';
 
   return h + '<div class="petit sourdine" style="text-align:center;padding:10px 0 20px">'+
-    (SERVEUR ? 'Tourneo &middot; les téléphones passent par votre Wi-Fi, rien ne sort de la maison.'
+    (LIGNE ? 'Tourneo &middot; la soirée vit dans ce navigateur et sur votre serveur, nulle part ailleurs.'
+     : SERVEUR ? 'Tourneo &middot; les téléphones passent par votre Wi-Fi, rien ne sort de la maison.'
              : 'Tourneo &middot; fonctionne hors ligne, aucune donnée ne quitte l\'appareil.')+'</div>';
 }

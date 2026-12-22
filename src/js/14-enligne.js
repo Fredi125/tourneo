@@ -1,0 +1,294 @@
+/* ==========================================================================
+   13 quater. EN LIGNE — ce qui ne sert que si le relais vit sur un serveur
+   Deux choses que la maison ne permet pas : s'inscrire avant la soirée, et
+   reprendre la soirée sur un autre appareil. Le serveur garde la dernière
+   soirée publiée et une file de demandes ; il n'en comprend aucune. C'est
+   l'écran principal qui les applique en s'ouvrant, avec ses propres règles.
+   ========================================================================== */
+
+/* --- Le lien d'invitation -------------------------------------------------
+   Un seul pour tout le monde, rangé à part comme les codes personnels : il ne
+   part pas dans un export et survit à une annulation. */
+function lireInvitation(){
+  try {
+    var o = JSON.parse(Stockage.lire(CLE_INVITATION) || "null");
+    if (o && o.code) return o;
+  } catch(e){}
+  return poserInvitation({ code:nouveauCode(), ouverte:true });
+}
+function poserInvitation(o){ Stockage.ecrire(CLE_INVITATION, JSON.stringify(o)); return o; }
+// Pour la télé, qui regarde sans jamais écrire.
+function invitationOuverte(){
+  if (!LIGNE || !RELIE || !Stockage.lire(CLE_INVITATION)) return "";
+  return lireInvitation().ouverte ? urlInvitation() : "";
+}
+function urlInvitation(){ return location.origin + "/#i=" + lireInvitation().code; }
+function basculerInvitation(){
+  var o = lireInvitation(); o.ouverte = !o.ouverte; poserInvitation(o);
+  publier(); rendre();
+}
+function changerInvitation(){
+  if (!confirm("Changer le lien d'invitation ?\n\nL'ancien ne fonctionnera plus. Ceux qui sont déjà inscrits gardent leur page.")) return;
+  poserInvitation({ code:nouveauCode(), ouverte:true });
+  publier(); rendre();
+}
+
+/* --- Ouvrir la soirée -----------------------------------------------------
+   Le serveur a peut-être mieux que ce navigateur : la soirée préparée sur un
+   autre appareil. Ou l'inverse : une fin de soirée pointée sans Internet. Le
+   numéro de la dernière version confirmée tranche. S'il n'a pas bougé, ce
+   navigateur est à jour ou en avance ; sinon, quelqu'un a publié depuis. */
+var file = { faits:[], traites:{}, attente:[], recue:[], nouveaux:[], instance:null };
+function hacher(t){
+  for (var h = 5381, i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function lireAccord(){
+  try { return JSON.parse(Stockage.lire(CLE_ACCORD) || "null"); } catch(e){ return null; }
+}
+function ouvrirEnLigne(){
+  appel("/api/hote/reprendre").then(function(r){
+    var accord = lireAccord();
+    if (r.etat && !(accord && accord.v === r.v)) adopterSoiree(r);
+    lien.repris = true;
+    publier(true);
+    rendreDoux();
+  }).catch(function(e){
+    if (e.statut === 403) return changerLien("refuse");
+    changerLien("coupe");
+    setTimeout(ouvrirEnLigne, 1500);
+  });
+}
+function adopterSoiree(r){
+  var avant = E.joueurs.length || E.epreuves.length ? instantane() : null, onglet = E.onglet;
+  Stockage.ecrire(CLE, JSON.stringify(r.etat));
+  charger();
+  E.onglet = onglet;
+  var c = lireCodes();
+  Object.keys(r.codes || {}).forEach(function(code){ c[r.codes[code]] = code; });
+  Stockage.ecrire(CLE_CODES, JSON.stringify(c));
+  if (r.prive){
+    if (Array.isArray(r.prive.archives)) ecrireArchives(r.prive.archives);
+    if (r.prive.invitation && r.prive.invitation.code) poserInvitation(r.prive.invitation);
+  }
+  adopterClameur(r.direct && r.direct.clameur);
+  memoriser(avant, "reprise");
+}
+
+/* --- Publier un peu plus --------------------------------------------------
+   Les archives et l'invitation suivent la soirée, à part : aucun téléphone ne
+   les reçoit. On ne les renvoie que si elles ont changé. */
+var privePublie = null;
+function supplementEnLigne(prise){
+  var inv = lireInvitation(), prive = { archives:lireArchives(), invitation:inv }, h = hacher(JSON.stringify(prive));
+  var plus = {};
+  if (prise || h !== privePublie){ plus.prive = prive; plus.invitation = inv.ouverte ? inv.code : ""; plus.h = h; }
+  if (file.faits.length) plus.faits = file.faits.slice();
+  return Object.keys(plus).length ? plus : null;
+}
+function confirmerEnLigne(plus, empreinte, v){
+  if (plus && plus.h) privePublie = plus.h;
+  if (plus && plus.faits) file.faits = file.faits.filter(function(n){ return plus.faits.indexOf(n) === -1; });
+  Stockage.ecrire(CLE_ACCORD, JSON.stringify({ v:v }));
+}
+
+/* --- La file --------------------------------------------------------------
+   Le serveur la renvoie en entier jusqu'à ce qu'on lui dise ce qui est fait :
+   une panne entre les deux redonne la même demande, jamais aucune. Chaque
+   geste doit donc pouvoir se faire deux fois sans dommage. */
+function joueurDuCode(code){
+  var c = lireCodes();
+  for (var i=0;i<E.joueurs.length;i++) if (c[E.joueurs[i].id] === code) return E.joueurs[i];
+  return null;
+}
+function memeNom(a, b){
+  function nu(t){ t = String(t).toLowerCase().trim(); return t.normalize ? t.normalize("NFD").replace(/[\u0300-\u036f]/g, "") : t; }
+  return nu(a) === nu(b);
+}
+function homonyme(nom){ return E.joueurs.filter(function(j){ return memeNom(j.nom, nom); })[0] || null; }
+
+function recevoirFile(recue, instance){
+  if (file.instance !== instance){ file.instance = instance; file.traites = {}; file.faits = []; }
+  var avant = JSON.stringify(E), faits = file.faits.length, attente = file.attente.length;
+  file.recue = recue; file.attente = [];
+  recue.forEach(function(g){
+    if (file.traites[g.n]) return;
+    var j = joueurDuCode(g.code);
+    if (g.type === "inscription"){
+      if (!j && homonyme(g.nom)){ file.attente.push(g); return; }   // à Fred de dire si c'est la même personne
+      if (!j) inscrire(g, null);
+    } else {
+      if (!j) return;                                               // son inscription n'est pas tranchée
+      try { traiterGeste({ type:g.type, ep:g.ep, val:g.val, j:j.id }); } catch(e){}
+    }
+    faitDansLaFile(g);
+  });
+  return JSON.stringify(E) !== avant || file.faits.length !== faits || file.attente.length !== attente;
+}
+function faitDansLaFile(g){ file.traites[g.n] = 1; file.faits.push(g.n); }
+
+/* Sert aussi aux téléphones, sur leur copie : celui qui vient de s'inscrire
+   voit tout de suite la page qu'il aura, sans attendre l'écran principal. */
+function poserInscription(g, j, identite){
+  if (!j){
+    j = { id:identite || id(), nom:g.nom, couleur:g.couleur || PALETTE[E.joueurs.length % PALETTE.length], cri:"" };
+    E.joueurs.push(j);
+  }
+  (g.envies || []).forEach(function(k){ var x = ep(k); if (x) declarerEnvie(x, j.id, true); });
+  return j;
+}
+function inscrire(g, j){
+  var avant = instantane();
+  j = poserInscription(g, j);
+  var c = lireCodes(); c[j.id] = g.code;
+  Stockage.ecrire(CLE_CODES, JSON.stringify(c));
+  file.nouveaux.push(j.id);
+  memoriser(avant, "inscription", j.nom, j.id + "|inscription");
+}
+// La réponse de Fred quand deux personnes portent le même nom.
+function trancherHomonyme(n, reponse){
+  var g = file.attente.filter(function(q){ return String(q.n) === String(n); })[0];
+  if (!g) return;
+  if (reponse === "meme") inscrire(g, homonyme(g.nom));
+  else if (reponse === "autre"){
+    for (var k=2; homonyme(g.nom+" "+k); k++);
+    inscrire(Object.assign({}, g, { nom:texteCourt(g.nom, LONGUEUR_NOM-3)+" "+k }), null);
+  }
+  faitDansLaFile(g);
+  recevoirFile(file.recue, file.instance);      // ses autres demandes attendaient derrière
+  Stockage.ecrire(CLE, JSON.stringify(E));
+  publier();
+}
+
+/* --- Dans l'onglet Joueurs ------------------------------------------------ */
+function blocInvitation(){
+  if (!LIGNE || !HOTE || lien.etat !== "ok") return "";
+  var o = lireInvitation(), u = urlInvitation();
+  var h = file.attente.map(function(g){
+    return '<div class="avis"><strong>'+esc(g.nom)+' vient de s\'inscrire</strong>, et ce nom est déjà dans la liste. C\'est la même personne ?'+
+      '<div class="rangee" style="gap:8px;flex-wrap:wrap;margin-top:10px">'+
+      '<button class="btn mini primaire" data-act="homonyme" data-v="meme" data-n="'+esc(g.n)+'">Oui, la même</button>'+
+      '<button class="btn mini" data-act="homonyme" data-v="autre" data-n="'+esc(g.n)+'">Non, quelqu\'un d\'autre</button>'+
+      '<button class="btn mini danger" data-act="homonyme" data-v="refus" data-n="'+esc(g.n)+'">Refuser</button></div></div>'; }).join("");
+  var venus = file.nouveaux.map(trouverJoueur).filter(Boolean).map(function(j){ return j.nom; });
+  h += '<div class="carte invitation">'+(o.ouverte
+      ? '<button class="code-joueur" data-act="montrer-invitation" aria-label="Agrandir le code d\'invitation">'+qrSVG(u, "Code d'invitation")+'</button>' : '')+
+    '<div class="fiche-champs"><div class="etiq">'+(o.ouverte ? "Lien d'invitation" : "Inscriptions fermées")+'</div>'+
+    '<p class="petit" style="margin:0">'+(o.ouverte
+      ? 'Envoyez-le à votre gang, même des jours avant. Chacun s\'inscrit et dit ce qui le tente, que cette page soit ouverte ou non.'
+      : 'Personne ne peut plus s\'inscrire. Ceux qui le sont déjà gardent leur page.')+'</p>'+
+    (o.ouverte ? '<code class="adresse">'+esc(u)+'</code>' : '')+
+    (venus.length ? '<p class="petit" style="margin:0;color:var(--joue)"><strong>Inscrits depuis l\'ouverture :</strong> '+esc(enumerer(venus))+'.</p>' : '')+
+    '<div class="rangee" style="gap:8px;flex-wrap:wrap">'+(o.ouverte
+      ? '<button class="btn mini primaire" data-act="copier" data-v="'+esc(u)+'">Copier le lien</button>' : '')+
+      '<button class="btn mini" data-act="invitation-bascule">'+(o.ouverte ? "Fermer les inscriptions" : "Rouvrir les inscriptions")+'</button>'+
+      (o.ouverte ? '<button class="btn mini" data-act="invitation-change">Changer le lien</button>' : '')+'</div></div></div>';
+  return h;
+}
+function copier(texte, bouton){
+  var dit = bouton.textContent;
+  function fini(ok){
+    if (!ok){ prompt("Copiez ce lien :", texte); return; }
+    bouton.textContent = "Copié";
+    setTimeout(function(){ bouton.textContent = dit; }, 1600);
+  }
+  try { navigator.clipboard.writeText(texte).then(function(){ fini(true); }, function(){ fini(false); }); }
+  catch(e){ fini(false); }
+}
+
+/* --- Dans les réglages ---------------------------------------------------- */
+function lienOrganisateur(){ return location.origin + "/#o=" + cleOrganisateur; }
+function quitterCetAppareil(){
+  if (lien.etat !== "ok" || lien.enCours){ alert("Le lien avec le serveur est coupé : ce qui est ici n'y est peut-être pas encore. Réessayez une fois le lien revenu."); return; }
+  if (!confirm("Oublier la soirée sur cet appareil ?\n\nElle reste sur le serveur. Il faudra votre lien d'organisateur pour la rouvrir.")) return;
+  clearTimeout(minuterieSauvegarde);
+  [CLE, CLE_ARCHIVES, CLE_CODES, CLE_DIRECT, CLE_CLAMEUR, CLE_INVITATION, CLE_ACCORD, CLE_ORGANISATEUR].forEach(function(k){ Stockage.effacer(k); });
+  location.reload();
+}
+
+/* Sur un téléphone : ses demandes en file, posées sur la copie qu'il affiche.
+   Même moteur, mêmes refus que ceux que donnera l'écran principal. */
+function appliquerMesDemandes(demandes, moi){
+  var j = moi ? trouverJoueur(moi) : null;
+  tel.enFile = false;
+  (demandes || []).forEach(function(g){
+    if (g.type === "inscription"){ tel.enFile = !j; j = poserInscription(g, j, "moi"); }
+    else if (j) traiterGeste({ type:g.type, ep:g.ep, val:g.val, j:j.id });
+  });
+  return j ? j.id : null;
+}
+
+/* ==========================================================================
+   LA PAGE D'INVITATION — sur le téléphone de quelqu'un qu'on attend
+   ========================================================================== */
+var inv = { etat:"attente", nom:"", couleur:"", envies:{}, envoi:false, message:"", autre:false };
+
+function ouvrirInvitation(){
+  appel("/api/invite/programme?i=" + INVITATION).then(function(r){
+    inv.etat = r.ferme ? "ferme" : "ok";
+    if (r.etat){
+      adopter(r.etat);
+      var prises = E.joueurs.map(function(j){ return String(j.couleur).toUpperCase(); });
+      inv.couleur = PALETTE.filter(function(c){ return prises.indexOf(c.toUpperCase()) === -1; })[0] || PALETTE[0];
+    }
+    rendreDoux();
+  }).catch(function(){
+    inv.etat = "coupe"; rendreDoux();
+    setTimeout(ouvrirInvitation, 2500);
+  });
+}
+function vueInvitation(){
+  var deja = Stockage.lire(CLE_MON_CODE);
+  if (deja && !inv.autre)
+    return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>Te revoilà.</h1><p>Tu as déjà ta page sur ce téléphone.</p>'+
+      '<button class="tel-choix joue plein" data-inv="ma-page"><span class="t"><b>Ouvrir ma page</b></span></button>'+
+      '<button class="btn lien" data-inv="autre">Inscrire quelqu\'un d\'autre</button></div>';
+  if (inv.etat === "ferme") return telPorte("Les inscriptions sont fermées", "Demande à l'organisateur s'il reste une place, ou un nouveau lien.");
+  if (inv.etat !== "ok") return telPorte(inv.etat === "coupe" ? "Pas de lien pour l'instant" : "Un instant",
+    inv.etat === "coupe" ? CONSEIL_LIEN+" On réessaie tout seul." : "On va chercher le programme.");
+
+  var jeux = E.epreuves.filter(function(x){ return x.statut === "a_venir" && !x.defi; });
+  var h = '<header class="tel-tete"><div class="tel-qui"><span class="sigle">Tourneo</span><h1>'+esc(E.nom || "Tournoi maison")+'</h1>'+
+      '<span>'+(E.joueurs.length ? pluriel(E.joueurs.length, "personne")+" déjà dans la liste" : "On n'attend que toi")+'</span></div></header>'+
+    '<section class="carte tel-carte"><label class="champ"><span class="nom">Ton nom</span>'+
+      '<input type="text" id="inv-nom" maxlength="'+LONGUEUR_NOM+'" value="'+esc(inv.nom)+'" autocomplete="given-name" enterkeyhint="done">'+
+      '<span class="aide">Déjà venu ? Mets le même nom que d\'habitude, tes points de la ligue suivront.</span></label>'+
+    '<span class="nom tel-etiquette" id="tel-couleurs">Ta couleur</span><div class="tel-couleurs" role="group" aria-labelledby="tel-couleurs">'+
+      PALETTE.map(function(c, i){
+        return '<button data-inv="couleur" data-val="'+c+'" style="background:'+c+'" aria-label="Couleur '+(i+1)+'" aria-pressed="'+(c === inv.couleur)+'"></button>';
+      }).join("")+'</div></section>';
+  if (jeux.length) h += entete("Au programme", "Qu'est-ce qui te tente ?", "Touche ce que tu veux jouer. Rien n'est coulé dans le béton : tu pourras changer d'idée.")+
+    '<div class="tel-liste">'+jeux.map(function(x){
+      var veut = !!inv.envies[x.id], places = Number(x.places) || 0;
+      return '<div class="tel-ligne">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+
+        esc(x.envies.length ? pluriel(x.envies.length, "intéressé") : (places ? places+" places" : "Ouvert à tous"))+'</span></span>'+
+        '<button class="tel-envie'+(veut?" actif":"")+'" data-inv="envie" data-val="'+esc(x.id)+'" aria-pressed="'+veut+'" aria-label="Je veux jouer à '+esc(x.nom)+'">'+
+        (veut ? "&#10003; Je joue" : "Je veux jouer")+'</button></div>'; }).join("")+'</div>';
+  h += '<button class="tel-choix joue plein tel-inscrire'+(inv.envoi ? " envoi" : "")+'" data-inv="inscrire"><span class="t"><b>Je m\'inscris</b></span></button>'+
+    '<p class="tel-pied">Pas de compte, pas de mot de passe.</p>';
+  if (inv.message) h += '<div class="tel-message" role="alert">'+esc(inv.message)+'</div>';
+  return h;
+}
+function clicInvitation(b){
+  var quoi = b.getAttribute("data-inv"), v = b.getAttribute("data-val"), champ = document.getElementById("inv-nom");
+  if (champ) inv.nom = champ.value;
+  inv.message = "";
+  if (quoi === "ma-page"){ location.hash = "#j=" + Stockage.lire(CLE_MON_CODE); return; }
+  if (quoi === "autre") inv.autre = true;
+  if (quoi === "couleur") inv.couleur = v;
+  if (quoi === "envie") inv.envies[v] = !inv.envies[v];
+  if (quoi === "inscrire"){
+    if (inv.envoi) return;
+    inv.nom = texteCourt(inv.nom, LONGUEUR_NOM);
+    if (!inv.nom){ inv.message = "Il manque ton nom."; rendreTelephone(); document.getElementById("inv-nom").focus(); return; }
+    inv.envoi = true;
+    appel("/api/invite/inscrire", { invitation:INVITATION, nom:inv.nom, couleur:inv.couleur,
+      envies:Object.keys(inv.envies).filter(function(k){ return inv.envies[k]; }) }).then(function(r){
+      inv.envoi = false;
+      if (!r.ok){ inv.message = r.texte || "Ça n'a pas passé. Réessaie."; rendreTelephone(); return; }
+      Stockage.ecrire(CLE_MON_CODE, r.code);
+      location.hash = "#j=" + r.code;                                // la page se recharge sur la sienne
+    }).catch(function(){ inv.envoi = false; inv.message = "Ça n'a pas passé. " + CONSEIL_LIEN; rendreTelephone(); });
+  }
+  rendreTelephone();
+}

@@ -5,7 +5,7 @@
    la télé. Ici on tutoie : une page, une personne.
    ========================================================================== */
 var tel = { cible:"", moi:null, etat:"attente", e:-1, d:-1, envoi:null, message:"", bon:false,
-            vus:0, bravosAEnvoyer:{}, coupure:null, profil:false };
+            vus:0, bravosAEnvoyer:{}, coupure:null, profil:false, enFile:false };
 
 /* --- Suivre la soirée ---------------------------------------------------- */
 function suivreSoiree(){
@@ -22,7 +22,9 @@ function suivreSoiree(){
       tel.d = r.d;
       direct.bravos = (r.direct && r.direct.bravos) || {};
       direct.clameur = (r.direct && r.direct.clameur) || null;
-      if (r.etat){ tel.e = r.e; adopter(r.etat); tel.moi = r.moi; }
+      if (r.etat){ tel.e = r.e; adopter(r.etat); tel.moi = appliquerMesDemandes(r.file, r.moi); }
+      if (r.inconnu && Stockage.lire(CLE_MON_CODE) === CODE_JOUEUR) Stockage.effacer(CLE_MON_CODE);
+      else if (tel.moi && !r.inconnu) Stockage.ecrire(CLE_MON_CODE, CODE_JOUEUR);
       tel.etat = r.attente ? "attente" : (r.inconnu ? "inconnu" : (r.hote ? "ok" : "absent"));
       if (r.inconnu || r.attente) tel.e = -1;
       if (r.etat || avant !== tel.etat) rendreDoux(); else majBravos();
@@ -70,7 +72,7 @@ function demandeSuivante(){
     demandeSuivante();
   }).catch(function(){
     tel.envoi = null; filDemandes = [];
-    annoncer("Le lien est coupé. Vérifie que ton téléphone est sur le Wi-Fi de la maison.");
+    annoncer("Le lien est coupé. " + CONSEIL_LIEN);
     rendreDoux();
   });
 }
@@ -105,12 +107,15 @@ function applaudir(epId, bouton){
 function rendreTelephone(){
   var racine = document.getElementById("telephone");
   var moi = tel.moi && trouverJoueur(tel.moi);
-  if (!CODE_JOUEUR) racine.innerHTML = telPorte("Scanne ton code",
+  if (INVITATION) racine.innerHTML = vueInvitation();
+  else if (!CODE_JOUEUR && LIGNE) racine.innerHTML = telPorte("C'est par invitation",
+    "Ouvre le lien que l'organisateur t'a envoyé, ou vise le code à côté de ton nom sur la télé.");
+  else if (!CODE_JOUEUR) racine.innerHTML = telPorte("Scanne ton code",
     "Chaque joueur a le sien, à côté de son nom sur l'écran principal et sur la télé. Ouvre l'appareil photo et vise-le.");
   else if (tel.etat === "inconnu") racine.innerHTML = telPorte("Ce code ne sert plus",
     "Demande à l'organisateur de te montrer le nouveau, à côté de ton nom dans l'onglet Joueurs.");
   else if (!moi) racine.innerHTML = telPorte(tel.etat === "coupe" ? "Pas de lien pour l'instant" : "Un instant",
-    tel.etat === "coupe" ? "Vérifie que ton téléphone est sur le Wi-Fi de la maison. On réessaie tout seul."
+    tel.etat === "coupe" ? CONSEIL_LIEN+" On réessaie tout seul."
                          : "On attend l'écran principal. Ta page s'ouvrira toute seule.");
   else racine.innerHTML = vueTelephone(moi);
   var aFaire = moi && (defisPour(moi.id).length || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
@@ -130,28 +135,41 @@ function vueTelephone(moi){
 
   var h = '<header class="tel-tete">'+jeton(moi.id, true)+
     '<div class="tel-qui"><h1>'+esc(moi.nom)+'</h1><span>'+esc(E.nom || "Tournoi maison")+'</span></div></header>';
-  if (tel.etat === "absent" || tel.etat === "coupe")
-    h += '<div class="avis grave" role="status">'+(tel.etat === "coupe"
-      ? "Le lien est coupé. Vérifie que tu es sur le Wi-Fi de la maison : ça reviendra tout seul."
-      : "L'écran principal est fermé. Tu peux regarder, tes choix devront attendre.")+'</div>';
+  if (tel.etat === "coupe")
+    h += '<div class="avis grave" role="status">Le lien est coupé. '+CONSEIL_LIEN+' Ça reviendra tout seul.</div>';
+  else if (LIGNE) h += telAvantSoiree(moi, enJeu.length + ouverts.length + finis.length);
+  else if (tel.etat === "absent")
+    h += '<div class="avis grave" role="status">L\'écran principal est fermé. Tu peux regarder, tes choix devront attendre.</div>';
   h += telScore(moi) + telMesPrix(moi) + defisPour(moi.id).map(telDefiRecu).join("");
 
   if (ouverts.length) h += entete("À toi", ouverts.length > 1 ? "Fais tes choix." : "Fais ton choix.")+
     ouverts.map(function(x){ return telChoix(x, moi); }).join("");
   if (enJeu.length) h += entete("En ce moment", "Ça joue.")+
     enJeu.map(function(x){ return telEnJeu(x, moi); }).join("");
-  if (!ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
+  if (!(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
     h += '<div class="carte tel-calme">Rien à décider pour l\'instant. La prochaine partie s\'ouvrira ici toute seule.</div>';
 
   if (aVenir.length) h += entete("À venir", "Ce qui s'en vient.", "Dis ce qui te tente : tu seras inscrit dès l'ouverture.")+
     '<div class="tel-liste">'+aVenir.map(function(x){ return telAVenir(x, moi); }).join("")+'</div>';
-  h += telLancerDefi(moi);
+  if (!LIGNE || tel.etat === "ok") h += telLancerDefi(moi);
   if (finis.length) h += entete("Déjà joué", "Ce que tu as fait.")+
     '<div class="tel-liste">'+finis.map(function(x){ return telFini(x, moi); }).join("")+'</div>';
 
   h += telClassement(moi) + telProfil(moi);
   if (tel.message) h += '<div class="tel-message'+(tel.bon ? ' bon' : '')+'" role="alert">'+esc(tel.message)+'</div>';
   return h;
+}
+
+/* En ligne, la page vit bien avant la soirée. On dit ce qui est noté et
+   comment revenir, plutôt que d'annoncer une panne qui n'en est pas une. */
+function telAvantSoiree(moi, commence){
+  if (tel.enFile)
+    return '<div class="avis info" role="status"><strong>C\'est noté, '+esc(moi.nom)+'.</strong> L\'organisateur verra ton inscription en ouvrant la soirée. '+
+      'Pour revenir ici, rouvre simplement l\'invitation.</div>';
+  if (tel.etat !== "absent") return "";
+  return '<div class="avis info" role="status">'+(commence
+    ? "L'écran principal est fermé pour l'instant. Ce qui te tente pour la suite est noté quand même."
+    : "La soirée n'est pas encore ouverte. Dis déjà ce qui te tente : c'est noté.")+'</div>';
 }
 
 function avanceTexte(n){ return fmt(n)+" point"+(n > 1 ? "s" : ""); }
@@ -162,7 +180,7 @@ function telScore(moi){
       '<span>Tes points s\'accumulent en silence. Tout se révèle à la fin.</span></div></section>';
   var cl = classement(), i = cl.map(function(r){ return r.joueur.id; }).indexOf(moi.id), r = cl[i];
   var commence = cl.length && cl[0].total > 0, ecart = commence ? arrondir(cl[0].total - r.total) : 0;
-  var place = !commence ? "La soirée commence"
+  var place = !commence ? (LIGNE && tel.etat !== "ok" ? "La soirée s'en vient" : "La soirée commence")
     : (i === 0 ? "Tu mènes" : ordinal(i+1)+" sur "+cl.length);
   var detail = !commence ? "Tes points s'afficheront ici en direct."
     : (i === 0 ? (cl[1] ? (arrondir(r.total - cl[1].total) > 0 ? avanceTexte(arrondir(r.total - cl[1].total))+" d'avance sur "+cl[1].joueur.nom : "à égalité avec "+cl[1].joueur.nom) : "")
@@ -344,13 +362,19 @@ function telProfil(moi){
       PALETTE.map(function(c, i){
         return '<button data-tel="couleur" data-val="'+c+'" data-cle="couleur'+i+'" style="background:'+c+'" aria-label="Couleur '+(i+1)+'" aria-pressed="'+(c.toUpperCase()===actuelle)+'"></button>';
       }).join("")+'</div></section>'+
-    '<p class="tel-pied">Tourneo &middot; rien ne sort de la maison.</p>';
+    '<p class="tel-pied">Tourneo &middot; '+(LIGNE ? "ton nom et tes points restent sur le serveur de l\'organisateur" : "rien ne sort de la maison")+'.</p>';
 }
 
 /* --- Démarrer ------------------------------------------------------------- */
 function demarrerTelephone(){
   document.body.classList.add("telephone");
+  // Revenu par l'adresse toute nue : on le ramène à sa page.
+  if (!CODE_JOUEUR && !INVITATION && Stockage.lire(CLE_MON_CODE)){
+    location.replace("#j=" + Stockage.lire(CLE_MON_CODE)); location.reload(); return;
+  }
   document.addEventListener("click", function(evt){
+    var i = evt.target.closest("[data-inv]");
+    if (i){ clicInvitation(i); return; }
     var b = evt.target.closest("[data-tel]");
     if (!b) return;
     var type = b.getAttribute("data-tel"), o = { ep:b.getAttribute("data-ep"), p:b.getAttribute("data-p") };
@@ -372,7 +396,7 @@ function demarrerTelephone(){
     demander(champ, { val:v });
   });
   document.addEventListener("keydown", function(e){
-    if (e.key === "Enter" && e.target.getAttribute && e.target.getAttribute("data-tel-champ")) e.target.blur();
+    if (e.key === "Enter" && e.target.getAttribute && (e.target.id === "inv-nom" || e.target.getAttribute("data-tel-champ"))) e.target.blur();
   });
   // Au réveil du téléphone, on n'attend pas qu'une vieille requête expire.
   document.addEventListener("visibilitychange", function(){
@@ -384,5 +408,6 @@ function demarrerTelephone(){
   window.addEventListener("hashchange", function(){ location.reload(); });
   surveillerLaMain();
   rendreTelephone();
-  if (CODE_JOUEUR) suivreSoiree();
+  if (INVITATION) ouvrirInvitation();
+  else if (CODE_JOUEUR) suivreSoiree();
 }

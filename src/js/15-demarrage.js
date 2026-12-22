@@ -82,7 +82,11 @@ if (!TELEPHONE){
   charger();
   if (MIROIR){ lireDirect(); ouvrirTV(); }
   else {
-    if (HOTE){ surveillerLaMain(); publier(true); }
+    if (HOTE) surveillerLaMain();
+    if (HOTE && LIGNE){
+      ouvrirEnLigne();
+      window.addEventListener("hashchange", function(){ location.reload(); });   // un nouveau lien d'organisateur
+    } else if (HOTE) publier(true);
     rendre();
   }
 }

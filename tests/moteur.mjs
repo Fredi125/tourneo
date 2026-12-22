@@ -81,6 +81,7 @@ const EXPORTS = [
   "pairesAlliance", "traiterGeste", "compterBravos", "bravosDe", "codeDe", "etatPublic", "vueTelephone", "tvDuel",
   "qrMatrice", "qrSVG", "reprendreArchives", "lancerDefi", "repondreDefi", "retirerDefi", "jeuxDefiables", "defisLances",
   "lesPrix", "prixVisibles", "placesAuFil", "noterClameur", "nomsPrix", "tvPrix", "tvDefi", "fois", "enumerer", "SERVEUR", "HOTE", "TELEPHONE",
+  "recevoirFile", "trancherHomonyme", "file:()=>file", "blocInvitation", "invitationOuverte", "LIGNE",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
@@ -832,6 +833,32 @@ groupe("Rendu de toutes les vues");
   verifie("tvAlliances", A.tvAlliances().length > 40);
   verifie("récapitulatif", A.dessinerRecap().startsWith("data:image"));
   verifie("panneaux TV disponibles", A.panneauxDisponibles().length >= 3);
+}
+
+/* ── 10 bis. En ligne ───────────────────────────────────────────────── */
+groupe("Inscriptions à l'avance");
+{
+  const E = neuf(["Ariane", "Marie"]), f = A.file();
+  E.epreuves = [A.normaliserEpreuve({ id: "g", nom: "Catan" }), A.normaliserEpreuve({ id: "h", nom: "Dards", statut: "en_jeu", participants: ["j0"] })];
+  const lot = [{ n: 1, type: "inscription", code: "ZZZ", nom: "Zoé", couleur: "#2F7FD1", envies: ["g", "h", "fantome"] },
+               { n: 2, type: "inscription", code: "MMM", nom: "MARIÉ", couleur: "", envies: [] },
+               { n: 3, type: "envie", code: "MMM", ep: "g", val: true },
+               { n: 4, type: "cri", code: "ZZZ", val: "Yé" }, { n: 5, type: "envie", code: "PERDU", ep: "g", val: true }];
+  A.recevoirFile(lot, "i1");
+  const zoe = E.joueurs[2];
+  verifie("on entre dans la soirée avec ses envies", zoe && zoe.nom === "Zoé" && zoe.cri === "Yé" && A.codeDe(zoe.id) === "ZZZ" && E.epreuves[0].envies.includes(zoe.id));
+  egal("sans toucher à une partie déjà lancée", E.epreuves[1].participants, ["j0"]);
+  egal("un homonyme attend la réponse de l'organisateur", [E.joueurs.length, f.attente.map((g) => g.n)], [3, [2]]);
+  verifie("et ses autres demandes attendent derrière", !f.faits.includes(3) && !E.epreuves[0].envies.includes("j1"));
+  A.recevoirFile(lot, "i2");
+  egal("une demande reçue deux fois ne compte qu'une fois", [E.joueurs.length, E.epreuves[0].envies.length], [3, 1]);
+  A.trancherHomonyme(2, "meme");
+  verifie("« la même personne » reprend sa place et ses envies", E.joueurs.length === 3 && A.codeDe("j1") === "MMM" && E.epreuves[0].envies.includes("j1") && E.joueurs[1].nom === "Marie");
+  A.recevoirFile([{ n: 9, type: "inscription", code: "NNN", nom: "Marie", envies: [] }], "i2"); A.trancherHomonyme(9, "autre");
+  egal("« quelqu'un d'autre » reçoit un nom distinct", E.joueurs[3].nom, "Marie 2");
+  A.annuler();
+  egal("une inscription s'annule", A.getE().joueurs.length, 3);
+  verifie("rien de tout ça n'existe dans le fichier ouvert seul", !A.LIGNE && A.blocInvitation() === "" && A.invitationOuverte() === "");
 }
 
 /* ── 11. Charte visuelle ────────────────────────────────────────────── */

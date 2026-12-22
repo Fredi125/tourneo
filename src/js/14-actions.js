@@ -203,6 +203,15 @@ function traiterClic(a, b){
     case "montrer-code": ouvrirCode(b.getAttribute("data-j")); return;
     case "reprendre-main": prendreLaMain(); return;
 
+    /* en ligne */
+    case "montrer-invitation": montrerCode("Inscris-toi", "Code d'invitation", urlInvitation()); return;
+    case "invitation-bascule": basculerInvitation(); return;
+    case "invitation-change": changerInvitation(); return;
+    case "homonyme": trancherHomonyme(b.getAttribute("data-n"), b.getAttribute("data-v")); break;
+    // Le lien d'organisateur ne s'affiche jamais : la télé montre cet écran.
+    case "copier": copier(b.getAttribute("data-v") === "organisateur" ? lienOrganisateur() : b.getAttribute("data-v"), b); return;
+    case "quitter-appareil": quitterCetAppareil(); return;
+
     /* déroulement */
     case "statut":
       val = b.getAttribute("data-val");

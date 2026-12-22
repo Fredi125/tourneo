@@ -509,6 +509,8 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .code-joueur:hover{border-color:var(--encre)}
 .code-joueur:active{transform:scale(.98)}
 @media (max-width:560px){.code-joueur{width:104px}}
+.invitation{display:flex;align-items:center;gap:15px;padding:13px;border-color:var(--encre-pale);background:var(--teinte-encre)}
+.adresse{font-family:var(--mono);font-size:.82rem;color:var(--encre);word-break:break-all;user-select:all}
 .presence{display:inline-flex;align-items:center;gap:7px;font-size:.78rem;color:var(--sourdine)}
 .presence::before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid var(--sourdine)}
 .presence.la{color:var(--joue);font-weight:650}
@@ -661,6 +663,10 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-porte .sigle{font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;font-weight:800;color:var(--encre)}
 .tel-porte h1{margin:0;font-size:2.1rem;font-weight:800;letter-spacing:-.04em;line-height:1.08}
 .tel-porte p{margin:0;font-size:1.08rem;line-height:1.55;color:var(--sourdine)}
+.tel-porte .tel-choix{margin-top:10px}
+.tel-qui .sigle{display:block;font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;font-weight:800;color:var(--encre)}
+.tel-inscrire{margin-top:22px;justify-content:center;text-align:center;min-height:66px}
+.tel-inscrire b{font-size:1.2rem}
 .tel-pied{text-align:center;color:var(--sourdine);font-size:.8rem;margin:20px 0 0}
 
 /* ── Le podium ────────────────────────────────────────────────────────

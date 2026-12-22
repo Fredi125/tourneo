@@ -15,7 +15,7 @@ function duelsEnCours(){
 }
 // Ceux dont le téléphone n'est pas encore relié. Vide sans relais.
 function aRelier(){
-  if (SERVEUR !== "hote" || !direct.adresse) return [];
+  if (!RELIE || !direct.adresse) return [];
   return E.joueurs.filter(function(j){ return !estConnecte(j.id); });
 }
 
@@ -25,7 +25,7 @@ function panneauxDisponibles(){
     if (x.defi && x.statut === "a_venir") p.push({ id:"defi-"+x.id, lib:"Défi relevé", ep:x });
   });
   if (prixVisibles() && lesPrix().length) p.unshift({ id:"prix", lib:"Les prix de la soirée" });
-  var codes = aRelier().length ? [{ id:"codes", lib:"Scanne ton code" }] : [];
+  var codes = aRelier().length || invitationOuverte() && !E.epreuves.some(function(x){ return x.statut !== "a_venir"; }) ? [{ id:"codes", lib:"Scanne ton code" }] : [];
   // Avant le premier résultat, relier tout le monde passe devant un
   // classement où chacun est à zéro. Ensuite, les codes ferment la marche.
   var debut = !E.epreuves.some(function(x){ return calculerEpreuve(x).classee; });
@@ -146,10 +146,12 @@ function tvPrix(entre){
 
 function tvCodes(){
   var qui = aRelier().slice(0,12);
-  return '<div class="tv-codes'+(qui.length <= 3 ? ' peu' : '')+'">'+qui.map(function(j){
+  var inviter = invitationOuverte();
+  return '<div class="tv-codes'+(qui.length + (inviter ? 1 : 0) <= 3 ? ' peu' : '')+'">'+qui.map(function(j){
     return '<div class="tv-code">'+qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'<div class="nm">'+jeton(j.id)+esc(j.nom)+'</div></div>';
-  }).join("")+'</div><div class="tv-consigne"><b>Ouvre l\'appareil photo et vise ton nom.</b> '+
-    'Tu choisis tes parties et tu suis ton score sur ton téléphone. Il faut être sur le Wi-Fi de la maison.</div>';
+  }).join("")+(inviter ? '<div class="tv-code nouveau">'+qrSVG(inviter, "Code d'invitation")+'<div class="nm">Pas encore inscrit ?</div></div>' : '')+
+    '</div><div class="tv-consigne"><b>'+(qui.length ? "Ouvre l'appareil photo et vise ton nom." : "Ouvre l'appareil photo et inscris-toi.")+'</b> '+
+    'Tu choisis tes parties et tu suis ton score sur ton téléphone.'+(LIGNE ? '' : ' Il faut être sur le Wi-Fi de la maison.')+'</div>';
 }
 
 function tvClassement(){

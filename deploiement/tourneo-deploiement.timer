@@ -1,0 +1,10 @@
+[Unit]
+Description=Tourneo, regarde chaque minute si une nouvelle version est poussée
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
