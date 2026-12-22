@@ -20,6 +20,7 @@ function couleurReprise(c){
 }
 function normaliserJoueur(j){
   if (j && j.couleur) j.couleur = couleurReprise(j.couleur);
+  if (j) j.portrait = portraitPropre(j.portrait);
   return j;
 }
 
@@ -134,6 +135,7 @@ var brouillonDefi  = null;  // { de, a, jeu } pendant qu'on compose un défi à 
 var motifDefi      = "";
 var brouillonJeu   = null;  // { j } pendant qu'on note la proposition de quelqu'un
 var motifJeu       = "";
+var portraitOuvert = null;  // id du joueur dont on change la tête, à l'écran principal
 var propOuverte    = null;  // id de la proposition dont on coche les inscrits
 var jeuDeploye     = null;  // id du jeu ouvert dans « En jeu » ; null = au choix de jeuActif()
 
@@ -172,7 +174,7 @@ var LIB_ACTION = {
   "r-inter":"le changement de réglage", "profil":"le changement de règles",
   "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
-  "joueur-cri":"le changement de cri de ralliement",
+  "joueur-cri":"le changement de cri de ralliement", "portrait":"le changement de photo",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
   "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
   "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",

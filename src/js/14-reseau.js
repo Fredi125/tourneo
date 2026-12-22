@@ -160,6 +160,7 @@ function recevoir(r){
   if (reponses.length) appel("/api/hote/repondre", { session:lien.session, reponses:reponses }).catch(function(){});
   if (LIGNE && recevoirFile(r.file || [], r.instance)) bouge = true;
 
+  rapatrierPortraits();
   if (bouge){
     Stockage.ecrire(CLE, JSON.stringify(E));   // la fenêtre miroir n'attend pas la minuterie
     publier();
@@ -176,7 +177,7 @@ function recevoir(r){
    Retourne null, ou le motif du refus. */
 var ACTION_GESTE = { envie:"envie", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
                      passe:"declare-passe", vide:"declare-vide", propose:"proposer", apporte:"apport", "propose-retire":"prop-ecarter", defier:"defi-lancer", "defi-oui":"defi-oui",
-                     "defi-non":"defi-non", "defi-retirer":"defi-retirer", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri" };
+                     "defi-non":"defi-non", "defi-retirer":"defi-retirer", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri", portrait:"portrait" };
 function traiterGeste(g){
   var j = trouverJoueur(g.j);
   if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
@@ -208,6 +209,9 @@ function traiterGeste(g){
       if (/^#[0-9a-f]{6}$/i.test(String(g.val))) j.couleur = String(g.val); else refus = "Couleur inconnue.";
       break;
     case "cri": j.cri = texteCourt(g.val, LONGUEUR_CRI); break;
+    case "portrait":
+      if (g.val && !portraitPropre(g.val)) refus = "Portrait inconnu."; else j.portrait = portraitPropre(g.val);
+      break;
     default: return "Geste inconnu.";
   }
   memoriser(avant, ACTION_GESTE[g.type], auteur, j.id + "|" + (surJeu ? x.id : g.type));

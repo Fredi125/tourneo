@@ -252,13 +252,23 @@ function tvAlliances(){
     var anc = cosA > 0.3 ? "start" : (cosA < -0.3 ? "end" : "middle");
     s += '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="21" fill="'+esc(j.couleur)+'"/>'+
       '<text x="'+p.x.toFixed(1)+'" y="'+(p.y+6).toFixed(1)+'" text-anchor="middle" font-family="system-ui,sans-serif" '+
-      'font-size="17" font-weight="800" fill="'+(estPale(j.couleur) ? jetonCSS("--texte","#15181D") : jetonCSS("--sur-encre","#FFFFFF"))+'">'+esc(initiales(j.nom))+'</text>'+
+      'font-size="17" font-weight="800" fill="'+(estPale(j.couleur) ? jetonCSS("--texte","#15181D") : jetonCSS("--sur-encre","#FFFFFF"))+'">'+esc(initiales(j.nom))+'</text>'+portraitSVG(j, p.x, p.y, 21)+
       '<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anc+'" dominant-baseline="middle" '+
       'font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="'+jetonCSS("--texte","#15181D")+'">'+esc(j.nom)+'</text>'+
       '<text x="'+lx.toFixed(1)+'" y="'+(ly+22).toFixed(1)+'" text-anchor="'+anc+'" dominant-baseline="middle" '+
       'font-family="system-ui,sans-serif" font-size="15" fill="'+jetonCSS("--sourdine","#5F6875")+'">'+liens+' lien'+(liens>1?'s':'')+'</text>';
   });
   return s + '</svg>';
+}
+
+// La tête par-dessus les initiales, l'anneau de couleur autour.
+function portraitSVG(j, x, y, r){
+  var src = vuePortrait(j.portrait), i = r - 2.5;
+  if (!src) return "";
+  return '<clipPath id="tete-'+esc(j.id)+'"><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+i+'"/></clipPath>'+
+    (j.portrait.charAt(0) === ":" ? '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+i+'" fill="'+jetonCSS("--surface","#FFFFFF")+'"/>'+
+      '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+i+'" fill="'+esc(j.couleur)+'" opacity=".24"/>' : '')+
+    '<image href="'+esc(src)+'" x="'+(x-i).toFixed(1)+'" y="'+(y-i).toFixed(1)+'" width="'+(2*i)+'" height="'+(2*i)+'" clip-path="url(#tete-'+esc(j.id)+')" preserveAspectRatio="xMidYMid slice"/>';
 }
 
 function tvSaillants(){

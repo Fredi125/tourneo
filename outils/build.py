@@ -17,6 +17,7 @@ SRC, DIST = RACINE / "src", RACINE / "dist"
 APERCUS = RACINE / "assets" / "apercus"
 APERCUS_PERSO = APERCUS / "perso"
 COUVERTURES = RACINE / "assets" / "couvertures"
+AVATARS = RACINE / "assets" / "avatars"
 PUBLIC = RACINE / "public"
 
 
@@ -64,7 +65,15 @@ def banque_couvertures():
     lignes = [f'  "{f.stem}":"data:image/webp;base64,{base64.b64encode(f.read_bytes()).decode()}"'
               for f in sorted(COUVERTURES.glob("*.webp"))]
     return ("// Illustrations originales, une par jeu : assets/couvertures/.\n"
-            "var COUVERTURES = {\n" + ",\n".join(lignes) + "\n};")
+            "var COUVERTURES = {\n" + ",\n".join(lignes) + "\n};\n" + banque_avatars())
+
+
+def banque_avatars():
+    """Les personnages qu'un joueur peut prendre pour portrait."""
+    lignes = [f'  {f.stem}:"data:image/svg+xml;base64,{base64.b64encode(f.read_bytes().strip()).decode()}"'
+              for f in sorted(AVATARS.glob("*.svg"))]
+    return ("// Personnages dessinés pour Tourneo : assets/avatars/.\n"
+            "var AVATARS = {\n" + ",\n".join(lignes) + "\n};")
 
 
 def script():

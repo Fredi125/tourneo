@@ -16,7 +16,7 @@ function soireeModele(){
   }
   var e = etatDepuis({
     nom:"Une soirée d'exemple", soiree:"modele", compteurFin:3,
-    joueurs:noms.map(function(n, i){ return { id:"m"+i, nom:n, couleur:PALETTE[i], cri:"" }; })
+    joueurs:noms.map(function(n, i){ return { id:"m"+i, nom:n, couleur:PALETTE[i], cri:"", portrait:[":renard", ":hibou", ":licorne", ":ours", ":grenouille"][i] }; })
   });
   e.epreuves = [
     fini("Mario Kart", [0, 2, 1, 3], { m4:"m0" }, 1),

@@ -53,8 +53,8 @@ function defisPour(j){ return defisEnAttente().filter(function(d){ return d.a ==
 // Une demande à la fois, dans l'ordre : changer son nom puis toucher une
 // couleur, c'est deux gestes d'affilée, et les deux comptent.
 var filDemandes = [];
-function demander(type, donnees, cle, succes){
-  if (filDemandes.length < 6) filDemandes.push({ type:type, donnees:donnees, cle:cle || type, succes:succes });
+function demander(type, donnees, cle, succes, echec){
+  if (filDemandes.length < 6) filDemandes.push({ type:type, donnees:donnees, cle:cle || type, succes:succes, echec:echec });
   if (!tel.envoi) demandeSuivante();
 }
 function demandeSuivante(){
@@ -65,12 +65,13 @@ function demandeSuivante(){
   rendreDoux();
   appel("/api/joueur/geste", Object.assign({ code:CODE_JOUEUR, type:type }, donnees)).then(function(r){
     tel.envoi = null;
-    if (!r.ok) annoncer(r.texte || "Ça n'a pas passé. Réessaie.");
+    if (!r.ok){ if (d.echec) d.echec(); annoncer(r.texte || "Ça n'a pas passé. Réessaie."); }
     else if (d.succes) annoncer(d.succes, true);
     rendreDoux();
     demandeSuivante();
   }).catch(function(){
     tel.envoi = null; filDemandes = [];
+    if (d.echec) d.echec();
     annoncer("Le lien est coupé. " + CONSEIL_LIEN);
     rendreDoux();
   });
@@ -136,7 +137,7 @@ function vueTelephone(moi){
   var finis    = E.epreuves.filter(function(x){ return x.statut === "terminee"; })
                            .sort(function(a,b){ return (b.rangFin||0) - (a.rangFin||0); });
 
-  var h = '<header class="tel-tete">'+jeton(moi.id, true)+
+  var h = '<header class="tel-tete"><button class="portrait-bouton" data-tel="profil" aria-label="Changer ta photo">'+jeton(moi.id, true)+'<span class="insigne">'+APPAREIL+'</span></button>'+
     '<div class="tel-qui"><h1>'+esc(moi.nom)+'</h1><span>'+esc(E.nom || "Tournoi maison")+'</span></div></header>';
   if (tel.etat === "coupe")
     h += '<div class="avis grave" role="status">Le lien est coupé. '+CONSEIL_LIEN+' Ça reviendra tout seul.</div>';
@@ -468,7 +469,8 @@ function telRegles(){ return entete("Les règles", "Comment ça compte.") + tuil
 
 function telProfil(moi){
   var actuelle = String(moi.couleur).toUpperCase();
-  return entete("Ton profil", "À ton goût.")+'<section class="carte tel-carte">'+
+  return '<div id="tel-profil">'+entete("Ton profil", "À ton goût.")+'</div><section class="carte tel-carte">'+
+    '<span class="nom tel-etiquette">Ta photo, ou un personnage</span>'+choixPortrait(moi, "data-tel")+
     '<label class="champ"><span class="nom">Ton nom</span><input type="text" data-tel-champ="nom" maxlength="'+LONGUEUR_NOM+'" value="'+esc(moi.nom)+'" autocomplete="off" enterkeyhint="done">'+
       '<span class="aide">Garde la même orthographe d\'une soirée à l\'autre : c\'est elle qui relie tes points dans la ligue.</span></label>'+
     '<label class="champ"><span class="nom">Ton cri de ralliement</span><input type="text" data-tel-champ="cri" maxlength="'+LONGUEUR_CRI+'" value="'+esc(moi.cri||"")+'" placeholder="Pas de pitié !" autocomplete="off" enterkeyhint="done">'+
@@ -477,7 +479,17 @@ function telProfil(moi){
       PALETTE.map(function(c, i){
         return '<button data-tel="couleur" data-val="'+c+'" data-cle="couleur'+i+'" style="background:'+c+'" aria-label="Couleur '+(i+1)+'" aria-pressed="'+(c.toUpperCase()===actuelle)+'"></button>';
       }).join("")+'</div></section>'+
-    '<p class="tel-pied">Tourneo &middot; '+(LIGNE ? "ton nom et tes points restent sur le serveur de l\'organisateur" : "rien ne sort de la maison")+'.</p>';
+    '<p class="tel-pied">Tourneo &middot; '+(LIGNE ? "ton nom, ta photo et tes points restent sur le serveur de l\'organisateur" : "rien ne sort de la maison")+'.</p>';
+}
+
+// On la montre tout de suite ; si elle ne passe pas, l'ancienne revient.
+function changerPortrait(p){
+  var moi = trouverJoueur(tel.moi), avant = moi && moi.portrait, photo = p.indexOf("data:") === 0;
+  if (!moi || p === avant) return;
+  moi.portrait = p;
+  demander("portrait", { val:photo ? "" : p, image:photo ? p : "" }, "portrait", photo ? "C'est ta nouvelle photo." : "", function(){
+    var m = trouverJoueur(tel.moi); if (m && m.portrait === p) m.portrait = avant;
+  });
 }
 
 /* --- Démarrer ------------------------------------------------------------- */
@@ -496,6 +508,14 @@ function demarrerTelephone(){
     if (b.getAttribute("data-refus")){ annoncer(b.getAttribute("data-refus")); rendreDoux(); return; }
     if (type === "cible"){ tel.cible = tel.cible === o.p ? "" : o.p; rendreDoux(); return; }
     if (type === "bravo"){ applaudir(o.ep, b); return; }
+    if (type === "profil"){ document.getElementById("tel-profil").scrollIntoView({ behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return; }
+    if (type === "portrait"){ changerPortrait(b.getAttribute("data-val")); return; }
+    if (type === "portrait-selfie" || type === "portrait-photo"){
+      demanderPhoto(type === "portrait-selfie", function(d){
+        if (d) changerPortrait(d); else { annoncer("Cette photo ne s'ouvre pas. Essaies-en une autre."); rendreDoux(); }
+      });
+      return;
+    }
     if (type === "cat-ouvrir"){ ouvrirCatalogueTel(); return; }
     if (type === "cat-fermer"){ if (history.state && history.state.catalogue) history.back(); else fermerCatalogueTel(); return; }
     if (type === "cat-rayon" || type === "cat-console"){

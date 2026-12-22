@@ -84,6 +84,7 @@ const EXPORTS = [
   "recevoirFile", "trancherHomonyme", "file:()=>file", "blocInvitation", "invitationOuverte", "LIGNE",
   "confirmerEnLigne", "declarerPasse", "pointsPasse", "proposer", "retirerProposition", "manqueApport", "enPreparation", "etatDepuis", "appliquerFile",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
+  "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
   "reprendreImages", "CONSOLES", "VEDETTES", "SYNONYMES", "cleNom", "jeuDepuisNom", "retirable", "vueDe", "normaliserDefis:()=>0",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
@@ -840,6 +841,41 @@ groupe("Gestes venus des téléphones");
   verifie("un code tient d'une fois à l'autre", code === A.codeDe("j2") && /^[A-HJKMNP-Z2-9]{10}$/.test(code));
   verifie("il ne voyage ni vers les téléphones ni dans la photo d'annulation",
     !JSON.stringify(A.etatPublic()).includes(code) && !A.instantane().includes(code));
+}
+
+/* ── Portraits ──────────────────────────────────────────────────────── */
+groupe("Portraits");
+{
+  let E = neuf();
+  const g = (type, j, plus = {}) => A.traiterGeste({ type, j, ...plus });
+  egal("chaque personnage a son dessin, et l'inverse", A.PERSONNAGES.map((p) => p[0]).sort(), Object.keys(A.AVATARS).sort());
+  verifie("ce sont des dessins sans script", Object.values(A.AVATARS).every((d) => /^data:image\/svg\+xml;base64,/.test(d) && !/script|href|on\w+=/i.test(atob(d.split(",")[1]))));
+  verifie("sans portrait, rien ne change", /^<span class="jeton" style="background:[^"]+">A<\/span>$/.test(A.jeton("j0")), A.jeton("j0"));
+  egal("un personnage se choisit au téléphone", [g("portrait", "j0", { val: ":renard" }), E.joueurs[0].portrait], [null, ":renard"]);
+  verifie("sa tête paraît partout, ses initiales dessous", /class="jeton portrait"[^>]*--j:.*<i>A<\/i><img [^>]*data-portrait/.test(A.jeton("j0")), A.jeton("j0"));
+  verifie("n'importe quoi est refusé", ["data:image/png;base64,QQ==", "javascript:alert(1)", "@<x>", ":../x"].every((v) => !!g("portrait", "j0", { val: v })) && E.joueurs[0].portrait === ":renard");
+  A.annuler(); E = A.getE();
+  egal("INVARIANT : ça s'annule", E.joueurs[0].portrait || "", "");
+
+  const ref = A.deposerVue("data:image/webp;base64,QUJD");
+  g("portrait", "j1", { val: ref });
+  verifie("une photo compte parmi les images à garder", A.refsDesJeux().includes(ref) && A.paquetImages().refs.includes(ref));
+  A.elaguerImages();
+  verifie("le ménage ne l'emporte pas", !!A.lireImages().vues[ref]);
+  A.retirerImages();
+  verifie("retirer les jaquettes non plus", !!A.lireImages().vues[ref] && E.joueurs[1].portrait === ref);
+  verifie("la soirée n'en porte que la référence", !A.instantane().includes("QUJD") && !JSON.stringify(A.etatPublic()).includes("QUJD"));
+  g("portrait", "j1", { val: "" });
+  egal("on peut revenir à ses initiales", E.joueurs[1].portrait, "");
+  egal("un état bricolé se nettoie en entrant", A.normaliserJoueur({ nom: "A", portrait: '"><b>' }).portrait, "");
+
+  const z = A.poserInscription({ nom: "Zoé", portrait: ":hibou" }, null, "z");
+  A.poserInscription({ nom: "Zoé", portrait: ":lion" }, z, "z");
+  egal("on arrive avec sa tête, et une demande relue ne la change plus", z.portrait, ":hibou");
+  const choix = A.choixPortrait(z, "data-tel");
+  verifie("le choix montre les personnages, le selfie et les photos", (choix.match(/data-tel="portrait"/g) || []).length === A.PERSONNAGES.length + 1 &&
+    /portrait-selfie/.test(choix) && /portrait-photo/.test(choix) && (choix.match(/aria-pressed="true"/g) || []).length === 1);
+  verifie("le réseau des alliances aussi a des visages", /<image /.test(A.portraitSVG(z, 10, 10, 21)) && A.portraitSVG(E.joueurs[2], 1, 1, 21) === "");
 }
 
 /* ── Défis ──────────────────────────────────────────────────────────── */

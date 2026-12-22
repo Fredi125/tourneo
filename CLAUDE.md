@@ -426,6 +426,26 @@ champs numériques.
 - **Les joueurs lisent les règles sur ces mêmes tuiles** (`telRegles`), fermées.
   Ne jamais en écrire une version à part pour eux : elle finirait par mentir.
 
+### Les portraits
+
+`09-portraits.js`. Chacun prend un personnage, une photo, ou garde ses
+initiales, à l'inscription puis quand il veut dans son profil. L'écran
+principal peut le faire pour quelqu'un qui n'a pas de téléphone.
+
+- `j.portrait` vaut `:renard`, une référence `@…`, ou rien. **Jamais l'image
+  elle-même** : elle voyage avec le geste, le relais la range et n'en rend que
+  la référence, et l'écran principal va la chercher une fois (`rapatrierPortraits`).
+- **La couleur du joueur reste autour, en anneau.** C'est elle qui l'identifie
+  partout où il n'y a pas de place pour une tête. Tout passe par `jeton()`.
+- Le selfie ouvre l'appareil photo du téléphone par un simple champ de fichier
+  (`capture`). Ne pas passer par `getUserMedia` : il exige HTTPS et une
+  permission, et ne marcherait plus à la maison.
+- **Une photo de quelqu'un ne sort jamais de la soirée** : ni sur l'accueil
+  public, ni dans le dépôt, même pour un essai. Les tests se servent d'un
+  visage dessiné.
+- Les personnages sont des dessins originaux, dans `assets/avatars/`, sur fond
+  transparent. En ajouter un : le SVG de 96 px, puis une ligne dans `PERSONNAGES`.
+
 ### La page du joueur
 
 `14-telephone.js`, dans `#telephone`. Lue debout, à bout de bras, par
@@ -613,8 +633,8 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 380 vérifications, sortie non nulle si échec
-python3 tests/relais.py          # 75 vérifications du relais, à la maison et en ligne
+node tests/moteur.mjs            # 396 vérifications, sortie non nulle si échec
+python3 tests/relais.py          # 82 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)
 python3 outils/jaquettes.py --essai  # la liste des jaquettes connues, sans rien télécharger

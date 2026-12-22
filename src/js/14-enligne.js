@@ -148,12 +148,15 @@ function poserInscription(g, j, identite){
     j = { id:identite || id(), nom:g.nom, couleur:g.couleur || PALETTE[E.joueurs.length % PALETTE.length], cri:"" };
     E.joueurs.push(j);
   }
+  // Une demande relue ne défait pas une photo changée depuis.
+  if (!j.portrait) j.portrait = portraitPropre(g.portrait);
   (g.envies || []).forEach(function(k){ var x = jeuOuPropose(k); if (x) declarerEnvie(x, j.id, true); });
   return j;
 }
 function inscrire(g, j){
   var avant = instantane();
   j = poserInscription(g, j);
+  if (portraitPropre(g.portrait)) j.portrait = g.portrait;       // la même personne, avec sa nouvelle tête
   var c = lireCodes(); c[j.id] = g.code;
   Stockage.ecrire(CLE_CODES, JSON.stringify(c));
   file.nouveaux.push(j.id);
@@ -308,7 +311,7 @@ function appliquerFile(demandes){
 /* ==========================================================================
    LA PAGE D'INVITATION — sur le téléphone de quelqu'un qu'on attend
    ========================================================================== */
-var inv = { etat:"attente", nom:"", couleur:"", envies:{}, envoi:false, message:"", autre:false };
+var inv = { etat:"attente", nom:"", couleur:"", portrait:"", envies:{}, envoi:false, message:"", autre:false };
 
 function ouvrirInvitation(){
   appel("/api/invite/programme?i=" + INVITATION).then(function(r){
@@ -340,6 +343,7 @@ function vueInvitation(){
     '<section class="carte tel-carte"><label class="champ"><span class="nom">Ton nom</span>'+
       '<input type="text" id="inv-nom" maxlength="'+LONGUEUR_NOM+'" value="'+esc(inv.nom)+'" autocomplete="given-name" enterkeyhint="done">'+
       '<span class="aide">Déjà venu ? Mets le même nom que d\'habitude, tes points de la ligue suivront.</span></label>'+
+    '<span class="nom tel-etiquette">Ta photo, ou un personnage</span>'+choixPortrait(inv, "data-inv")+
     '<span class="nom tel-etiquette" id="tel-couleurs">Ta couleur</span><div class="tel-couleurs" role="group" aria-labelledby="tel-couleurs">'+
       PALETTE.map(function(c, i){
         return '<button data-inv="couleur" data-val="'+c+'" style="background:'+c+'" aria-label="Couleur '+(i+1)+'" aria-pressed="'+(c === inv.couleur)+'"></button>';
@@ -366,6 +370,14 @@ function clicInvitation(b){
   if (quoi === "admin"){ location.hash = "#admin"; return; }
   if (quoi === "autre") inv.autre = true;
   if (quoi === "couleur") inv.couleur = v;
+  if (quoi === "portrait") inv.portrait = v;
+  if (quoi === "portrait-selfie" || quoi === "portrait-photo"){
+    demanderPhoto(quoi === "portrait-selfie", function(d){
+      var c = document.getElementById("inv-nom"); if (c) inv.nom = c.value;
+      if (d) inv.portrait = d; else inv.message = "Cette photo ne s'ouvre pas. Essaies-en une autre.";
+      rendreTelephone();
+    });
+  }
   if (quoi === "envie") inv.envies[v] = !inv.envies[v];
   if (quoi === "inscrire"){
     if (inv.envoi) return;
@@ -373,6 +385,7 @@ function clicInvitation(b){
     if (!inv.nom){ inv.message = "Il manque ton nom."; rendreTelephone(); document.getElementById("inv-nom").focus(); return; }
     inv.envoi = true;
     appel("/api/invite/inscrire", { invitation:INVITATION, nom:inv.nom, couleur:inv.couleur,
+      portrait:portraitPropre(inv.portrait), image:inv.portrait.indexOf("data:") === 0 ? inv.portrait : "",
       envies:Object.keys(inv.envies).filter(function(k){ return inv.envies[k]; }) }).then(function(r){
       inv.envoi = false;
       if (!r.ok){ inv.message = r.texte || "Ça n'a pas passé. Réessaie."; rendreTelephone(); return; }

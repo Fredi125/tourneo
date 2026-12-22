@@ -58,6 +58,23 @@ function traiterClic(a, b){
       rendre();
       c2 = document.getElementById("nouveau-joueur"); if (c2) c2.focus();
       return;
+    case "portrait-ouvrir":
+      portraitOuvert = portraitOuvert === b.getAttribute("data-j") ? null : b.getAttribute("data-j");
+      break;
+    case "portrait":
+      j = trouverJoueur(b.getAttribute("data-j"));
+      if (j) j.portrait = portraitPropre(b.getAttribute("data-val"));
+      break;
+    case "portrait-selfie": case "portrait-photo":
+      nom = b.getAttribute("data-j");
+      demanderPhoto(a === "portrait-selfie", function(d){
+        var avant = instantane(), qui = trouverJoueur(nom);
+        if (!d){ alert("Image illisible. Essayez un PNG, un JPEG ou un WebP."); return; }
+        if (!qui) return;
+        qui.portrait = deposerVue(d);
+        garderImages(); rendre(); memoriser(avant, "portrait");
+      });
+      return;
     case "joueur-retire":
       j = trouverJoueur(b.getAttribute("data-j"));
       if (!j || !confirm("Retirer " + j.nom + " du tournoi ? Ses résultats seront effacés.")) return;
@@ -504,7 +521,7 @@ function chargerExemple(){
   if (E.joueurs.length && !confirm("Remplacer le contenu actuel par la soirée d'exemple ?")) return;
   E = etatVierge();
   ["Fred","Marie","Tommy","Sophie","Ludo","Ariane"].forEach(function(n,i){
-    E.joueurs.push({ id:id(), nom:n, couleur:PALETTE[i % PALETTE.length] });
+    E.joueurs.push({ id:id(), nom:n, couleur:PALETTE[i % PALETTE.length], portrait:":"+PERSONNAGES[i][0] });
   });
   ["Mario Kart","Baby-foot","Catan","Dards","Super Smash Bros.","Quiz musical"].forEach(function(nom){
     E.epreuves.push(jeuDepuisNom(nom));

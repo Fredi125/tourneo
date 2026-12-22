@@ -69,7 +69,8 @@ if lan:
              appel("GET", "/api/hote/ecouter?session=A&v=0", hote=lan)[0]] == [403] * 3)
 else:
     print("  --   aucun réseau ici : le rôle d'invité n'est pas vérifié")
-verifie("un envoi démesuré est refusé", appel("POST", "/api/joueur/geste", {"code": "x" * 9000})[0] == 413)
+verifie("un envoi démesuré est refusé", appel("POST", "/api/joueur/bravo", {"code": "x" * 9000})[0] == 413
+        and appel("POST", "/api/joueur/geste", {"image": "x" * 140000})[0] == 413)
 verifie("un envoi illisible aussi", appel("POST", "/api/joueur/geste", [1])[0] == 400)
 
 print("\nLa soirée")
@@ -202,6 +203,27 @@ s, corps, r = ligne("GET", "/api/image/AAAAAAAAAAAA", brut=True)
 verifie("elle se lit sans clé, comme une page l'affiche", s == 200 and corps == "image" and r.getheader("Content-Type") == "image/webp" and "immutable" in r.getheader("Cache-Control"))
 verifie("une référence inconnue ne donne rien", ligne("GET", "/api/image/CCCCCCCCCCCC", brut=True)[0] == 404)
 verifie("un joueur ne peut pas en déposer", ligne("POST", "/api/hote/publier", {"session": "A", "refs": [R2], "images": {R2: W}})[0] == 403)
+
+# Un portrait pris au téléphone, des jours avant que l'écran principal ouvre.
+P1, P2 = ("data:image/webp;base64," + base64.b64encode(m).decode() for m in (b"tete", b"grimace"))
+faux = [ligne("POST", "/api/joueur/geste", {"code": "CA", "type": "portrait", "image": i})[1]["ok"]
+        for i in ("data:text/html;base64,QQ==", "data:image/svg+xml;base64,QQ==", "data:image/webp;base64," + "A" * 100000, [1])]
+verifie("ce qui n'est pas une photo est refusé", not any(faux) and list(srv.relais.images) == [R1], faux)
+verifie("une photo se dépose sans l'écran principal", ligne("POST", "/api/joueur/geste", {"code": "CA", "type": "portrait", "image": P1})[1]["ok"])
+ligne("POST", "/api/joueur/geste", {"code": "CA", "type": "portrait", "image": P2})
+g = [g for g in srv.relais.file if g["type"] == "portrait"]
+verifie("la file n'en porte que la référence", len(g) == 1 and srv.relais.images.get(g[0]["val"]) == P2 and "grimace" not in json.dumps(srv.relais.file), g)
+verifie("changer d'idée ne laisse pas l'ancienne derrière", P1 not in srv.relais.images.values() or len(srv.relais.images) <= 3, srv.relais.images.keys())
+ligne("POST", "/api/hote/publier", {"session": "A", "refs": [R1]}, CLE)
+verifie("l'écran principal qui ne la connaît pas encore ne l'efface pas", P2 in srv.relais.images.values())
+r = ligne("POST", "/api/invite/inscrire", {"invitation": "INV", "nom": "Léa", "image": P1})[1]
+i = [g for g in srv.relais.file if g["code"] == r["code"]][0]
+verifie("on s'inscrit avec sa photo", srv.relais.images.get(i["portrait"]) == P1, i)
+r = ligne("POST", "/api/invite/inscrire", {"invitation": "INV", "nom": "Max", "portrait": "javascript:x"})[1]
+verifie("ou avec un personnage, et rien d'autre", [g for g in srv.relais.file if g["code"] == r["code"]][0]["portrait"] == "")
+srv.relais.file = [g for g in srv.relais.file if g.get("nom") not in ("Léa", "Max") and g["type"] != "portrait"]
+srv.relais.deposees = {}
+ligne("POST", "/api/hote/publier", {"session": "A", "refs": [R1]}, CLE)
 
 srv.shutdown(); srv.server_close(); srv.relais.garder()
 srv = allumer()

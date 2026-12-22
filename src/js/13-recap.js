@@ -26,7 +26,28 @@ function ajuster(c, texte, largeur, graisse, taille, mini, police){
   return tronquer(c, texte, largeur);
 }
 
-function dessinerRecap(){
+// La tête d'un joueur : sa photo si elle est prête, sinon ses initiales.
+function medaillon(c, j, x, y, r, image, T, police){
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI*2);
+  c.fillStyle = j.couleur; c.fill();
+  if (image){
+    var i = r * .92;
+    c.save(); c.beginPath(); c.arc(x, y, i, 0, Math.PI*2); c.clip();
+    c.fillStyle = T.surf; c.fillRect(x-i, y-i, 2*i, 2*i);
+    c.globalAlpha = .24; c.fillStyle = j.couleur; c.fillRect(x-i, y-i, 2*i, 2*i); c.globalAlpha = 1;
+    c.drawImage(image, x-i, y-i, 2*i, 2*i);
+    c.restore();
+    return;
+  }
+  c.fillStyle = estPale(j.couleur) ? T.fg : T.blanc;
+  c.font = "800 " + Math.round(r * .76) + "px " + police;
+  c.textAlign = "center";
+  c.fillText(initiales(j.nom), x, y + r * .27);
+  c.textAlign = "left";
+}
+
+function dessinerRecap(tetes){
+  tetes = tetes || {};
   var W = 1080, H = 1500;
   var cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
@@ -92,16 +113,11 @@ function dessinerRecap(){
     c.textAlign = "center";
     c.fillText(String(i+1), 124, y + hh/2 + (premier?13:10));
 
-    c.beginPath();
-    c.arc(230, y + hh/2, premier?42:34, 0, Math.PI*2);
-    c.fillStyle = cl[i].joueur.couleur; c.fill();
-    c.fillStyle = estPale(cl[i].joueur.couleur) ? T.fg : T.blanc;
-    c.font = "800 " + (premier?32:26) + "px " + S;
-    c.fillText(initiales(cl[i].joueur.nom), 230, y + hh/2 + (premier?11:9));
     c.textAlign = "left";
+    medaillon(c, cl[i].joueur, 230, y + hh/2, premier?56:46, tetes[cl[i].joueur.id], T, S);
 
     c.fillStyle = premier ? T.blanc : T.fg; c.font = "750 " + (premier?52:42) + "px " + S;
-    c.fillText(tronquer(c, cl[i].joueur.nom, 480), 292, y + hh/2 + (premier?18:15));
+    c.fillText(tronquer(c, cl[i].joueur.nom, 460), 312, y + hh/2 + (premier?18:15));
 
     c.fillStyle = premier ? T.blanc : T.fg; c.font = "800 " + (premier?70:52) + "px " + M;
     c.textAlign = "right";
@@ -121,7 +137,9 @@ function dessinerRecap(){
       c.fillStyle = T.muet; c.font = "700 30px "+M;
       c.fillText(String(k+1), 76, y);
       c.fillStyle = T.fg; c.font = "650 31px "+S;
-      c.fillText(tronquer(c, cl[k].joueur.nom, 560), 140, y);
+      medaillon(c, cl[k].joueur, 148, y - 11, 19, tetes[cl[k].joueur.id], T, S);
+      c.fillStyle = T.fg; c.font = "650 31px "+S;
+      c.fillText(tronquer(c, cl[k].joueur.nom, 540), 182, y);
       c.fillStyle = T.muet; c.font = "700 31px "+M;
       c.textAlign = "right"; c.fillText(fmt(cl[k].total), W-76, y); c.textAlign = "left";
     }
@@ -186,9 +204,15 @@ function dessinerRecap(){
 function ouvrirRecap(){
   if (!E.joueurs.length){ alert("Ajoutez des joueurs avant de générer un récapitulatif."); return; }
   if (estAveugle() && !confirm("Le classement est encore scellé. Le récapitulatif affichera tous les totaux.\n\nLe générer quand même ?")) return;
-  var url;
-  try { url = dessinerRecap(); }
-  catch(e){ alert("Le récapitulatif n'a pas pu être dessiné dans ce navigateur."); return; }
-  document.getElementById("recap-img").src = url;
-  document.getElementById("recap").classList.add("actif");
+  chargerPortraits(E.joueurs, function(tetes){
+    var url;
+    // Un navigateur qui refuse les dessins dans un canvas a droit aux initiales.
+    try { url = dessinerRecap(tetes); }
+    catch(e){
+      try { url = dessinerRecap(); }
+      catch(e2){ alert("Le récapitulatif n'a pas pu être dessiné dans ce navigateur."); return; }
+    }
+    document.getElementById("recap-img").src = url;
+    document.getElementById("recap").classList.add("actif");
+  });
 }

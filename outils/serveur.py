@@ -39,6 +39,10 @@ REPONSE = 8           # secondes laissées à l'écran principal pour trancher
 PRESENCE = 28         # un téléphone muet depuis plus longtemps n'est plus là
 LIMITE_HOTE = 12 * 1024 * 1024
 LIMITE_JOUEUR = 8 * 1024
+# Un portrait pris au téléphone, réduit par lui avant de partir. Il voyage avec
+# le geste ou l'inscription qui le pose.
+PORTRAIT_MAX, LIMITE_PORTRAIT = 96 * 1024, 128 * 1024
+PORTRAIT_GARDE = 10 * 60   # secondes : le temps que l'écran principal le réclame
 # Les images que Fred apporte : réduites par son navigateur avant d'arriver.
 IMAGE = re.compile(r"data:(image/(?:webp|jpeg|png));base64,([A-Za-z0-9+/]+={0,2})\Z")
 REF_IMAGE = re.compile(r"@[A-Za-z0-9]{8,24}\Z")
@@ -47,7 +51,7 @@ GESTES_EN_ATTENTE = 200
 ECOUTES_MAX = 300     # au-delà, ce n'est plus une soirée d'amis
 
 # Ce qui peut attendre l'ouverture de la soirée : rien qui touche une partie.
-DIFFERABLES = ("envie", "apporte", "propose", "propose-retire", "nom", "couleur", "cri")
+DIFFERABLES = ("envie", "apporte", "propose", "propose-retire", "nom", "couleur", "cri", "portrait")
 INSCRIPTIONS_EN_ATTENTE = 60
 DEMANDES_PAR_PERSONNE = 80
 # Un mot de passe d'homme se devine, une clé non : on compte les essais ratés,
@@ -166,6 +170,7 @@ class Relais:
         self.file, self.v_file = [], 0
         self.portier, self.rates, self.codes_rates = threading.Lock(), [], []
         self.images, self.images_sales = coffre.lire_images() if coffre else {}, False
+        self.refs, self.deposees = set(), {}   # images que l'hôte réclame ; portraits tout juste arrivés
         if coffre:
             self._reprendre_du_disque(coffre.lire())
 
@@ -270,10 +275,35 @@ class Relais:
         if not isinstance(corps.get("refs"), list):
             return []
         voulues = [r for r in corps["refs"] if isinstance(r, str) and REF_IMAGE.match(r)][:IMAGES_MAX]
-        gardees = {r: self.images[r] for r in voulues if r in self.images}
+        self.refs = set(voulues)
+        t = time.monotonic()
+        self.deposees = {r: d for r, d in self.deposees.items() if t - d[1] < PORTRAIT_GARDE}
+        # Un portrait qui attend dans la file, ou qui vient d'arriver, n'est
+        # pas encore connu de l'écran principal : ce n'est pas une raison pour
+        # le jeter.
+        garde = self.refs | self._refs_de_la_file() | set(self.deposees)
+        gardees = {r: d for r, d in self.images.items() if r in garde}
         if len(gardees) != len(self.images):
             self.images, self.images_sales = gardees, True
         return [r for r in voulues if r not in gardees]
+
+    def _refs_de_la_file(self):
+        return {r for g in self.file for r in (g.get("val"), g.get("portrait")) if isinstance(r, str) and REF_IMAGE.match(r)}
+
+    def _deposer_portrait(self, code, donnees):
+        """Range la photo de quelqu'un et rend sa référence, ou rien si ce
+        n'en est pas une. Celles qu'il a envoyées avant et que plus rien ne
+        réclame s'en vont : changer dix fois de tête n'en laisse pas dix."""
+        if not isinstance(donnees, str) or len(donnees) > PORTRAIT_MAX or not IMAGE.match(donnees):
+            return ""
+        utiles = self.refs | self._refs_de_la_file()
+        for r in [r for r, d in self.deposees.items() if d[0] == code and r not in utiles]:
+            self.images.pop(r, None)
+            del self.deposees[r]
+        ref = "@" + "".join(secrets.choice(ALPHABET) for _ in range(12))
+        self.images[ref], self.deposees[ref] = donnees, (code, time.monotonic())
+        self.images_sales = self.sale = True
+        return ref
 
     def image(self, ref):
         """(genre, octets) d'une image. Qui connaît sa référence peut la voir :
@@ -432,7 +462,12 @@ class Relais:
             couleur = str(corps.get("couleur") or "")
             envies = corps.get("envies") if isinstance(corps.get("envies"), list) else []
             code = "".join(secrets.choice(ALPHABET) for _ in range(10))
-            self._ranger({"type": "inscription", "code": code, "nom": nom,
+            portrait = str(corps.get("portrait") or "")
+            if corps.get("image"):
+                portrait = self._deposer_portrait(code, corps["image"])
+            elif not re.fullmatch(r":[a-z]{2,20}", portrait):
+                portrait = ""
+            self._ranger({"type": "inscription", "code": code, "nom": nom, "portrait": portrait,
                           "couleur": couleur if re.fullmatch(r"#[0-9A-Fa-f]{6}", couleur) else ""})
             # Une demande par envie, comme si la personne les touchait une à
             # une : elle pourra changer d'idée sur chacune.
@@ -473,6 +508,11 @@ class Relais:
                 return {"ok": False, "texte": "Ce code ne mène plus à personne. Scanne-le de nouveau."}
             if joueur:
                 self._saluer(joueur)
+            if corps.get("type") == "portrait" and corps.get("image") and (self.coffre or self.hote_present()):
+                # La photo reste ici ; seule sa référence fait le voyage.
+                corps["val"] = self._deposer_portrait(code, corps["image"])
+                if not corps["val"]:
+                    return {"ok": False, "texte": "Cette photo ne passe pas. Essaies-en une autre."}
             if self.coffre and (not joueur or not self.hote_present()):
                 if corps.get("type") in DIFFERABLES:
                     return self._differer(code, corps)
@@ -719,7 +759,8 @@ def fabrique_guichet(relais, port, adresses, domaine=None, cle=None, version="")
             except ValueError:
                 taille = -1
             action, hote = routes.get(chemin, (None, False))
-            if taille < 0 or taille > (LIMITE_HOTE if hote else LIMITE_JOUEUR):
+            limite = LIMITE_HOTE if hote else LIMITE_PORTRAIT if chemin in ("/api/joueur/geste", "/api/invite/inscrire") else LIMITE_JOUEUR
+            if taille < 0 or taille > limite:
                 self.close_connection = True      # le corps n'est pas lu : on raccroche
                 return self._json({"erreur": "trop gros"}, 413)
             # En ligne, on demande la clé avant de lire douze mégaoctets de

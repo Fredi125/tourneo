@@ -37,11 +37,7 @@ function estPale(couleur){
   return 0.2126*lin((n>>16)&255) + 0.7152*lin((n>>8)&255) + 0.0722*lin(n&255) > 0.42;
 }
 
-function jeton(jid, gros){
-  var c = couleurDe(jid);
-  return '<span class="jeton'+(gros?' gros':'')+'" style="background:'+esc(c)+
-         (estPale(c) ? ';color:var(--texte)' : '')+'">'+esc(initiales(nomDe(jid)))+'</span>';
-}
+function jeton(jid, gros){ return jetonDe(trouverJoueur(jid), gros); }
 function badgeDelta(d){
   if (d === null || d === undefined) return "";
   if (d > 0)  return '<span class="delta monte">&#9650; '+d+'</span>';

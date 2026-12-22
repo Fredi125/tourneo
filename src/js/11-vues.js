@@ -813,12 +813,14 @@ function vueJoueurs(){
       (relie ? '<button class="code-joueur" data-act="montrer-code" data-j="'+j.id+'" aria-label="Agrandir le code de '+esc(j.nom)+'">'+
         qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'</button>' : '')+
       '<div class="fiche-champs"><div class="rangee" style="gap:10px">'+
-        '<input type="color" value="'+esc(j.couleur)+'" data-act="joueur-couleur" data-j="'+j.id+'" aria-label="Couleur de '+esc(j.nom)+'">'+
+        '<button class="portrait-bouton" data-act="portrait-ouvrir" data-j="'+j.id+'" aria-expanded="'+(portraitOuvert === j.id)+'" aria-label="Photo et couleur de '+esc(j.nom)+'">'+jeton(j.id, true)+'<span class="insigne">'+APPAREIL+'</span></button>'+
         '<input type="text" value="'+esc(j.nom)+'" data-act="joueur-nom" data-j="'+j.id+'" data-focus="jn-'+j.id+'" aria-label="Nom"></div>'+
       '<input type="text" value="'+esc(j.cri||"")+'" maxlength="'+LONGUEUR_CRI+'" data-act="joueur-cri" data-j="'+j.id+'" data-focus="jc-'+j.id+'" '+
         'placeholder="Cri de ralliement (facultatif)" aria-label="Cri de ralliement de '+esc(j.nom)+'">'+
       '<div class="rangee entre">'+(relie ? '<span class="presence'+(la?' la':'')+'">'+(la ? 'téléphone relié' : 'pas encore relié')+'</span>' : '<span></span>')+
-        '<button class="btn mini danger" data-act="joueur-retire" data-j="'+j.id+'">Retirer</button></div></div></div>';
+        '<button class="btn mini danger" data-act="joueur-retire" data-j="'+j.id+'">Retirer</button></div></div>'+
+      (portraitOuvert !== j.id ? '' : '<div class="fiche-portrait">'+choixPortrait(j, "data-act", ' data-j="'+j.id+'"')+
+        '<label class="rangee entre"><span>Sa couleur</span><input type="color" value="'+esc(j.couleur)+'" data-act="joueur-couleur" data-j="'+j.id+'" aria-label="Couleur de '+esc(j.nom)+'"></label></div>')+'</div>';
   }).join("")+'</div>';
   return relie ? h : h + blocTelephones();
 }

@@ -36,8 +36,9 @@ function refsDesJeux(){
   var out = [];
   E.epreuves.concat(E.propositions).forEach(function(x){
     [x.image, x.ecran].forEach(function(r){ if (r && r.charAt(0) === "@" && out.indexOf(r) === -1) out.push(r); }); });
-  return out;
+  return out.concat(refsDesPortraits());
 }
+function refsDesPortraits(){ return E.joueurs.map(function(j){ return j.portrait || ""; }).filter(function(r){ return r.charAt(0) === "@"; }); }
 // À l'ouverture, quand plus aucune annulation ne peut réclamer une vieille image.
 function elaguerImages(){
   var im = lireImages(), garde = {}, avant = Object.keys(im.vues).length;
@@ -190,6 +191,12 @@ function reduire(source, genre, fait){
         r = Math.min(1, 320 / L);
         cv.width = Math.round(L * r); cv.height = Math.round(H * r);
         cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      } else if (genre === "p"){
+        // Un portrait : le carré, un peu plus haut que le milieu quand la
+        // photo est debout, là où se tient le visage.
+        r = Math.min(L, H);
+        cv.width = cv.height = 240; c = cv.getContext("2d"); c.imageSmoothingQuality = "high";
+        c.drawImage(img, (L - r) / 2, (H - r) * .4, r, r, 0, 0, 240, 240);
       } else {
         cv.width = cv.height = 224; c = cv.getContext("2d"); c.imageSmoothingQuality = "high";
         var forme = L / H, cote = Math.min(L, H);
@@ -204,6 +211,7 @@ function reduire(source, genre, fait){
         }
       }
       var d = cv.toDataURL("image/webp", genre === "e" ? .6 : .78);
+      if (genre === "p" && d.indexOf("data:image/webp") !== 0) return fini(cv.toDataURL("image/jpeg", .72));
       fini(d.indexOf("data:image/webp") === 0 ? d : cv.toDataURL("image/jpeg", genre === "e" ? .6 : .8));
     } catch(e){ fini(""); }
   };
@@ -270,7 +278,10 @@ function importerImage(fichier, nom, fait){
   });
 }
 function retirerImages(){
-  images = { noms:{}, vues:{} };
+  // Les jaquettes s'en vont, pas les photos des gens.
+  var vues = lireImages().vues, gens = {};
+  refsDesPortraits().forEach(function(r){ if (vues[r]) gens[r] = vues[r]; });
+  images = { noms:{}, vues:gens };
   E.epreuves.concat(E.propositions).forEach(function(x){ x.image = ""; x.ecran = ""; });
   bilanImages = null;
   garderImages();
