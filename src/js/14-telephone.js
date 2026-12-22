@@ -4,7 +4,7 @@
    les limites et les points affichés ici ne peuvent pas diverger de ceux de
    la télé. Ici on tutoie : une page, une personne.
    ========================================================================== */
-var tel = { moi:null, etat:"attente", e:-1, d:-1, envoi:null, message:"", bon:false,
+var tel = { cible:"", moi:null, etat:"attente", e:-1, d:-1, envoi:null, message:"", bon:false,
             vus:0, bravosAEnvoyer:{}, coupure:null, profil:false };
 
 /* --- Suivre la soirée ---------------------------------------------------- */
@@ -21,6 +21,7 @@ function suivreSoiree(){
       var avant = tel.etat;
       tel.d = r.d;
       direct.bravos = (r.direct && r.direct.bravos) || {};
+      direct.clameur = (r.direct && r.direct.clameur) || null;
       if (r.etat){ tel.e = r.e; adopter(r.etat); tel.moi = r.moi; }
       tel.etat = r.attente ? "attente" : (r.inconnu ? "inconnu" : (r.hote ? "ok" : "absent"));
       if (r.inconnu || r.attente) tel.e = -1;
@@ -36,14 +37,17 @@ function suivreSoiree(){
 }
 function adopter(o){
   var avant = E.epreuves.filter(function(x){ return x.statut === "declarations"; }).map(function(x){ return x.id; });
-  var connu = tel.moi !== null;
+  var connu = tel.moi !== null, defisAvant = connu ? defisPour(tel.moi).map(function(d){ return d.id; }) : [];
   E = Object.assign(etatVierge(), o);
   E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
   E.joueurs = (o.joueurs || []).map(normaliserJoueur);
   E.epreuves = (o.epreuves || []).map(normaliserEpreuve);
-  var nouveau = connu && E.epreuves.some(function(x){ return x.statut === "declarations" && avant.indexOf(x.id) === -1; });
+  var nouveau = connu && E.epreuves.some(function(x){ return x.statut === "declarations" && avant.indexOf(x.id) === -1; }) ||
+    (connu && defisPour(tel.moi).some(function(d){ return defisAvant.indexOf(d.id) === -1; }));
   if (nouveau && navigator.vibrate){ try { navigator.vibrate([90,60,90]); } catch(e){} }
 }
+
+function defisPour(j){ return defisEnAttente().filter(function(d){ return d.a === j; }); }
 
 /* --- Demander ------------------------------------------------------------ */
 // Une demande à la fois, dans l'ordre : changer son nom puis toucher une
@@ -109,7 +113,7 @@ function rendreTelephone(){
     tel.etat === "coupe" ? "Vérifie que ton téléphone est sur le Wi-Fi de la maison. On réessaie tout seul."
                          : "On attend l'écran principal. Ta page s'ouvrira toute seule.");
   else racine.innerHTML = vueTelephone(moi);
-  var aFaire = moi && E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); });
+  var aFaire = moi && (defisPour(moi.id).length || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
   document.title = (aFaire ? "\u25CF \u00C0 toi de choisir \u2014 " : "") + "Tourneo";
 }
 function telPorte(titre, texte){
@@ -130,17 +134,18 @@ function vueTelephone(moi){
     h += '<div class="avis grave" role="status">'+(tel.etat === "coupe"
       ? "Le lien est coupé. Vérifie que tu es sur le Wi-Fi de la maison : ça reviendra tout seul."
       : "L'écran principal est fermé. Tu peux regarder, tes choix devront attendre.")+'</div>';
-  h += telScore(moi);
+  h += telScore(moi) + telMesPrix(moi) + defisPour(moi.id).map(telDefiRecu).join("");
 
   if (ouverts.length) h += entete("À toi", ouverts.length > 1 ? "Fais tes choix." : "Fais ton choix.")+
     ouverts.map(function(x){ return telChoix(x, moi); }).join("");
   if (enJeu.length) h += entete("En ce moment", "Ça joue.")+
     enJeu.map(function(x){ return telEnJeu(x, moi); }).join("");
-  if (!ouverts.length && !enJeu.length && (aVenir.length || !finis.length))
+  if (!ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
     h += '<div class="carte tel-calme">Rien à décider pour l\'instant. La prochaine partie s\'ouvrira ici toute seule.</div>';
 
   if (aVenir.length) h += entete("À venir", "Ce qui s'en vient.", "Dis ce qui te tente : tu seras inscrit dès l'ouverture.")+
     '<div class="tel-liste">'+aVenir.map(function(x){ return telAVenir(x, moi); }).join("")+'</div>';
+  h += telLancerDefi(moi);
   if (finis.length) h += entete("Déjà joué", "Ce que tu as fait.")+
     '<div class="tel-liste">'+finis.map(function(x){ return telFini(x, moi); }).join("")+'</div>';
 
@@ -149,6 +154,7 @@ function vueTelephone(moi){
   return h;
 }
 
+function avanceTexte(n){ return fmt(n)+" point"+(n > 1 ? "s" : ""); }
 // Le score, sauf sous le sceau : la promesse vaut aussi sur les téléphones.
 function telScore(moi){
   if (estAveugle())
@@ -159,8 +165,8 @@ function telScore(moi){
   var place = !commence ? "La soirée commence"
     : (i === 0 ? "Tu mènes" : ordinal(i+1)+" sur "+cl.length);
   var detail = !commence ? "Tes points s'afficheront ici en direct."
-    : (i === 0 ? (cl[1] ? (arrondir(r.total - cl[1].total) > 0 ? fmt(arrondir(r.total - cl[1].total))+" d'avance sur "+cl[1].joueur.nom : "à égalité avec "+cl[1].joueur.nom) : "")
-               : (ecart > 0 ? "à "+fmt(ecart)+" point"+(ecart>1?"s":"")+" "+deNom(cl[0].joueur.nom) : "à égalité avec "+cl[0].joueur.nom));
+    : (i === 0 ? (cl[1] ? (arrondir(r.total - cl[1].total) > 0 ? avanceTexte(arrondir(r.total - cl[1].total))+" d'avance sur "+cl[1].joueur.nom : "à égalité avec "+cl[1].joueur.nom) : "")
+               : (ecart > 0 ? "à "+avanceTexte(ecart)+" "+deNom(cl[0].joueur.nom) : "à égalité avec "+cl[0].joueur.nom));
   return '<section class="tel-score" aria-label="Ton score"><div class="gros chiffre">'+fmt(r.total)+'<small>pts</small></div>'+
     '<div><b>'+esc(place)+'</b><span>'+esc(detail)+'</span></div></section>';
 }
@@ -168,7 +174,7 @@ function telScore(moi){
 function telBouton(o){
   var actif = !!o.actif, cle = o.cle;
   return '<button class="tel-choix '+(o.ton||"")+(actif?" actif":"")+(tel.envoi===cle?" envoi":"")+'" data-tel="'+o.type+'"'+
-    (o.ep ? ' data-ep="'+esc(o.ep)+'"' : '')+(o.p ? ' data-p="'+esc(o.p)+'"' : '')+' data-cle="'+esc(cle)+'"'+
+    (o.ep ? ' data-ep="'+esc(o.ep)+'"' : '')+(o.p ? ' data-p="'+esc(o.p)+'"' : '')+(o.val ? ' data-val="'+esc(o.val)+'"' : '')+' data-cle="'+esc(cle)+'"'+
     ' aria-pressed="'+actif+'"'+(o.bloque ? ' data-refus="'+esc(o.bloque)+'"' : '')+'>'+
     (o.jid ? jeton(o.jid) : '')+'<span class="t"><b>'+esc(o.titre)+'</b>'+(o.note ? '<span>'+esc(o.note)+'</span>' : '')+'</span>'+
     (actif ? '<span class="coche" aria-hidden="true">&#10003;</span>' : '')+'</button>';
@@ -247,7 +253,52 @@ function bravosTexte(x, p){
   return n ? pluriel(n, "bravo")+" jusqu'ici" : "Lance le premier bravo";
 }
 
+/* Un défi reçu : deux boutons, et rien n'insiste. Le non reste entre nous. */
+function telDefiRecu(d){
+  return '<section class="carte tel-carte tel-defi"><div class="rangee">'+jeton(d.de, true)+
+    '<b>'+esc(nomDe(d.de))+' te défie : '+esc(d.jeu)+'</b></div>'+
+    '<p class="tel-aide">Le salon choisira son camp. Ça vaut la moitié d\'un jeu.</p><div class="tel-grille">'+
+    telBouton({ type:"defi-oui", val:d.id, cle:"oui"+d.id, ton:"joue plein", titre:"Je relève le défi" })+
+    telBouton({ type:"defi-non", val:d.id, cle:"non"+d.id, titre:"Pas cette fois", note:"Rien ne s'affichera à la télé" })+'</div></section>';
+}
+function telLancerDefi(moi){
+  var h = entete("Défis", "Toi contre qui ?"), miens = E.defis.filter(function(d){ return d.de === moi.id; });
+  var attend = miens.filter(function(d){ return d.statut === "lance"; })[0];
+  var refus = miens.filter(function(d){ return d.statut === "refuse" && !d.vu; });
+  h += refus.map(function(d){
+    return '<div class="carte tel-calme">'+esc(nomDe(d.a))+' passe son tour cette fois. '+
+      '<button class="btn mini" data-tel="defi-retirer" data-val="'+esc(d.id)+'" data-cle="vu'+esc(d.id)+'">Compris</button></div>'; }).join("");
+  if (attend)
+    return h + '<section class="carte tel-carte"><p class="tel-dit" style="margin-top:0">Tu as défié '+esc(nomDe(attend.a))+' : '+esc(attend.jeu)+'.</p>'+
+      '<p class="tel-aide">On attend sa réponse.</p><button class="btn lien" data-tel="defi-retirer" data-val="'+esc(attend.id)+'" data-cle="retire'+esc(attend.id)+'">Retirer mon défi</button></section>';
+  var non = defisFermes() || (defisLances(moi.id) >= DEFIS_PAR_JOUEUR ? "Tu as lancé tes "+DEFIS_PAR_JOUEUR+" défis de la soirée. On peut encore te défier." : null);
+  if (non) return h + '<div class="carte tel-calme">'+esc(non)+'</div>';
+
+  var autres = E.joueurs.filter(function(j){ return j.id !== moi.id && !miens.some(function(d){ return d.a === j.id && d.statut === "refuse"; }); });
+  if (!autres.length) return "";
+  if (!autres.some(function(j){ return j.id === tel.cible; })) tel.cible = "";
+  h += '<section class="carte tel-carte"><p class="tel-aide">Choisis quelqu\'un, puis un jeu. '+
+    'Tu en as '+(DEFIS_PAR_JOUEUR - defisLances(moi.id))+' à lancer ce soir.</p><div class="tel-puces">'+autres.map(function(j){
+      return '<button class="tel-puce'+(tel.cible===j.id?" actif":"")+'" data-tel="cible" data-p="'+esc(j.id)+'" aria-pressed="'+(tel.cible===j.id)+'">'+jeton(j.id)+esc(j.nom)+'</button>'; }).join("")+'</div>';
+  if (tel.cible) h += '<h3>Défier '+esc(nomDe(tel.cible))+' à quoi ?</h3><div class="tel-puces" style="margin-top:9px">'+jeuxDefiables().map(function(g){
+      return '<button class="tel-puce jeu'+(tel.envoi==="defi"+g.nom?" envoi":"")+'" data-tel="defier" data-p="'+esc(tel.cible)+'" data-val="'+esc(g.nom)+'" data-cle="defi'+esc(g.nom)+'">'+esc(g.nom)+'</button>'; }).join("")+'</div>';
+  return h + '</section>';
+}
+
+function telMesPrix(moi){
+  var l = lesPrix();
+  if (!l.length) return "";
+  var miens = l.filter(function(p){ return p.qui.indexOf(moi.id) !== -1; });
+  return (miens.length ? miens.map(function(p){
+      return '<section class="carte tel-prix"><span class="sceau-prix">'+svgIcone("trophee", 34)+'</span><div><b>'+esc(p.nom)+'</b><span>'+
+        (p.qui.length > 1 ? "Partagé avec "+esc(enumerer(p.qui.filter(function(j){ return j !== moi.id; }).map(nomDe)))+" : " : "Il est à toi : ")+esc(p.d)+'.</span></div></section>'; }).join("") : '')+
+    entete("Les prix", "Qui a fait la soirée.")+'<div class="tel-liste">'+l.map(function(p){
+      return '<div class="tel-ligne'+(p.qui.indexOf(moi.id) !== -1 ? " moi" : "")+'">'+jeton(p.qui[0])+'<span class="t"><b>'+esc(nomsPrix(p))+'</b><span>'+esc(p.nom)+' : '+esc(p.d)+'</span></span></div>'; }).join("")+'</div>';
+}
+
 function telAVenir(x, moi){
+  if (x.defi) return '<div class="tel-ligne">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+
+    esc(x.defi.de === moi.id || x.defi.a === moi.id ? "Toi contre "+nomDe(x.defi.de === moi.id ? x.defi.a : x.defi.de)+". Prépare-toi !" : affiche(x))+'</span></span></div>';
   var veut = x.envies.indexOf(moi.id) !== -1, n = x.envies.length, places = Number(x.places) || 0;
   var note = n ? pluriel(n, "intéressé") : (places ? places+" places" : "Ouvert à tous");
   if (veut && places && x.envies.indexOf(moi.id) >= places) note = "En réserve : "+places+" places, "+n+" intéressés";
@@ -304,10 +355,11 @@ function demarrerTelephone(){
     if (!b) return;
     var type = b.getAttribute("data-tel"), o = { ep:b.getAttribute("data-ep"), p:b.getAttribute("data-p") };
     if (b.getAttribute("data-refus")){ annoncer(b.getAttribute("data-refus")); rendreDoux(); return; }
+    if (type === "cible"){ tel.cible = tel.cible === o.p ? "" : o.p; rendreDoux(); return; }
     if (type === "bravo"){ applaudir(o.ep, b); return; }
     if (type === "pari-retire"){ type = "parie"; o.p = null; }
     if (type === "envie") o.val = !!b.getAttribute("data-val");
-    if (type === "couleur") o.val = b.getAttribute("data-val");
+    if (type === "couleur" || type.indexOf("defi") === 0) o.val = b.getAttribute("data-val");
     demander(type, o, b.getAttribute("data-cle"));
   });
   document.addEventListener("change", function(evt){

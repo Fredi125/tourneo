@@ -59,6 +59,10 @@ function traiterClic(a, b){
       j = trouverJoueur(b.getAttribute("data-j"));
       if (!j || !confirm("Retirer " + j.nom + " du tournoi ? Ses résultats seront effacés.")) return;
       E.joueurs = E.joueurs.filter(function(x){ return x.id !== j.id; });
+      E.defis = E.defis.filter(function(d){ return d.de !== j.id && d.a !== j.id; });
+      // Un défi pas encore joué n'a plus de sens à une seule personne.
+      E.epreuves = E.epreuves.filter(function(x){
+        return !(x.defi && x.statut === "a_venir" && (x.defi.de === j.id || x.defi.a === j.id)); });
       E.epreuves.forEach(function(x){
         x.participants = x.participants.filter(function(q){ return q !== j.id; });
         x.manches.forEach(function(mm){ delete mm.rangs[j.id]; reindexerRangs(mm); });
@@ -183,6 +187,18 @@ function traiterClic(a, b){
     case "ouvrir-estrades": changerPlaces(e, e.participants.length); fermerPanneaux(); break;
     case "fermer-estrades": changerPlaces(e, 0); fermerPanneaux(); break;
 
+    /* défis et prix */
+    case "defi-ouvrir": brouillonDefi = brouillonDefi ? null : { de:"", a:"", jeu:"" }; motifDefi = ""; break;
+    case "defi-lancer":
+      p = brouillonDefi || {};
+      motifDefi = !p.de || !p.a || !p.jeu ? "Choisissez qui défie qui, et à quoi." : (lancerDefi(p.de, p.a, p.jeu) || "");
+      if (!motifDefi) brouillonDefi = null;
+      break;
+    case "defi-oui": motifDefi = repondreDefi(b.getAttribute("data-d"), true) || ""; break;
+    case "defi-non": motifDefi = repondreDefi(b.getAttribute("data-d"), false) || ""; break;
+    case "defi-retirer": retirerDefi(b.getAttribute("data-d")); motifDefi = ""; break;
+    case "prix-remettre": E.prixRemis = !E.prixRemis; break;
+
     /* codes des téléphones */
     case "montrer-code": ouvrirCode(b.getAttribute("data-j")); return;
     case "reprendre-main": prendreLaMain(); return;
@@ -208,6 +224,9 @@ function traiterClic(a, b){
       if (e.statut === "terminee"){
         E.compteurFin = (E.compteurFin||0) + 1;
         e.rangFin = E.compteurFin;
+        // Corriger un vieux résultat le refait passer en dernier pour la
+        // télé, mais ne réécrit pas l'histoire de la soirée.
+        if (!e.ordre) e.ordre = E.compteurFin;
         if (E.reglages.chronoActif && e.debutA && !e.finA) e.finA = Date.now();
       }
       if (e.statut === "en_jeu" && E.reglages.chronoActif) e.finA = 0;
@@ -227,7 +246,7 @@ function traiterClic(a, b){
     case "deverrouiller":
       if (!confirm("Rouvrir les déclarations ? Les rangs déjà saisis seront effacés.")) return;
       e.manches = [{ id:id(), rangs:{} }];
-      e.statut = "declarations";
+      e.statut = "declarations"; e.ordre = 0;
       e.debutA = 0; e.finA = 0;
       break;
     case "manche": mancheActive[e.id] = Number(b.getAttribute("data-k")); break;
@@ -264,8 +283,11 @@ function traiterClic(a, b){
       if (!confirm("Verser le classement dans la ligue, puis effacer les résultats de la soirée ?\n\n" +
                    "Les joueurs et les jeux sont conservés pour la prochaine fois.")) return;
       if (!archiverSoiree()){ alert("Rien à archiver : ajoutez des joueurs d'abord."); return; }
+      // Les défis appartiennent à la soirée, pas au programme.
+      E.epreuves = E.epreuves.filter(function(x){ return !x.defi; });
+      E.defis = []; E.prixRemis = false; E.soiree = id();
       E.epreuves.forEach(function(x){
-        x.statut = "a_venir"; x.participants = []; x.envies = []; x.affiliations = {}; x.paris = {};
+        x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.affiliations = {}; x.paris = {};
         x.manches = [{ id:id(), rangs:{} }]; x.rangFin = 0; x.debutA = 0; x.finA = 0;
       });
       E.compteurFin = 0; E.aveugleLeve = false;
@@ -324,6 +346,10 @@ function traiterChangement(a, el){
     case "ep-places":
       nom = changerPlaces(e, el.value);
       if (nom) alert(nom);
+      break;
+    case "defi-champ":
+      if (brouillonDefi) brouillonDefi[el.getAttribute("data-k")] = el.value;
+      motifDefi = "";
       break;
     case "adresse": Stockage.ecrire(CLE_ADRESSE, el.value); choisirAdresse(); break;
     case "ep-nom": e.nom = el.value.trim() || e.nom; break;
@@ -406,6 +432,7 @@ function importer(input){
       E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
       E.joueurs = o.joueurs.map(normaliserJoueur);
       E.epreuves = (o.epreuves||[]).map(normaliserEpreuve);
+      E.defis = Array.isArray(o.defis) ? o.defis : [];
       fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
       E.onglet = "classement";
       rendre();

@@ -4,7 +4,8 @@
 var DUREE_PANNEAU = 13000;
 var DUREE_DUEL = 30000;   // un duel en cours est le spectacle : il reste plus longtemps
 var iPanneau = 0, tvPause = false, minuterieTV = null;
-var panneauMontre = null, duelsVus = {};
+var panneauMontre = null, vedettesVues = {};
+function estVedette(id){ return /^(duel-|defi-|prix$)/.test(id); }
 
 // Un jeu à estrades qui prend les déclarations ou qui se joue.
 function duelsEnCours(){
@@ -20,6 +21,10 @@ function aRelier(){
 
 function panneauxDisponibles(){
   var p = duelsEnCours().map(function(x){ return { id:"duel-"+x.id, lib:x.nom, ep:x }; });
+  E.epreuves.forEach(function(x){
+    if (x.defi && x.statut === "a_venir") p.push({ id:"defi-"+x.id, lib:"Défi relevé", ep:x });
+  });
+  if (prixVisibles() && lesPrix().length) p.unshift({ id:"prix", lib:"Les prix de la soirée" });
   var codes = aRelier().length ? [{ id:"codes", lib:"Scanne ton code" }] : [];
   // Avant le premier résultat, relier tout le monde passe devant un
   // classement où chacun est à zéro. Ensuite, les codes ferment la marche.
@@ -41,12 +46,11 @@ function rendreTV(choisi){
   var dispo = panneauxDisponibles();
   if (!choisi && panneauMontre){
     for (var k=0; k<dispo.length; k++) if (dispo[k].id === panneauMontre) iPanneau = k;
-    // Un duel vient de s'ouvrir : on y va, c'est le moment de choisir son camp.
-    for (k=dispo.length-1; k>=0; k--)
-      if (dispo[k].id.indexOf("duel-") === 0 && !duelsVus[dispo[k].id]) iPanneau = k;
+    // Un duel s'ouvre, un défi est relevé, les prix sortent : on y va.
+    for (k=dispo.length-1; k>=0; k--) if (estVedette(dispo[k].id) && !vedettesVues[dispo[k].id]) iPanneau = k;
   }
-  duelsVus = {};
-  dispo.forEach(function(d){ if (d.id.indexOf("duel-") === 0) duelsVus[d.id] = 1; });
+  vedettesVues = {};
+  dispo.forEach(function(d){ if (estVedette(d.id)) vedettesVues[d.id] = 1; });
   if (iPanneau >= dispo.length) iPanneau = 0;
   var p = dispo[iPanneau] || dispo[0];
   var corps = document.getElementById("tv-corps");
@@ -63,6 +67,8 @@ function rendreTV(choisi){
   document.getElementById("tv-points").innerHTML =
     dispo.map(function(x,i){ return '<span class="'+(i===iPanneau?'on':'')+'"></span>'; }).join("");
 
+  // La cérémonie ne se rejoue pas à chaque rendu, seulement quand on y arrive.
+  var entre = choisi || !p || p.id !== panneauMontre;
   var avant = {};
   Array.prototype.forEach.call(corps.querySelectorAll("[data-jid]"), function(el){
     avant[el.getAttribute("data-jid")] = el.getBoundingClientRect().top;
@@ -70,6 +76,8 @@ function rendreTV(choisi){
 
   if (!p) corps.innerHTML = '<div class="tv-vide">Ajoutez des joueurs pour lancer le classement.</div>';
   else if (p.id.indexOf("duel-") === 0) corps.innerHTML = tvDuel(p.ep);
+  else if (p.id.indexOf("defi-") === 0) corps.innerHTML = tvDefi(p.ep);
+  else if (p.id === "prix")       corps.innerHTML = tvPrix(entre);
   else if (p.id === "codes")      corps.innerHTML = tvCodes();
   else if (p.id === "classement") corps.innerHTML = tvClassement();
   else if (p.id === "derniere")   corps.innerHTML = tvDerniere(p.ep);
@@ -116,6 +124,26 @@ function tvDuel(x){
       : (SERVEUR ? '<b>Encourage ton camp</b> : plus tu tapes, plus la barre monte.' : '<b>Faites du bruit</b> pour votre camp.'))+'</div>';
 }
 
+function tvDefi(x){
+  return '<div class="tv-duel">'+[x.defi.de, x.defi.a].map(function(q, i){
+    var j = trouverJoueur(q);
+    if (!j) return "";
+    return '<div class="tv-camp">'+jeton(q, true)+'<div class="nm">'+esc(j.nom)+'</div><div class="cri">'+
+      (j.cri ? '&#171;&#160;'+esc(j.cri)+'&#160;&#187;' : (i ? 'relève le défi' : 'lance le défi'))+'</div></div>';
+  }).join('<span class="contre">contre</span>')+'</div>'+
+  '<div class="tv-consigne"><b>'+esc(x.nom.replace(/^Défi : /, ""))+'.</b> Préparez-vous à choisir votre camp.</div>';
+}
+
+/* La remise : les prix sortent un à un, le temps de lire et d'applaudir. */
+function tvPrix(entre){
+  return '<div class="tv-prix'+(entre ? ' entre' : '')+'">'+lesPrix().map(function(p, i){
+    return '<div class="tv-un-prix '+p.ton+'" style="animation-delay:'+(0.3 + i*1.5).toFixed(1)+'s">'+
+      '<span class="sceau-prix">'+svgIcone("trophee", 30)+'</span><span class="etiq">'+esc(p.nom)+'</span>'+
+      '<span class="laureats">'+p.qui.map(function(j){ return jeton(j, true); }).join("")+'</span>'+
+      '<b>'+esc(nomsPrix(p))+'</b><span class="quoi">'+esc(p.d)+'</span></div>';
+  }).join("")+'</div>';
+}
+
 function tvCodes(){
   var qui = aRelier().slice(0,12);
   return '<div class="tv-codes'+(qui.length <= 3 ? ' peu' : '')+'">'+qui.map(function(j){
@@ -150,7 +178,7 @@ function tvDerniere(x){
   var r = calculerEpreuve(x);
   var liste = Object.keys(r.parJoueur)
     .filter(function(k){ return r.parJoueur[k].pts !== null; })
-    .sort(function(a,b){ return r.parJoueur[b].pts - r.parJoueur[a].pts; });
+    .sort(parPoints(r));
   if (!liste.length) return '<div class="tv-vide">Résultats à venir.</div>';
   return '<div class="tv-liste">' + liste.slice(0,12).map(function(jid, i){
     var v = r.parJoueur[jid];
@@ -172,7 +200,7 @@ function tvJeux(){
     var p = podium(x, 3);
     var c = '<div class="tv-jeu"><div class="en">'+ blason(x, 22, 'mini')+
       '<span class="nm">'+esc(x.nom)+'</span>'+
-      (Number(x.poids)!==1 ? '<span class="creux">&#215;'+esc(x.poids)+'</span>' : '')+'</div>';
+      (fois(x) ? '<span class="creux">'+fois(x)+'</span>' : '')+'</div>';
     if (p.length){
       c += p.map(function(o,i){
         return '<span class="pl'+(o.v.role==="suit"?" suit":"")+'"><span class="n">'+(i+1)+'</span>'+
@@ -238,7 +266,7 @@ function tvSaillants(){
 
 function relancerProgres(){
   var montre = E.epreuves.filter(function(x){ return "duel-"+x.id === panneauMontre; })[0];
-  var duree = montre && montre.statut === "en_jeu" ? DUREE_DUEL : DUREE_PANNEAU;
+  var duree = panneauMontre === "prix" || (montre && montre.statut === "en_jeu") ? DUREE_DUEL : DUREE_PANNEAU;
   var barre = document.getElementById("tv-progres");
   barre.classList.remove("court");
   void barre.offsetWidth;

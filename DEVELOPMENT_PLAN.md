@@ -170,6 +170,15 @@ la soirée continue au crayon.
 Un jeu à deux ou trois places : les autres choisissent qui ils
 encouragent et touchent ses points. Bravos en direct à la télé.
 
+### 4.0 bis Défis et prix — **fait**
+
+`05-defis.js` et `06-prix.js`. Règles et garde-fous dans `CLAUDE.md`,
+section 3. **À observer en vrai :** si deux défis par personne et le
+demi-poids sont bien dosés. Les deux tiennent en une constante chacun.
+
+**Idée restante :** tirer au sort quand plus de monde veut jouer qu'il n'y
+a de places. Aujourd'hui, les premiers à le dire les prennent.
+
 ### 4.1 Appariements
 
 La moitié du catalogue est en 1 contre 1 : Tekken, échecs, billard, Soul

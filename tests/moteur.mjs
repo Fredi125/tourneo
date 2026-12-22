@@ -77,9 +77,10 @@ const EXPORTS = [
   "ligue", "classementMoyenne", "vueMoyenne", "lireArchives", "traiterClic", "instantane", "memoriser", "annuler",
   "historique", "APERCUS", "ICONES", "PRESETS", "PALETTE", "PROFILS", "profilActif",
   "apercuDe", "blason", "entete", "jeton", "estPale", "couleurReprise", "normaliserJoueur",
-  "aEstrades", "changerPlaces", "ouvrirDeclarations", "declarerJoue", "declarerSuit", "declarerPari", "estradesASuggerer",
+  "aEstrades", "changerPlaces", "ouvrirDeclarations", "declarerEnvie", "declarerJoue", "declarerSuit", "declarerPari", "estradesASuggerer",
   "pairesAlliance", "traiterGeste", "compterBravos", "bravosDe", "codeDe", "etatPublic", "vueTelephone", "tvDuel",
-  "qrMatrice", "qrSVG", "reprendreArchives", "SERVEUR", "HOTE", "TELEPHONE",
+  "qrMatrice", "qrSVG", "reprendreArchives", "lancerDefi", "repondreDefi", "retirerDefi", "jeuxDefiables", "defisLances",
+  "lesPrix", "prixVisibles", "placesAuFil", "noterClameur", "nomsPrix", "tvPrix", "tvDefi", "fois", "enumerer", "SERVEUR", "HOTE", "TELEPHONE",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
@@ -579,6 +580,17 @@ groupe("Estrades : les duels et ceux qui encouragent");
   verifie("un jeu d'avant garde ses règles", vieux.places === 0 && !A.aEstrades(vieux) && vieux.paris.j2 === "j0");
 }
 
+/* ── Qui a gagné ────────────────────────────────────────────────────── */
+groupe("Le vainqueur d'un jeu est celui qui l'a joué");
+{
+  const E = neuf(["Zoé", "Yan", "Ariane", "Bruno", "Carmen"]);
+  const suivi = { statut: "terminee", participants: ["j0", "j1"], affiliations: { j2: "j0", j3: "j0", j4: "j1" }, manches: [{ id: "m", rangs: { j0: 1, j1: 2 } }] };
+  const x = A.normaliserEpreuve(Object.assign({ id: "a", nom: "Kart" }, suivi)); E.epreuves = [x];
+  egal("à égalité, le porteur passe devant ses affiliés", A.podium(x, 3).map((o) => o.jid), ["j0", "j2", "j3"]);
+  const d = A.normaliserEpreuve(Object.assign({ id: "b", nom: "Échecs", places: 2 }, suivi)); E.epreuves = [d];
+  egal("un duel ne montre que ses deux joueurs", A.podium(d, 3).map((o) => o.jid), ["j0", "j1"]);
+}
+
 /* ── Envies ─────────────────────────────────────────────────────────── */
 groupe("Dire ce qui nous tente avant l'ouverture");
 {
@@ -634,6 +646,123 @@ groupe("Gestes venus des téléphones");
   verifie("un code tient d'une fois à l'autre", code === A.codeDe("j2") && /^[A-HJKMNP-Z2-9]{10}$/.test(code));
   verifie("il ne voyage ni vers les téléphones ni dans la photo d'annulation",
     !JSON.stringify(A.etatPublic()).includes(code) && !A.instantane().includes(code));
+}
+
+/* ── Défis ──────────────────────────────────────────────────────────── */
+groupe("Défis");
+{
+  const jeu = (idj, nom, statut, rangs) => A.normaliserEpreuve({ id: idj, nom, statut, rangFin: rangs ? 1 : 0,
+    participants: rangs ? Object.keys(rangs) : [], manches: [{ id: "m", rangs: rangs || {} }] });
+  const pret = () => { const E = neuf(); E.epreuves = [jeu("a", "Dards", "terminee", { j0: 1, j1: 2 }), jeu("b", "Catan", "a_venir"), jeu("c", "Tekken", "a_venir")]; return E; };
+  const E1 = () => A.getE();
+
+  pret();
+  verifie("on ne propose que ce que la maison possède, et deux jeux sans matériel",
+    A.jeuxDefiables().map((g) => g.nom).join() === "Dards,Catan,Tekken,Bras de fer,Roche-papier-ciseaux");
+  egal("un défi se lance", [A.lancerDefi("j0", "j1", "Tekken"), E1().defis.length], [null, 1]);
+  verifie("un à la fois", !!A.lancerDefi("j0", "j2", "Catan"));
+  verifie("ni à soi-même, ni à un jeu absent, ni en retour de celui qui attend",
+    !!A.lancerDefi("j2", "j2", "Catan") && !!A.lancerDefi("j2", "j3", "Billard") && !!A.lancerDefi("j1", "j0", "Catan"));
+  egal("rien n'entre au programme avant la réponse", E1().epreuves.length, 3);
+  const d = E1().defis[0].id;
+  verifie("personne ne répond à la place d'un autre", /adressé/.test(A.repondreDefi(d, true, "j2")) && E1().epreuves.length === 3);
+  egal("accepté", A.repondreDefi(d, true, "j1"), null);
+  let x = E1().epreuves[1];
+  egal("il passe devant ce qui n'a pas commencé", E1().epreuves.map((e) => e.nom), ["Dards", "Défi : Tekken", "Catan", "Tekken"]);
+  egal("un duel, à demi-poids, entre les deux", [x.places, x.poids, x.envies, x.defi], [2, 0.5, ["j0", "j1"], { de: "j0", a: "j1" }]);
+  verifie("personne d'autre ne peut s'y inscrire", !!A.declarerEnvie(x, "j3", true) && x.envies.length === 2);
+  A.ouvrirDeclarations(x); A.declarerSuit(x, "j2", "j1");
+  x.statut = "terminee"; x.manches[0].rangs = { j1: 1, j0: 2 };
+  const p = A.calculerEpreuve(x).parJoueur;
+  egal("il rapporte la moitié d'un jeu, partisans compris", [p.j1.pts, p.j0.pts, p.j2.pts], [5, 1, 5]);
+  egal("un défi ne se propose pas en défi", A.jeuxDefiables().filter((g) => /Défi/.test(g.nom)), []);
+
+  egal("un second défi", A.lancerDefi("j0", "j2", "Bras de fer"), null);
+  A.repondreDefi(E1().defis[0].id, false, "j2");
+  verifie("un refus n'ajoute rien au programme", E1().epreuves.length === 4 && E1().defis[0].statut === "refuse");
+  verifie("non, c'est non : même rangé, on ne relance pas",
+    A.retirerDefi(E1().defis[0].id, "j0") === null && /passé son tour/.test(A.lancerDefi("j0", "j2", "Catan")));
+  egal("un refus ne compte pas dans les deux défis", A.defisLances("j0"), 1);
+  A.lancerDefi("j0", "j3", "Catan"); A.repondreDefi(E1().defis.find((q) => q.statut === "lance").id, true, "j3");
+  verifie("mais deux relevés, c'est tout", /déjà lancé ses 2 défis/.test(A.lancerDefi("j0", "j4", "Catan")));
+  egal("et on peut encore le défier", A.lancerDefi("j4", "j0", "Catan"), null);
+
+  // Un défi relevé sous le sceau ajouterait un jeu et rouvrirait le classement.
+  const E = pret(); A.lancerDefi("j2", "j3", "Catan");
+  E.reglages.aveugleActif = true; E.reglages.aveugleDernieres = 2;
+  verifie("sous le sceau : ni nouveau défi, ni défi relevé", A.estAveugle() && /scellé/.test(A.lancerDefi("j0", "j1", "Catan")) &&
+    /scellé/.test(A.repondreDefi(E.defis[0].id, true)) && A.estAveugle() && E.epreuves.length === 3);
+
+  pret(); A.historique.length = 0;
+  A.traiterGeste({ type: "defier", j: "j0", p: "j1", val: "Catan" });
+  A.traiterGeste({ type: "defi-oui", j: "j1", val: E1().defis[0].id });
+  egal("depuis les téléphones aussi", E1().epreuves.length, 4);
+  A.annuler();
+  egal("INVARIANT : accepter s'annule", [E1().epreuves.length, E1().defis.length], [3, 1]);
+  verifie("la télé ne montre pas un défi en attente", !A.panneauxDisponibles().some((q) => /^defi-/.test(q.id)));
+  A.repondreDefi(E1().defis[0].id, true);
+  verifie("elle annonce un défi relevé", A.panneauxDisponibles().some((q) => /^defi-/.test(q.id)) && /contre/.test(A.tvDefi(E1().epreuves[1])));
+  geste("joueur-retire", { "data-j": "j1" });
+  verifie("un joueur parti emporte son défi", !E1().epreuves.some((q) => q.defi));
+
+  const vieux = A.normaliserEpreuve({ nom: "Dards" });
+  verifie("un vieux jeu n'est pas un défi", vieux.defi === null);
+  egal("les poids s'écrivent à la française", [A.fois({ poids: 0.5 }), A.fois({ poids: 1 }), A.fois({ poids: 2 })], ["×0,5", "", "×2"]);
+}
+
+/* ── Prix ───────────────────────────────────────────────────────────── */
+groupe("Prix de fin de soirée");
+{
+  const jeu = (n, rangs, plus = {}) => A.normaliserEpreuve(Object.assign({ id: "g" + n, nom: "Jeu " + n, statut: "terminee", rangFin: n, ordre: n,
+    participants: Object.keys(rangs), manches: [{ id: "m" + n, rangs }] }, plus));
+  const E = neuf();
+  E.epreuves = [
+    jeu(1, { j0: 1, j1: 2, j2: 3, j3: 4 }, { affiliations: { j4: "j0" } }),
+    jeu(2, { j3: 1, j0: 2 }, { places: 2, defi: { de: "j3", a: "j0" }, affiliations: { j1: "j0", j2: "j0", j4: "j3" } }),
+    jeu(3, { j3: 1, j1: 2, j2: 3, j0: 4 }, { poids: 2, affiliations: { j4: "j3" } }),
+  ];
+  A.noterClameur("j2", 40); A.noterClameur("j4", 12);
+  const prix = (c) => A.lesPrix().find((p) => p.cle === c);
+  verifie("tout est joué : les prix sortent", A.prixVisibles());
+  egal("le partisan qui a le plus gagné en suivant", [prix("partisan").qui, prix("partisan").d], [["j4"], "40 points en suivant les bons"]);
+  egal("la remontée, de la pire place à la dernière", [prix("remontee").qui, prix("remontee").d], [["j3"], "de la 5e à la 2e place"]);
+  egal("le vacarme", [prix("vacarme").qui, prix("vacarme").d], [["j2"], "40 bravos depuis les estrades"]);
+  egal("le duel", prix("duel").qui, ["j3"]);
+  egal("le culot se partage entre celui qui ose et celui qui relève", A.nomsPrix(prix("culot")), "Ariane et Dorval");
+  verifie("aucun prix ne rapporte un point", A.classement().map((c) => c.total).join() === (A.noterClameur("j0", 999), A.classement().map((c) => c.total).join()));
+  verifie("la télé les remet", (A.tvPrix(true).match(/tv-un-prix/g) || []).length === A.lesPrix().length);
+
+  // Jamais sous le sceau, jamais trop tôt.
+  E.epreuves.push(A.normaliserEpreuve({ id: "z", nom: "Reste" }));
+  verifie("s'il reste un jeu, on attend", !A.prixVisibles());
+  geste("prix-remettre");
+  verifie("sauf si Fred sonne la fin", A.prixVisibles());
+  A.annuler(); verifie("INVARIANT : ça s'annule", !A.prixVisibles());
+  const F = A.getE(); F.prixRemis = true; F.reglages.aveugleActif = true; F.reglages.aveugleDernieres = 1;
+  verifie("jamais sous le sceau : la remontée dirait où chacun en est", A.estAveugle() && !A.lesPrix().length && !/Qui a fait la soirée/.test(A.vueCeSoir()));
+  F.reglages.aveugleActif = false; F.epreuves.pop();
+
+  // Un prix à quatre n'en est plus un.
+  const G = neuf(); G.epreuves = [jeu(1, { j0: 1, j1: 2 }), jeu(2, { j1: 1, j0: 2 })];
+  for (const j of ["j0", "j1", "j2", "j3"]) A.noterClameur(j, 5);
+  verifie("à quatre ex æquo, le prix n'est pas remis", !A.lesPrix().some((p) => p.cle === "vacarme"));
+
+  // Archiver garde les prix, vide le vacarme, et l'annulation rend tout.
+  const H = neuf(["Ariane", "Bruno", "Carmen"]); H.epreuves = [jeu(1, { j0: 1, j1: 2 }, { places: 2, affiliations: { j2: "j0" } }), jeu(2, { j1: 1, j0: 2 }, { defi: { de: "j0", a: "j1" } })];
+  A.noterClameur("j2", 7);
+  geste("archiver");
+  const arch = A.lireArchives()[0];
+  verifie("l'archive garde les lauréats", arch.prix.some((p) => p.nom === "Prix du vacarme" && p.qui === "Carmen"));
+  egal("les défis ne reviennent pas la fois suivante", A.getE().epreuves.map((e) => e.nom), ["Jeu 1"]);
+  A.annuler();
+  verifie("annuler l'archivage rend le vacarme à la soirée", A.lesPrix().some((p) => p.cle === "vacarme" && p.d.startsWith("7 ")));
+
+  egal("corriger un vieux résultat ne réécrit pas l'histoire", (() => {
+    const I = neuf(); I.epreuves = [jeu(1, { j0: 1, j1: 2 }), jeu(2, { j1: 1, j0: 2 })]; I.compteurFin = 2;
+    geste("statut", { "data-ep": "g1", "data-val": "en_jeu" }); geste("statut", { "data-ep": "g1", "data-val": "terminee" });
+    const g = A.getE().epreuves[0]; return [g.rangFin, g.ordre];
+  })(), [3, 1]);
+  egal("énumérer", [A.enumerer(["A"]), A.enumerer(["A", "B"]), A.enumerer(["A", "B", "C"])], ["A", "A et B", "A, B et C"]);
 }
 
 /* ── Page du joueur ─────────────────────────────────────────────────── */

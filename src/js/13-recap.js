@@ -19,6 +19,13 @@ function tronquer(c, texte, largeur){
   return t + "…";
 }
 
+// Réduit le caractère jusqu'à ce que le texte entre, plutôt que de couper un
+// nom : « Bruno et Car… » n'est pas un lauréat.
+function ajuster(c, texte, largeur, graisse, taille, mini, police){
+  do { c.font = graisse+" "+taille+"px "+police; } while (c.measureText(texte).width > largeur && --taille >= mini);
+  return tronquer(c, texte, largeur);
+}
+
 function dessinerRecap(){
   var W = 1080, H = 1500;
   var cv = document.createElement("canvas");
@@ -122,11 +129,14 @@ function dessinerRecap(){
   }
 
   // Faits saillants
-  var fs = faitsSaillants().slice(0, 3);
+  // Une fois les prix remis, ce sont eux qu'on veut garder.
+  var prix = lesPrix().slice(0, 3);
+  var fs = prix.length ? prix.map(function(p){ return { etiq:p.nom, v:nomsPrix(p), q:p.d, ton:p.ton, nom:true }; })
+                       : faitsSaillants().slice(0, 3);
   if (fs.length){
     y += 40;
     c.fillStyle = T.muet; c.font = "700 23px "+S;
-    c.fillText("FAITS SAILLANTS", 72, y);
+    c.fillText(prix.length ? "LES PRIX DE LA SOIRÉE" : "FAITS SAILLANTS", 72, y);
     y += 20;
     var largeur = (W - 144 - 24) / Math.max(fs.length,1);
     var couleurs = { "":T.encre, suit:T.suit, joue:T.joue, parie:T.parie };
@@ -138,9 +148,9 @@ function dessinerRecap(){
       c.fillStyle = T.muet; c.font = "700 17px "+S;
       c.fillText(tronquer(c, f.etiq.toUpperCase(), largeur-36), x+20, y+38);
       c.fillStyle = couleurs[f.ton] || T.encre; c.font = "800 46px "+M;
-      c.fillText(tronquer(c, String(f.v), largeur-36), x+20, y+88);
+      c.fillText(f.nom ? ajuster(c, f.v, largeur-36, 800, 34, 20, S) : tronquer(c, String(f.v), largeur-36), x+20, y+88);
       c.fillStyle = T.fg; c.font = "700 25px "+S;
-      c.fillText(tronquer(c, f.q, largeur-36), x+20, y+124);
+      c.fillText(f.nom ? ajuster(c, f.q, largeur-36, 600, 20, 15, S) : tronquer(c, f.q, largeur-36), x+20, y+124);
     });
     y += 178;
   }

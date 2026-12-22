@@ -26,7 +26,8 @@ function archiverSoiree(){
     nom: E.nom,
     date: new Date().toISOString().slice(0,10),
     nbJeux: E.epreuves.filter(function(x){ return calculerEpreuve(x).classee; }).length,
-    classement: cl.map(function(r){ return { nom:r.joueur.nom, total:r.total }; })
+    classement: cl.map(function(r){ return { nom:r.joueur.nom, total:r.total }; }),
+    prix: lesPrix().map(function(p){ return { nom:p.nom, qui:nomsPrix(p) }; })
   });
   ecrireArchives(a.slice(0, 60));
   return true;

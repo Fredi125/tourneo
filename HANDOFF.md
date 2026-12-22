@@ -34,6 +34,8 @@ Ce qui existe :
 | Podium du classement, colonne de navigation sur grand écran | complet |
 
 | Estrades : duels où le salon choisit qui encourager | complet |
+| Défis lancés d'un joueur à l'autre, depuis le téléphone ou l'écran | complet |
+| Prix de fin de soirée : télé, téléphones, récapitulatif, ligue | complet |
 | Page du joueur sur son téléphone, code QR, relais local | complet, à éprouver en vrai |
 
 **Non fait, et assumé :** pas de compte, pas de nuage, pas
@@ -145,6 +147,11 @@ les messages : l'écran principal garde l'état, applique les règles,
 répond. Les téléphones chargent le même fichier et le même moteur, en
 lecture seule. Résultat : aucune règle n'est écrite deux fois, l'annulation
 couvre tout, et éteindre le relais ne perd rien.
+
+**Un refus reste entre deux personnes.** La première idée montrait à la
+télé tout défi lancé. C'est drôle pour celui qui lance, moins pour la
+personne timide qu'on affiche devant dix autres. Seuls les défis relevés
+passent à l'écran.
 
 **Dans les estrades, le score est entier.** Même en *Compétitif*, où
 suivre coûte le tiers des points. Fred veut que ceux qui ne jouent pas un

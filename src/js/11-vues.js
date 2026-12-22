@@ -83,7 +83,7 @@ function vueTournoi(){
       (ap ? '<img class="fond-jeu" src="'+esc(ap)+'" alt="" loading="lazy">' : '')+
       '<div class="halo" style="background:'+esc(x.teinte)+'"></div>'+ blason(x, 30)+
       '<div><div class="nom-jeu">'+esc(x.nom)+'</div><div class="etat-jeu">'+LIB_STATUT[x.statut]+
-        (aEstrades(x) ? ' &middot; duel' : '') + (nbM>1 ? ' &middot; '+nbM+' manches' : '') + (Number(x.poids)!==1 ? ' &middot; &#215;'+esc(x.poids) : '')+
+        (aEstrades(x) && !x.defi ? ' &middot; duel' : '') + (nbM>1 ? ' &middot; '+nbM+' manches' : '') + (fois(x) ? ' &middot; '+fois(x) : '')+
       '</div></div><div class="podium-mini">';
     if (p.length){
       t += p.map(function(o,i){
@@ -94,7 +94,7 @@ function vueTournoi(){
     } else {
       t += '<span class="creux">'+(x.statut==="declarations"
         ? resumeInscrits(x)
-        : (x.envies.length ? pluriel(x.envies.length, "intéressé") : 'Podium à venir'))+'</span>';
+        : (x.defi ? esc(affiche(x)) : x.envies.length ? pluriel(x.envies.length, "intéressé") : 'Podium à venir'))+'</span>';
     }
     t += '</div></button><button class="reglage-jeu" data-act="ouvrir-epreuve" data-ep="'+x.id+'" '+
          'aria-label="Réglages de '+esc(x.nom)+'">&#9881;</button>';
@@ -345,6 +345,8 @@ function vueCeSoir(){
     }).join("");
   }
 
+  h += blocPrix();
+
   // Côte à côte sur grand écran quand les deux existent ; sinon chacun
   // prend la largeur qu'il trouve.
   var bloc = suite ? '<div class="bloc-suite'+(apresPodium ? ' apres-podium' : '')+'">'+suite+'</div>' : '';
@@ -368,7 +370,7 @@ function vueCeSoir(){
     h += entete("Le détail", "Jeu par jeu.");
     h += '<div class="defile"><table class="matrice"><thead><tr><th>Joueur</th>'+
       jouees.map(function(x){
-        return '<th>'+esc(x.nom)+(Number(x.poids)!==1?' <span class="sourdine">&#215;'+esc(x.poids)+'</span>':'')+'</th>';
+        return '<th>'+esc(x.nom)+(fois(x)?' <span class="sourdine">'+fois(x)+'</span>':'')+'</th>';
       }).join("")+'<th>Total</th></tr></thead><tbody>'+
       cl2.map(function(r){
         return '<tr><td>'+esc(r.joueur.nom)+'</td>'+
@@ -385,6 +387,8 @@ function vueCeSoir(){
 
   h += '<div class="carte" style="margin-top:16px"><div class="rangee" style="gap:9px;flex-wrap:wrap">'+
     '<button class="btn primaire" data-act="recap">Récapitulatif partageable</button>'+
+    (prixPossibles() && epreuvesRestantes() > 0
+      ? '<button class="btn" data-act="prix-remettre">'+(E.prixRemis ? 'Reprendre la soirée' : 'Remettre les prix maintenant')+'</button>' : '')+
     '<button class="btn" data-act="archiver">Clore et archiver la soirée</button></div>'+
     '<div class="petit sourdine" style="margin-top:9px">L\'archivage verse le classement dans la ligue, '+
     'puis efface les résultats en gardant les joueurs et les jeux pour la prochaine fois.</div></div>';
@@ -422,7 +426,8 @@ function vueLigue(){
       return '<div class="carte mince rangee" style="gap:10px">'+
         '<div style="flex:1;min-width:0"><div style="font-weight:650;font-size:.9rem">'+esc(s.nom)+'</div>'+
         '<div class="petit sourdine">'+esc(s.date)+' &middot; '+s.nbJeux+' jeu'+(s.nbJeux>1?'x':'')+
-        ' &middot; vainqueur : '+esc(s.classement[0] ? s.classement[0].nom : "—")+'</div></div>'+
+        ' &middot; vainqueur : '+esc(s.classement[0] ? s.classement[0].nom : "—")+'</div>'+
+        (Array.isArray(s.prix) && s.prix.length ? '<div class="petit sourdine">'+s.prix.map(function(p){ return esc(p.nom)+' : '+esc(p.qui); }).join(" &middot; ")+'</div>' : '')+'</div>'+
         '<button class="btn mini danger" data-act="archive-retire" data-a="'+s.id+'">Retirer</button></div>';
     }).join("");
   }
@@ -437,9 +442,50 @@ function vueDeroulement(){
   var ouvert = jeuActif();
   var h = E.epreuves.length > 1
     ? '<div class="petit sourdine" style="margin:0 0 11px">Touchez un jeu replié pour l\'ouvrir.</div>' : '';
-  return h + E.epreuves.map(function(x){
+  return blocDefisRecus() + h + E.epreuves.map(function(x){
     return x.id === ouvert ? carteJeu(x) : carteJeuRepliee(x);
-  }).join("");
+  }).join("") + blocLancerDefi();
+}
+
+// Les défis qui attendent une réponse. Ils n'apparaissent qu'ici et sur les
+// deux téléphones concernés : la télé n'annonce que ceux qui sont relevés.
+function blocDefisRecus(){
+  return defisEnAttente().map(function(d){
+    return '<div class="carte defi-recu"><div class="rangee">'+jeton(d.de)+'<span style="flex:1;min-width:0"><strong>'+esc(nomDe(d.de))+'</strong> défie <strong>'+
+      esc(nomDe(d.a))+'</strong> : '+esc(d.jeu)+'</span>'+jeton(d.a)+'</div>'+
+      '<div class="rangee" style="gap:8px;margin-top:11px;flex-wrap:wrap">'+
+      '<button class="btn primaire" data-act="defi-oui" data-d="'+d.id+'">'+esc(nomDe(d.a))+' accepte</button>'+
+      '<button class="btn" data-act="defi-non" data-d="'+d.id+'">Pas cette fois</button>'+
+      '<button class="btn lien" data-act="defi-retirer" data-d="'+d.id+'">Retirer le défi</button></div></div>';
+  }).join("") + (motifDefi && !brouillonDefi ? '<div class="avis grave" role="alert">'+esc(motifDefi)+'</div>' : '');
+}
+function blocLancerDefi(){
+  if (E.joueurs.length < 2) return "";
+  var ferme = defisFermes();
+  if (ferme) return '<div class="petit sourdine" style="margin-top:14px">'+esc(ferme)+'</div>';
+  if (!brouillonDefi)
+    return '<button class="btn" style="margin-top:6px" data-act="defi-ouvrir">Lancer un défi</button>';
+  function liste(cle, vide, options){
+    return '<select data-act="defi-champ" data-k="'+cle+'" aria-label="'+vide+'"><option value="">'+vide+'</option>'+options.map(function(o){
+      return '<option value="'+esc(o[0])+'"'+(brouillonDefi[cle]===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'; }).join("")+'</select>';
+  }
+  var gens = E.joueurs.map(function(j){ return [j.id, j.nom]; });
+  return '<div class="carte" style="margin-top:14px"><div class="etiq" style="margin-bottom:9px">Lancer un défi</div><div class="trois-choix">'+
+    liste("de", "Qui défie ?", gens)+liste("a", "Défie qui ?", gens.filter(function(g){ return g[0] !== brouillonDefi.de; }))+
+    liste("jeu", "À quel jeu ?", jeuxDefiables().map(function(g){ return [g.nom, g.nom]; }))+'</div>'+
+    (motifDefi ? '<div class="petit" role="alert" style="color:var(--alerte);margin-top:9px">'+esc(motifDefi)+'</div>' : '')+
+    '<div class="rangee" style="gap:9px;margin-top:12px"><button class="btn primaire" data-act="defi-lancer">Lancer</button>'+
+    '<button class="btn lien" data-act="defi-ouvrir">Annuler</button></div>'+
+    '<div class="petit sourdine" style="margin-top:9px">Le duel vaut la moitié d\'un jeu et passe juste après la partie en cours. Deux défis lancés par personne et par soirée.</div></div>';
+}
+
+function blocPrix(){
+  var l = lesPrix();
+  if (!l.length) return "";
+  return entete("Les prix", "Qui a fait la soirée.")+'<div class="faits">'+l.map(function(p){
+    return '<div class="fait prix '+p.ton+'"><span class="sceau-prix">'+svgIcone("trophee", 22)+'</span><span class="etiq">'+esc(p.nom)+'</span>'+
+      '<div class="q">'+p.qui.map(function(j){ return jeton(j); }).join("")+' '+esc(nomsPrix(p))+'</div><div class="d">'+esc(p.d)+'</div></div>';
+  }).join("")+'</div>';
 }
 
 function resumeInscrits(x){
@@ -451,6 +497,7 @@ function resumeInscrits(x){
 // Ce qu'un jeu replié dit de lui en une ligne : assez pour le reconnaître
 // sans l'ouvrir.
 function resumeJeu(x){
+  if (x.statut === "a_venir" && x.defi) return esc(affiche(x));
   if (x.statut === "a_venir")
     return x.envies.length ? pluriel(x.envies.length, "intéressé")+" déjà" : "Déclarations pas encore ouvertes";
   if (x.statut === "declarations") return resumeInscrits(x);
@@ -475,13 +522,17 @@ function carteJeu(x){
     blason(x, 20, 'mini')+
     '<div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(x.nom)+'</div>'+
     '<div class="petit sourdine">'+(x.mode==="manuel"?"Barème manuel":"Barème automatique")+
-      (Number(x.poids)!==1?" &middot; poids &#215;"+esc(x.poids):"")+
+      (fois(x)?" &middot; poids "+fois(x):"")+
       (nbM>1 ? " &middot; "+(x.cumul==="moyenne"?"moyenne":"somme")+" de "+nbM+" manches" : "")+
       (E.reglages.chronoActif && x.debutA ? ' &middot; <span data-chrono="'+x.id+'">'+chronoTexte(x)+'</span>' : '')+
     '</div></div>'+
     '<span class="pastille etat '+x.statut+'">'+LIB_STATUT[x.statut]+'</span></div>';
 
   if (x.statut === "a_venir"){
+    if (x.defi)
+      return h + '<p style="margin:0 0 13px"><strong>'+esc(affiche(x))+'.</strong> Ouvrez les déclarations : le salon choisira son camp. '+
+        '<span class="sourdine">Un défi vaut la moitié d\'un jeu.</span></p>'+
+        '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="declarations">Ouvrir les déclarations</button></div>';
     return h + (E.joueurs.length ? '<div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div><div class="envies">'+
         E.joueurs.map(function(j){
           var veut = x.envies.indexOf(j.id) !== -1;

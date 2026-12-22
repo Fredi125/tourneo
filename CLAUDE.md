@@ -181,8 +181,40 @@ chacun choisit qui il encourage et touche **exactement ses points**.
 - Un jeu enregistré avant cette règle garde `places:0`, donc ses points.
 
 Les **bravos** que tapent les partisans montent à la télé pendant le duel.
-Ils ne valent **aucun point** et ne s'enregistrent pas. Ne jamais les
-faire compter : ce serait récompenser le pouce le plus rapide.
+Ils ne valent **aucun point**. Ne jamais les faire compter : ce serait
+récompenser le pouce le plus rapide. On retient seulement combien chacun
+en a tapé, à côté de la soirée (`tourneo-clameur`), pour le prix du
+vacarme.
+
+### Les défis
+
+`05-defis.js`. Quelqu'un en défie un autre à un jeu de la soirée, ou à un
+jeu sans matériel. S'il accepte, un duel entre au programme, juste devant
+ce qui n'a pas commencé.
+
+- **Refuser ne coûte rien.** La télé n'annonce que les défis relevés, le
+  refus n'est montré qu'à celui qui a lancé, et la même personne ne peut
+  pas relancer le même refus. Ne jamais afficher un refus au salon.
+- **Demi-poids** (`POIDS_DEFI`) et **deux défis lancés par personne**, un
+  à la fois : sinon deux acharnés décident de la soirée.
+- **Fermés sous le sceau** et une fois les prix remis. Un jeu ajouté sous
+  le sceau repousserait la fin et rouvrirait le classement.
+- `E.defis` ne garde que les défis en attente et les refus. Un défi
+  relevé devient un jeu marqué `x.defi = { de, a }` ; il disparaît à
+  l'archivage au lieu de rester au programme de la fois suivante.
+
+### Les prix de fin de soirée
+
+`06-prix.js` : remontée, partisan, vacarme, duel, culot. Ils sortent quand
+tout est joué, ou quand Fred touche *Remettre les prix maintenant*.
+
+- **Aucun point**, et **jamais sous le sceau** : la remontée dirait où
+  chacun en est.
+- Au-delà de trois ex æquo, un prix n'est pas remis.
+- Un prix récompense autre chose que bien jouer. Pas de prix pour le
+  dernier, ni de prix qui se moque : c'est la fin d'une soirée d'amis.
+- `x.ordre` garde l'ordre réel des jeux, même après une correction ;
+  `x.rangFin`, lui, suit la dernière clôture pour la télé.
 
 ### Façons de jouer
 
@@ -202,6 +234,11 @@ c'est voulu : les profils dépannent, ils n'enferment pas.
 N'importe qui mise sur le vainqueur d'un jeu, sauf sur soi-même. Bon
 pronostic = 3 points, **non pondérés** par le poids du jeu. Le gain
 s'ajoute par-dessus le rôle : un affilié qui parie juste touche les deux.
+
+### Qui a gagné un jeu
+
+À points égaux, celui qui a joué passe devant ceux qui le suivaient
+(`parPoints`). Le podium d'un duel ne montre que ses joueurs.
 
 ### Départage
 
@@ -309,7 +346,9 @@ l'écran principal vouvoie le groupe.
 
 `tvDuel()` passe en tête de la rotation, face à face, partisans et bravos
 dessous. Les compteurs bougent sur place (`majBravos`) : redessiner le
-panneau à chaque bravo le ferait clignoter. `tvCodes()` montre les codes
+panneau à chaque bravo le ferait clignoter. Un défi relevé (`tvDefi`) et
+la remise des prix (`tvPrix`, un à la fois) prennent aussi l'écran
+d'eux-mêmes en arrivant : voir `estVedette`. `tvCodes()` montre les codes
 de ceux qui ne sont pas encore reliés, et disparaît quand tout le monde
 l'est.
 
@@ -402,7 +441,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 196 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 242 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 27 vérifications du relais des téléphones
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
@@ -451,7 +490,7 @@ n'a de toute façon pas besoin.
 - **La ligue cumule par nom**, seul identifiant stable entre deux
   soirées. Une faute de frappe crée un joueur fantôme. Documenté dans
   l'interface, à ne pas « corriger » par des identifiants.
-- Le fichier construit pèse ~565 ko dont 237 ko d'images — 26 photos et
+- Le fichier construit pèse ~590 ko dont 237 ko d'images — 26 photos et
   3 dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
   cette raison ; c'est aussi pour ça qu'elles sont lissées avant
   l'encodage. Ne pas gonfler `COTE` sans regarder ce que ça coûte : les

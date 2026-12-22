@@ -88,7 +88,9 @@ function profilActif(){
 
 function etatVierge(){
   return { version:3, nom:"Tournoi maison", reglages:reglagesDefaut(),
-           joueurs:[], epreuves:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi" };
+           joueurs:[], epreuves:[], defis:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
+           soiree:id(),        // étiquette ce qui se range à côté de la soirée
+           prixRemis:false };  // Fred a sonné la fin avant que tout soit joué
 }
 
 var E = etatVierge();
@@ -100,6 +102,8 @@ var epreuveOuverte = null;  // id de l'épreuve dont les réglages sont affiché
 var choixPreset    = false;
 var mancheActive   = {};    // { epId: index }
 var ongletRang     = "soir";// "soir" | "ligue"
+var brouillonDefi  = null;  // { de, a, jeu } pendant qu'on compose un défi à l'écran principal
+var motifDefi      = "";
 var jeuDeploye     = null;  // id du jeu ouvert dans « En jeu » ; null = au choix de jeuActif()
 
 /* --- Pile d'annulation ---------------------------------------------------
@@ -135,7 +139,9 @@ var LIB_ACTION = {
   "r-bool":"le changement de réglage",
   "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
-  "joueur-cri":"le changement de cri de ralliement"
+  "joueur-cri":"le changement de cri de ralliement",
+  "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
+  "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix"
 };
 // Douze gestes suffisaient quand Fred était seul à toucher l'écran. Avec dix
 // téléphones, sa propre erreur disparaîtrait sous les choix des autres.
@@ -192,6 +198,7 @@ function charger(){
     E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
     E.joueurs = (Array.isArray(o.joueurs) ? o.joueurs : []).map(normaliserJoueur);
     E.epreuves = (Array.isArray(o.epreuves) ? o.epreuves : []).map(normaliserEpreuve);
+    E.defis = Array.isArray(o.defis) ? o.defis : [];
     E.compteurFin = Number(o.compteurFin) || 0;
     return true;
   } catch(e){ return false; }
@@ -213,6 +220,7 @@ function normaliserEpreuve(ep){
     icone:"manette", teinte:"#2F7FD1", image:"", blasonManuel:false,
     statut:"a_venir", participants:[], affiliations:{}, paris:{},
     places:0,     // 0 = joue qui veut ; 2 ou 3 = les autres montent dans les estrades
+    defi:null,    // { de, a } quand le jeu vient d'un défi
     envies:null,  // ceux qui ont dit vouloir jouer avant l'ouverture des déclarations
     manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0
   }, ep || {});

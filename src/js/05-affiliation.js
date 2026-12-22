@@ -186,6 +186,7 @@ function declarerVide(x, j){
    affiliation ni un pari : le verrou des déclarations reste entier. */
 function declarerEnvie(x, j, veut){
   if (x.statut !== "a_venir") return "« "+x.nom+" » est déjà ouvert : le choix se fait directement dans la partie.";
+  if (x.defi) return "C'est un défi : "+affiche(x)+". Tu pourras choisir ton camp.";
   x.envies = x.envies.filter(function(q){ return q !== j; });
   if (veut) x.envies.push(j);
   return null;

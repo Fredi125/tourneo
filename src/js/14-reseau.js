@@ -36,15 +36,17 @@ function codeDe(jid){
 /* --- Ce qui bouge sans faire partie de la soirée -------------------------
    Présences et bravos ne comptent pour rien et ne se sauvegardent pas. La
    fenêtre miroir les lit au vol dans le stockage du navigateur. */
-var direct = { adresse:"", presents:[], bravos:{} };
+var direct = { adresse:"", presents:[], bravos:{}, clameur:null };
 var lien = { etat:"attente", instance:null, v:-1, session:id(), adresses:[], port:"",
              publie:null, enCours:false, sale:false, ecoute:false };
 
+function etiqueterClameur(){ direct.clameur = { soiree:E.soiree, n:clameurSoiree() }; }
 function diffuserDirect(){
+  etiqueterClameur();
   Stockage.ecrire(CLE_DIRECT, JSON.stringify(direct));
 }
 function lireDirect(){
-  try { direct = Object.assign({ adresse:"", presents:[], bravos:{} }, JSON.parse(Stockage.lire(CLE_DIRECT) || "{}")); }
+  try { direct = Object.assign({ adresse:"", presents:[], bravos:{}, clameur:null }, JSON.parse(Stockage.lire(CLE_DIRECT) || "{}")); }
   catch(e){}
 }
 function choisirAdresse(){
@@ -72,7 +74,8 @@ function publier(prise){
   var empreinte = JSON.stringify([etat, codes]);
   if (!prise && empreinte === lien.publie) return;
   bravosPublies = JSON.stringify(direct.bravos);
-  envoyer({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos } },
+  etiqueterClameur();
+  envoyer({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur } },
           function(){ lien.publie = empreinte; });
 }
 function envoyer(corps, fait){
@@ -94,7 +97,8 @@ function publierBravosSiBesoin(){
   if (s === bravosPublies) return;
   if (lien.enCours){ lien.sale = true; return; }
   bravosPublies = s;
-  envoyer({ session:lien.session, direct:{ bravos:direct.bravos } });
+  etiqueterClameur();
+  envoyer({ session:lien.session, direct:{ bravos:direct.bravos, clameur:direct.clameur } });
 }
 
 /* --- Écouter ------------------------------------------------------------ */
@@ -157,7 +161,8 @@ function recevoir(r){
    relais d'après le code du téléphone, jamais par la demande elle-même.
    Retourne null, ou le motif du refus. */
 var ACTION_GESTE = { envie:"envie", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
-                     vide:"declare-vide", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri" };
+                     vide:"declare-vide", defier:"defi-lancer", "defi-oui":"defi-oui",
+                     "defi-non":"defi-non", "defi-retirer":"defi-retirer", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri" };
 function traiterGeste(g){
   var j = trouverJoueur(g.j);
   if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
@@ -172,6 +177,10 @@ function traiterGeste(g){
     case "suit":  refus = declarerSuit(x, j.id, String(g.p)); break;
     case "parie": refus = declarerPari(x, j.id, g.p ? String(g.p) : null); break;
     case "vide":  refus = declarerVide(x, j.id); break;
+    case "defier":       refus = lancerDefi(j.id, String(g.p), String(g.val)); break;
+    case "defi-oui":     refus = repondreDefi(String(g.val), true, j.id); break;
+    case "defi-non":     refus = repondreDefi(String(g.val), false, j.id); break;
+    case "defi-retirer": refus = retirerDefi(String(g.val), j.id); break;
     case "nom":
       v = texteCourt(g.val, LONGUEUR_NOM);
       if (!v) refus = "Il faut au moins une lettre."; else j.nom = v;
@@ -198,6 +207,7 @@ function compterBravos(recus){
     if (!p) return;
     var t = direct.bravos[x.id] = direct.bravos[x.id] || {};
     t[p] = (t[p] || 0) + b.n;
+    noterClameur(b.j, b.n);
     bouge = true;
   });
   return bouge;

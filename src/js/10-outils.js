@@ -58,6 +58,8 @@ var LONGUEUR_NOM = 24, LONGUEUR_CRI = 48;
 function texteCourt(v, max){
   return String(v === null || v === undefined ? "" : v).replace(/\s+/g, " ").trim().slice(0, max);
 }
+// « ×2 », « ×0,5 » — rien du tout quand le jeu pèse son poids normal.
+function fois(x){ return Number(x.poids) === 1 ? "" : "\u00D7" + String(x.poids).replace(".", ","); }
 function dureeTexte(ms){
   var s = Math.max(0, Math.floor(ms/1000));
   var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), r = s%60;
@@ -83,14 +85,24 @@ function entete(repere, titre, sous){
 
 var LIB_STATUT = { a_venir:"À venir", declarations:"Déclarations ouvertes", en_jeu:"En jeu", terminee:"Terminée" };
 
-// Les trois premiers d'un jeu, participants et affiliés confondus.
+/* À points égaux, celui qui a joué passe devant ceux qui le suivaient : sans
+   ça, l'ordre alphabétique donnait la victoire à un affilié. */
+function parPoints(r){
+  return function(a, b){
+    var va = r.parJoueur[a], vb = r.parJoueur[b];
+    return vb.pts - va.pts || (vb.role === "joue") - (va.role === "joue") || nomDe(a).localeCompare(nomDe(b),"fr");
+  };
+}
+// Les trois premiers d'un jeu, participants et affiliés confondus. Un duel,
+// lui, ne montre que ses joueurs : la foule remplirait le podium à elle seule.
 function podium(x, combien){
-  var r = calculerEpreuve(x);
+  var r = calculerEpreuve(x), duel = aEstrades(x);
   return Object.keys(r.parJoueur)
-    .filter(function(k){ return r.parJoueur[k].pts !== null && r.parJoueur[k].role !== "parie"; })
-    .sort(function(a,b){
-      return r.parJoueur[b].pts - r.parJoueur[a].pts || nomDe(a).localeCompare(nomDe(b),"fr");
+    .filter(function(k){
+      var v = r.parJoueur[k];
+      return v.pts !== null && (duel ? v.role === "joue" : v.role !== "parie");
     })
+    .sort(parPoints(r))
     .slice(0, combien || 3)
     .map(function(k){ return { jid:k, v:r.parJoueur[k] }; });
 }

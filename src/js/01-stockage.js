@@ -61,4 +61,5 @@ var CLE = "tourneo-v1";
 var CLE_ARCHIVES = "tourneo-archives";
 var CLE_CODES = "tourneo-codes";      // le code personnel de chaque joueur
 var CLE_DIRECT = "tourneo-direct";    // présences et bravos, pour la fenêtre miroir
+var CLE_CLAMEUR = "tourneo-clameur";  // les bravos de chacun, pour le prix du vacarme
 var CLE_ADRESSE = "tourneo-adresse";  // l'adresse retenue quand l'ordinateur en a plusieurs

@@ -10,7 +10,8 @@ se forment au fil de la soirée, avec un plafond de coéquipiers qui force
 les noyaux à se dessiner.
 
 Dans un duel, tout le salon choisit qui encourager et touche les points
-de son joueur. Chacun peut avoir sa page sur son téléphone, d'un code QR.
+de son joueur. Chacun peut avoir sa page sur son téléphone, d'un code QR,
+y lancer un défi à quelqu'un, et la soirée finit par une remise de prix.
 
 Une page. Aucune dépendance. Aucun compte. Aucune transaction.
 Rien ne quitte la maison.
@@ -42,7 +43,7 @@ le reste.
 
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
-node tests/moteur.mjs       # 196 vérifications de régression
+node tests/moteur.mjs       # 242 vérifications de régression
 python3 tests/relais.py     # 27 vérifications du relais
 ```
 
