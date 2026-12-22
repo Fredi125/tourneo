@@ -1,9 +1,27 @@
 /* ==========================================================================
    5. RÈGLES D'AFFILIATION
    ========================================================================== */
+
+/* Les estrades. Quand un jeu n'a que deux ou trois places, presque tout le
+   salon regarde : la capacité d'accueil laisserait des gens debout, et le
+   plafond de coéquipiers se remplirait en un seul duel. Ces jeux-là suivent
+   donc une règle plus simple — on choisit qui on encourage, sans limite, et
+   on touche exactement ses points. Ces liens d'un soir ne comptent pas dans
+   le cercle d'équipe : encourager n'est pas s'allier. */
+var PLACES_ESTRADES = 3;
+function aEstrades(x){
+  var n = Number(x.places) || 0;
+  return n > 0 && n <= PLACES_ESTRADES;
+}
+function placesLibres(x){
+  var n = Number(x.places) || 0;
+  return n ? Math.max(0, n - x.participants.length) : Infinity;
+}
+
 function partenairesDe(jid, override){
   var s = {};
   E.epreuves.forEach(function(ep){
+    if (aEstrades(ep)) return;
     var aff = (override && override.epreuveId === ep.id) ? override.affiliations : (ep.affiliations || {});
     Object.keys(aff).forEach(function(a){
       var p = aff[a];
@@ -18,6 +36,7 @@ function partenairesDe(jid, override){
 function blocageAffiliation(ep, affId, portId){
   if (affId === portId) return { texte:"Un joueur ne peut pas se suivre lui-même.", court:"c'est vous" };
   if (ep.participants.indexOf(portId) === -1) return { texte:"Le porteur doit jouer cette épreuve.", court:"ne joue pas" };
+  if (aEstrades(ep)) return null;
 
   var R = E.reglages;
   if (R.capaciteActive && Number(R.capaciteAffilies) > 0){
@@ -89,6 +108,7 @@ function porteursSansRang(ep, res){
 function pairesAlliance(){
   var m = {};
   E.epreuves.forEach(function(ep){
+    if (aEstrades(ep)) return;
     Object.keys(ep.affiliations || {}).forEach(function(a){
       var p = ep.affiliations[a];
       if (!trouverJoueur(a) || !trouverJoueur(p)) return;
@@ -97,4 +117,125 @@ function pairesAlliance(){
     });
   });
   return m;
+}
+
+/* --------------------------------------------------------------------------
+   Déclarer. Les mêmes fonctions servent l'écran principal et les téléphones :
+   une règle écrite deux fois finit toujours par diverger. Chacune modifie le
+   jeu et retourne null, ou ne touche à rien et retourne le motif du refus,
+   prêt à être lu par la personne qui vient d'appuyer.
+   -------------------------------------------------------------------------- */
+// Le verrou vit ici, pas seulement dans l'affichage : un téléphone en retard
+// d'une seconde ne doit pas pouvoir choisir son camp une fois la partie lancée.
+function refusVerrou(x){
+  if (x.statut === "declarations") return null;
+  if (x.statut === "a_venir") return "Les choix ne sont pas encore ouverts pour « "+x.nom+" ».";
+  return "La partie est lancée : les choix sont figés.";
+}
+
+// Sort un joueur de la partie et libère ceux qui comptaient sur lui.
+function retirerDeLaPartie(x, j){
+  x.participants = x.participants.filter(function(q){ return q !== j; });
+  x.manches.forEach(function(m){ delete m.rangs[j]; reindexerRangs(m); });
+  Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === j) delete x.affiliations[q]; });
+  Object.keys(x.paris).forEach(function(q){ if (x.paris[q] === j) delete x.paris[q]; });
+}
+
+function declarerJoue(x, j){
+  var refus = refusVerrou(x);
+  if (refus) return refus;
+  if (x.participants.indexOf(j) !== -1) return null;
+  if (!placesLibres(x))
+    return "Les "+x.places+" places sont prises : "+x.participants.map(nomDe).join(", ")+".";
+  delete x.affiliations[j];
+  x.participants.push(j);
+  if (x.paris[j] === j) delete x.paris[j];
+  return null;
+}
+function declarerSuit(x, j, p){
+  var refus = refusVerrou(x);
+  if (refus) return refus;
+  if (x.affiliations[j] === p) return null;
+  var blocage = blocageAffiliation(x, j, p);
+  if (blocage) return blocage.texte;
+  retirerDeLaPartie(x, j);
+  x.affiliations[j] = p;
+  return null;
+}
+// p vide : on retire la mise.
+function declarerPari(x, j, p){
+  var refus = refusVerrou(x);
+  if (refus) return refus;
+  if (!p){ delete x.paris[j]; return null; }
+  if (!E.reglages.parisActifs || aEstrades(x)) return "Pas de pari sur ce jeu.";
+  if (p === j) return "On ne parie pas sur soi-même.";
+  if (x.participants.indexOf(p) === -1) return nomDe(p)+" ne joue pas à ce jeu.";
+  x.paris[j] = p;
+  return null;
+}
+function declarerVide(x, j){
+  var refus = refusVerrou(x);
+  if (refus) return refus;
+  retirerDeLaPartie(x, j);
+  delete x.affiliations[j];
+  delete x.paris[j];
+  return null;
+}
+
+/* Avant l'ouverture, on peut seulement dire « ça me tente ». Ce n'est ni une
+   affiliation ni un pari : le verrou des déclarations reste entier. */
+function declarerEnvie(x, j, veut){
+  if (x.statut !== "a_venir") return "« "+x.nom+" » est déjà ouvert : le choix se fait directement dans la partie.";
+  x.envies = x.envies.filter(function(q){ return q !== j; });
+  if (veut) x.envies.push(j);
+  return null;
+}
+// À l'ouverture, ceux qui voulaient jouer sont inscrits d'office, dans l'ordre
+// où ils l'ont dit et dans la limite des places. Ils peuvent changer d'avis.
+function ouvrirDeclarations(x){
+  var voulus = x.envies.filter(function(j){ return trouverJoueur(j); });
+  if (Number(x.places) > 0) voulus = voulus.slice(0, Number(x.places));
+  x.participants = voulus;
+  x.envies = [];
+  var joue = function(j){ return voulus.indexOf(j) !== -1; };
+  Object.keys(x.affiliations).forEach(function(a){ if (joue(a) || !joue(x.affiliations[a])) delete x.affiliations[a]; });
+  Object.keys(x.paris).forEach(function(a){ if (!joue(x.paris[a]) || x.paris[a] === a) delete x.paris[a]; });
+  x.statut = "declarations";
+}
+
+/* Changer le nombre de places peut faire entrer un jeu dans les estrades ou
+   l'en sortir. Les choix déjà faits suivent quand ils ont un équivalent. */
+function changerPlaces(x, n){
+  if (x.statut === "en_jeu" || x.statut === "terminee")
+    return "La partie est lancée : le nombre de places ne bouge plus.";
+  n = Math.max(0, Math.floor(Number(n) || 0));
+  if (n && x.statut === "declarations" && x.participants.length > n)
+    return "Ils sont déjà "+x.participants.length+" inscrits. Retirez quelqu'un d'abord.";
+  var avant = aEstrades(x);
+  x.places = n;
+  if (!avant && aEstrades(x)){
+    // Une mise sur Ariane devient un encouragement pour Ariane.
+    Object.keys(x.paris).forEach(function(j){
+      if (roleDans(x, j) === "absent" && x.participants.indexOf(x.paris[j]) !== -1) x.affiliations[j] = x.paris[j];
+    });
+    x.paris = {};
+  } else if (avant && !aEstrades(x)){
+    // Les limites reviennent : les premiers arrivés gardent leur place.
+    var anciennes = x.affiliations;
+    x.affiliations = {};
+    Object.keys(anciennes).forEach(function(a){
+      if (!blocageAffiliation(x, a, anciennes[a])) x.affiliations[a] = anciennes[a];
+    });
+  }
+  return null;
+}
+// Deux ou trois inscrits, et du monde qui regarde : c'est un duel qui
+// s'ignore. On propose, on n'impose pas.
+function estradesASuggerer(x){
+  var n = x.participants.length;
+  return x.statut === "declarations" && !aEstrades(x) &&
+         n >= 2 && n <= PLACES_ESTRADES && E.joueurs.length - n >= 2;
+}
+function partisansDe(x, p){
+  return Object.keys(x.affiliations || {}).filter(function(a){ return x.affiliations[a] === p && trouverJoueur(a); });
 }

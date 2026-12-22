@@ -6,6 +6,20 @@
    ========================================================================== */
 var MIROIR = location.hash === "#tv";
 
+/* Le relais local (outils/serveur.py) signe la page qu'il sert : "hote" pour
+   l'ordinateur qui tient la soirée, "invite" pour les téléphones du salon.
+   Ouvert en double-cliquant, le fichier ne porte aucune signature et ne fait
+   donc aucune requête : c'est l'invariant, et c'est ici qu'il se joue. */
+var SERVEUR = (function(){
+  try { return document.documentElement.getAttribute("data-serveur") || ""; } catch(e){ return ""; }
+})();
+// Le code personnel porté par le lien du QR, sinon une chaîne vide.
+var CODE_JOUEUR = SERVEUR ? ((/^#j=([A-Za-z0-9]+)$/.exec(location.hash) || [])[1] || "") : "";
+var TELEPHONE = !!CODE_JOUEUR || SERVEUR === "invite";
+var HOTE = SERVEUR === "hote" && !TELEPHONE && !MIROIR;
+// Tout ce qui n'est pas l'écran principal regarde et ne touche pas à l'état.
+var SPECTATEUR = MIROIR || TELEPHONE;
+
 var Stockage = (function(){
   var dispo = false;
   try {
@@ -45,3 +59,6 @@ var Stockage = (function(){
 })();
 var CLE = "tourneo-v1";
 var CLE_ARCHIVES = "tourneo-archives";
+var CLE_CODES = "tourneo-codes";      // le code personnel de chaque joueur
+var CLE_DIRECT = "tourneo-direct";    // présences et bravos, pour la fenêtre miroir
+var CLE_ADRESSE = "tourneo-adresse";  // l'adresse retenue quand l'ordinateur en a plusieurs

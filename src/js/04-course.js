@@ -34,6 +34,7 @@ function maxPointsEpreuve(ep){
   }
   var nbM = Math.max(1, (ep.manches||[]).length);
   if (ep.cumul !== "moyenne") base = base * nbM;
+  if (aEstrades(ep)) return base * poids;   // ni bonus au porteur, ni pari
   var cap = (E.reglages.capaciteActive && Number(E.reglages.capaciteAffilies) > 0)
     ? Number(E.reglages.capaciteAffilies) : 0;
   var pari = E.reglages.parisActifs ? (Number(E.reglages.gainPari)||0) : 0;

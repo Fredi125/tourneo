@@ -77,6 +77,9 @@ const EXPORTS = [
   "ligue", "classementMoyenne", "vueMoyenne", "lireArchives", "traiterClic", "instantane", "memoriser", "annuler",
   "historique", "APERCUS", "ICONES", "PRESETS", "PALETTE", "PROFILS", "profilActif",
   "apercuDe", "blason", "entete", "jeton", "estPale", "couleurReprise", "normaliserJoueur",
+  "aEstrades", "changerPlaces", "ouvrirDeclarations", "declarerJoue", "declarerSuit", "declarerPari", "estradesASuggerer",
+  "pairesAlliance", "traiterGeste", "compterBravos", "bravosDe", "codeDe", "etatPublic", "vueTelephone", "tvDuel",
+  "qrMatrice", "qrSVG", "reprendreArchives", "SERVEUR", "HOTE", "TELEPHONE",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
@@ -520,6 +523,167 @@ groupe("Feuille claire");
   verifie("un titre s'échappe comme tout le reste", /&lt;b&gt;/.test(A.entete("x", "<b>y</b>.")));
 }
 
+/* ── Estrades ───────────────────────────────────────────────────────── */
+groupe("Estrades : les duels et ceux qui encouragent");
+{
+  const tous = ["Ariane", "Bruno", "Carmen", "Dorval", "Ema", "Fred", "Gina", "Hugo"];
+  const duel = (plus = {}) => A.normaliserEpreuve(Object.assign({ id: "d", nom: "Échecs", places: 2,
+    statut: "declarations", participants: ["j0", "j1"], manches: [{ id: "m", rangs: {} }] }, plus));
+
+  let E = neuf(tous), x = duel(); E.epreuves = [x];
+  verifie("deux ou trois places ouvrent les estrades", A.aEstrades({ places: 2 }) && A.aEstrades({ places: 3 }));
+  verifie("ni zéro ni quatre", !A.aEstrades({ places: 0 }) && !A.aEstrades({ places: 4 }) && !A.aEstrades({}));
+
+  // Le cœur de la règle : tout le salon derrière la même personne.
+  for (const j of ["j2", "j3", "j4", "j5", "j6"]) A.declarerSuit(x, j, "j0");
+  egal("personne n'est refusé faute de place", Object.keys(x.affiliations).length, 5);
+  egal("encourager ne remplit pas le cercle d'équipe", A.partenairesDe("j0").concat(A.partenairesDe("j2")), []);
+  egal("ni le réseau d'alliances", Object.keys(A.pairesAlliance()), []);
+  verifie("la troisième personne ne peut plus s'inscrire", /places sont prises/.test(A.declarerJoue(x, "j7")) && x.participants.length === 2);
+  verifie("pas de pari séparé dans un duel", !!A.declarerPari(x, "j7", "j0") && !x.paris.j7);
+
+  A.declarerSuit(x, "j7", "j1");
+  x.statut = "terminee"; x.manches[0].rangs = { j0: 1, j1: 2 };
+  E.reglages.tauxHeritage = 70; E.reglages.bonusPorteur = 2;
+  let p = A.calculerEpreuve(x).parJoueur;
+  egal("on touche exactement les points de son joueur", [p.j2.pts, p.j6.pts, p.j7.pts], [p.j0.pts, p.j0.pts, p.j1.pts]);
+  egal("sans bonus au porteur, même en Chaos", p.j0.pts, 10);
+  egal("le maximum atteignable en tient compte", A.maxPointsEpreuve(x), 10);
+
+  // Le verrou vaut pour les fonctions, pas seulement pour les boutons.
+  for (const statut of ["en_jeu", "terminee", "a_venir"]) {
+    const y = duel({ statut, participants: ["j0", "j1"], affiliations: { j2: "j0" } });
+    verifie("INVARIANT : aucun choix quand le jeu est « " + statut + " »",
+      !!A.declarerSuit(y, "j2", "j1") && !!A.declarerJoue(y, "j3") && !!A.declarerPari(y, "j3", "j0") &&
+      y.affiliations.j2 === "j0" && y.participants.length === 2);
+  }
+
+  // Passer d'une règle à l'autre sans perdre les choix.
+  E = neuf(tous); x = duel({ places: 0, paris: { j2: "j0", j3: "j1", j0: "j1" }, affiliations: { j4: "j1" } }); E.epreuves = [x];
+  verifie("à deux inscrits, on suggère les estrades", A.estradesASuggerer(x));
+  geste("ouvrir-estrades", { "data-ep": "d" });
+  x = A.getE().epreuves[0];
+  egal("les paris deviennent des encouragements", x.affiliations, { j4: "j1", j2: "j0", j3: "j1" });
+  egal("et rien ne reste en double", x.paris, {});
+  A.annuler();
+  egal("INVARIANT : ça s'annule", [A.getE().epreuves[0].places, A.getE().epreuves[0].paris.j2], [0, "j0"]);
+
+  x = duel({ affiliations: { j2: "j0", j3: "j0", j4: "j0", j5: "j1" } }); A.getE().epreuves = [x];
+  A.changerPlaces(x, 0);
+  egal("au retour des limites, les premiers arrivés restent", x.affiliations, { j2: "j0", j3: "j0", j5: "j1" });
+  verifie("le nombre de places se fige avec la partie", !!A.changerPlaces(duel({ statut: "en_jeu" }), 0));
+  verifie("on ne descend pas sous le nombre d'inscrits", !!A.changerPlaces(duel({ places: 0, participants: ["j0", "j1", "j2"] }), 2));
+
+  // Une vieille soirée ne change pas de règle en étant rechargée.
+  const vieux = A.normaliserEpreuve({ nom: "Tekken", statut: "terminee", participants: ["j0", "j1"], paris: { j2: "j0" } });
+  verifie("un jeu d'avant garde ses règles", vieux.places === 0 && !A.aEstrades(vieux) && vieux.paris.j2 === "j0");
+}
+
+/* ── Envies ─────────────────────────────────────────────────────────── */
+groupe("Dire ce qui nous tente avant l'ouverture");
+{
+  let E = neuf(), x = A.normaliserEpreuve({ id: "g", nom: "Échecs", places: 2 }); E.epreuves = [x];
+  for (const j of ["j3", "j1", "j2"]) geste("envie", { "data-ep": "g", "data-j": j });
+  egal("les envies gardent leur ordre", A.getE().epreuves[0].envies, ["j3", "j1", "j2"]);
+  egal("elles n'inscrivent encore personne", A.getE().epreuves[0].participants, []);
+  geste("statut", { "data-ep": "g", "data-val": "declarations" });
+  x = A.getE().epreuves[0];
+  egal("à l'ouverture, les premiers prennent les places", [x.participants, x.envies, x.statut], [["j3", "j1"], [], "declarations"]);
+  geste("statut", { "data-ep": "g", "data-val": "a_venir" });
+  egal("revenir en préparation n'oublie personne", A.getE().epreuves[0].envies, ["j3", "j1"]);
+  geste("envie", { "data-ep": "g", "data-j": "j3" });
+  geste("statut", { "data-ep": "g", "data-val": "declarations" });
+  egal("et on peut se retirer entre les deux", A.getE().epreuves[0].participants, ["j1"]);
+}
+
+/* ── Gestes des téléphones ──────────────────────────────────────────── */
+groupe("Gestes venus des téléphones");
+{
+  let E = neuf(), x = A.normaliserEpreuve({ id: "g", nom: "Catan", statut: "declarations", participants: ["j0", "j1"] });
+  E.epreuves = [x]; A.historique.length = 0;
+  const g = (type, j, plus = {}) => A.traiterGeste(Object.assign({ type, j, ep: "g" }, plus));
+  egal("suivre", [g("suit", "j2", { p: "j0" }), x.affiliations.j2], [null, "j0"]);
+  egal("suivre ailleurs", [g("suit", "j2", { p: "j1" }), x.affiliations.j2], [null, "j1"]);
+  egal("hésiter ne remplit pas la pile", A.historique.length, 1);
+  egal("la pile sait de qui vient le geste", A.historique[0].auteur, "Carmen");
+  g("joue", "j3");
+  egal("quelqu'un d'autre, un autre cran", A.historique.length, 2);
+  A.annuler(); A.annuler();
+  egal("INVARIANT : tout s'annule, jusqu'avant l'hésitation",
+    [A.getE().epreuves[0].participants, A.getE().epreuves[0].affiliations], [["j0", "j1"], {}]);
+
+  E = A.getE(); x = E.epreuves[0];
+  g("suit", "j2", { p: "j0" }); g("suit", "j3", { p: "j0" });
+  verifie("mêmes limites que sur l'écran principal", /accueille déjà/.test(g("suit", "j4", { p: "j0" })) && !x.affiliations.j4);
+  verifie("on ne parie pas sur soi-même", !!g("parie", "j0", { p: "j0" }) && !x.paris.j0);
+  verifie("ni sur quelqu'un qui ne joue pas", !!g("parie", "j4", { p: "j3" }) && !x.paris.j4);
+  x.statut = "en_jeu";
+  verifie("INVARIANT : un téléphone en retard trouve porte close", /figés/.test(g("suit", "j2", { p: "j1" })) && x.affiliations.j2 === "j0");
+  verifie("un jeu disparu, un joueur parti, un geste inconnu : refusés",
+    !!A.traiterGeste({ type: "joue", j: "j0", ep: "zzz" }) && !!g("joue", "zzz") && !!g("reinit", "j0"));
+  egal("nom nettoyé et borné", [g("nom", "j2", { val: "  Zo\n é" + "x".repeat(60) }), E.joueurs[2].nom.length, E.joueurs[2].nom.slice(0, 4)], [null, 24, "Zo é"]);
+  verifie("nom vide refusé", !!g("nom", "j2", { val: "   " }) && E.joueurs[2].nom.length === 24);
+  verifie("couleur vérifiée", !!g("couleur", "j2", { val: "red;background:url(x)" }) && g("couleur", "j2", { val: "#0E9AA0" }) === null);
+
+  A.compterBravos([{ j: "j2", ep: "g", n: 5 }, { j: "j3", ep: "g", n: 2 }, { j: "j1", ep: "g", n: 9 }]);
+  egal("les bravos vont au joueur qu'on suit, et à lui seul", [A.bravosDe(x, "j0"), A.bravosDe(x, "j1")], [7, 0]);
+  x.statut = "terminee"; A.compterBravos([]);
+  egal("ils s'effacent avec la partie, sans valoir un point", A.bravosDe(x, "j0"), 0);
+
+  const code = A.codeDe("j2");
+  verifie("un code tient d'une fois à l'autre", code === A.codeDe("j2") && /^[A-HJKMNP-Z2-9]{10}$/.test(code));
+  verifie("il ne voyage ni vers les téléphones ni dans la photo d'annulation",
+    !JSON.stringify(A.etatPublic()).includes(code) && !A.instantane().includes(code));
+}
+
+/* ── Page du joueur ─────────────────────────────────────────────────── */
+groupe("Page du joueur");
+{
+  const E = neuf();
+  const fini = A.normaliserEpreuve({ id: "f", nom: "Dards", statut: "terminee", participants: ["j0", "j1", "j2"], manches: [{ id: "m", rangs: { j0: 1, j1: 2, j2: 3 } }] });
+  const duel = A.normaliserEpreuve({ id: "d", nom: "Échecs", places: 2, statut: "declarations", participants: ["j0", "j1"] });
+  E.epreuves = [fini, duel, A.normaliserEpreuve({ id: "v", nom: "Catan" })];
+  let h = A.vueTelephone(E.joueurs[2]);
+  verifie("son score, son rang, l'écart", /class="gros chiffre">2</.test(h) && /3e sur 5/.test(h) && /à 8 points d&#39;Ariane/.test(h));
+  verifie("ses choix, les parties à venir, les parties jouées", /Qui encourages-tu/.test(h) && /Je veux jouer/.test(h) && /Tu as joué, 3e sur 3/.test(h));
+  verifie("les deux camps d'un duel complet, sans « Je joue »",
+    (h.match(/data-tel="suit"/g) || []).length === 2 && !/data-tel="joue"/.test(h));
+  E.joueurs[0].nom = '<img src=x onerror=1>';
+  h = A.vueTelephone(E.joueurs[2]) + A.tvDuel(duel);
+  verifie("un nom piégé reste du texte", !/<img src=x/.test(h) && /&lt;img/.test(h));
+  E.reglages.aveugleActif = true; E.reglages.aveugleDernieres = 2;
+  h = A.vueTelephone(E.joueurs[2]);
+  verifie("sous le sceau : ni total, ni rang, ni classement",
+    A.estAveugle() && /Classement scellé/.test(h) && !/3e sur 5|Où en est|gros chiffre/.test(h));
+  verifie("le duel à la télé ne montre aucun total", !/class="total"/.test(A.tvDuel(duel)));
+  verifie("ouvert en double-cliquant, le fichier ne se croit relié à rien", !A.SERVEUR && !A.HOTE && !A.TELEPHONE);
+}
+
+/* ── Codes QR ───────────────────────────────────────────────────────── */
+groupe("Codes QR");
+{
+  // Empreinte d'une grille vérifiée module par module contre python-qrcode,
+  // puis lue par zxing et OpenCV. Si elle change, le code ne se lit plus.
+  const url = "http://192.168.1.23:8765/#j=ABCDEFGHJK";
+  const m = A.qrMatrice(url, 3).map((l) => l.join("")).join("");
+  let e = 0; for (const c of m) e = (Math.imul(e, 31) + c.charCodeAt(0)) >>> 0;
+  egal("la grille de référence n'a pas bougé", [m.length, e], [841, 1796737688]);
+  const l = A.qrMatrice(url).length;
+  egal("une adresse de joueur tient en version 3", l, 29);
+  verifie("marge réglementaire autour du code", A.qrSVG(url, "x").includes('viewBox="0 0 37 37"'));
+  let refus = false; try { A.qrMatrice("z".repeat(107)); } catch { refus = true; }
+  verifie("un texte trop long est refusé, pas tronqué", refus);
+}
+
+/* ── Déménager ──────────────────────────────────────────────────────── */
+groupe("Reprendre la ligue à l'import");
+{
+  neuf(); window.localStorage.setItem("tourneo-archives", JSON.stringify([{ id: "a", nom: "Ici", date: "2026-02-01", classement: [] }]));
+  A.reprendreArchives([{ id: "a", nom: "Doublon", date: "2026-02-01", classement: [] }, { id: "b", nom: "Là-bas", date: "2026-03-01", classement: [] }, { bidon: 1 }]);
+  egal("les inconnues s'ajoutent, rien n'est remplacé", A.lireArchives().map((a) => a.nom), ["Là-bas", "Ici"]);
+  window.localStorage.removeItem("tourneo-archives");
+}
+
 /* ── 10. Rendu ──────────────────────────────────────────────────────── */
 groupe("Rendu de toutes les vues");
 {
@@ -554,6 +718,10 @@ groupe("Charte visuelle");
   verifie("aucune mention d'une autre application", !/gamecrawler|bonfire/i.test(html));
   verifie("la colonne de navigation a sa largeur", /--colonne:\s*\d+px/.test(css));
   verifie("cibles tactiles déclarées", /--tap:\s*4[4-9]px/.test(css));
+  // Le fichier seul ne parle à personne : ses rares requêtes vont au relais,
+  // par chemin relatif, et ne partent que si le relais a signé la page.
+  egal("aucune requête vers une adresse complète", html.match(/(fetch|appel)\(\s*["'`]\w+:/g) || [], []);
+  verifie("la page construite n'est pas signée", /<html lang="fr-CA">/.test(html));
   verifie("aucune dépendance externe",
           !/https?:\/\/[^"']*\.(css|js|woff2?)/.test(html), "CDN ou police distante détectée");
 }

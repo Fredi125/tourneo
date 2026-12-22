@@ -2,20 +2,51 @@
    11. AFFICHAGE TV
    ========================================================================== */
 var DUREE_PANNEAU = 13000;
+var DUREE_DUEL = 30000;   // un duel en cours est le spectacle : il reste plus longtemps
 var iPanneau = 0, tvPause = false, minuterieTV = null;
+var panneauMontre = null, duelsVus = {};
+
+// Un jeu à estrades qui prend les déclarations ou qui se joue.
+function duelsEnCours(){
+  return E.epreuves.filter(function(x){
+    return aEstrades(x) && x.participants.length && (x.statut === "declarations" || x.statut === "en_jeu");
+  });
+}
+// Ceux dont le téléphone n'est pas encore relié. Vide sans relais.
+function aRelier(){
+  if (SERVEUR !== "hote" || !direct.adresse) return [];
+  return E.joueurs.filter(function(j){ return !estConnecte(j.id); });
+}
 
 function panneauxDisponibles(){
-  var p = [{ id:"classement", lib: estAveugle() ? "Classement scellé" : "Classement général" }];
+  var p = duelsEnCours().map(function(x){ return { id:"duel-"+x.id, lib:x.nom, ep:x }; });
+  var codes = aRelier().length ? [{ id:"codes", lib:"Scanne ton code" }] : [];
+  // Avant le premier résultat, relier tout le monde passe devant un
+  // classement où chacun est à zéro. Ensuite, les codes ferment la marche.
+  var debut = !E.epreuves.some(function(x){ return calculerEpreuve(x).classee; });
+  if (debut) p = p.concat(codes);
+  p.push({ id:"classement", lib: estAveugle() ? "Classement scellé" : "Classement général" });
   var v = epreuveVedette();
   if (v) p.push({ id:"derniere", lib:v.nom, ep:v });
   if (E.epreuves.length) p.push({ id:"jeux", lib:"Le tableau des jeux" });
   if (Object.keys(pairesAlliance()).length) p.push({ id:"alliances", lib:"Le réseau d'alliances" });
   if (faitsSaillants().length) p.push({ id:"saillants", lib:"Faits saillants" });
-  return p;
+  return debut ? p : p.concat(codes);
 }
 
-function rendreTV(){
+/* `choisi` : quelqu'un vient de changer de panneau. Sinon c'est l'état qui a
+   bougé, et on garde le panneau affiché et son compte à rebours — dix
+   téléphones qui choisissent leur camp gèleraient la rotation. */
+function rendreTV(choisi){
   var dispo = panneauxDisponibles();
+  if (!choisi && panneauMontre){
+    for (var k=0; k<dispo.length; k++) if (dispo[k].id === panneauMontre) iPanneau = k;
+    // Un duel vient de s'ouvrir : on y va, c'est le moment de choisir son camp.
+    for (k=dispo.length-1; k>=0; k--)
+      if (dispo[k].id.indexOf("duel-") === 0 && !duelsVus[dispo[k].id]) iPanneau = k;
+  }
+  duelsVus = {};
+  dispo.forEach(function(d){ if (d.id.indexOf("duel-") === 0) duelsVus[d.id] = 1; });
   if (iPanneau >= dispo.length) iPanneau = 0;
   var p = dispo[iPanneau] || dispo[0];
   var corps = document.getElementById("tv-corps");
@@ -38,6 +69,8 @@ function rendreTV(){
   });
 
   if (!p) corps.innerHTML = '<div class="tv-vide">Ajoutez des joueurs pour lancer le classement.</div>';
+  else if (p.id.indexOf("duel-") === 0) corps.innerHTML = tvDuel(p.ep);
+  else if (p.id === "codes")      corps.innerHTML = tvCodes();
   else if (p.id === "classement") corps.innerHTML = tvClassement();
   else if (p.id === "derniere")   corps.innerHTML = tvDerniere(p.ep);
   else if (p.id === "jeux")       corps.innerHTML = tvJeux();
@@ -54,7 +87,41 @@ function rendreTV(){
                  { duration:560, easing:"cubic-bezier(.2,.7,.3,1)" });
     });
   }
-  relancerProgres();
+  var id = p ? p.id : null;
+  if (choisi || id !== panneauMontre){ panneauMontre = id; relancerProgres(); }
+}
+
+/* Le duel, face à face : qui joue, qui est derrière, et le bruit que fait
+   chaque camp. Aucun total ici : le panneau peut rester sous le sceau. */
+function tvDuel(x){
+  var res = calculerEpreuve(x), choix = x.statut === "declarations";
+  var cartes = x.participants.map(function(p){
+    var foule = partisansDe(x, p), gagne = res.classee && res.vainqueurs.length === 1 && res.vainqueurs[0] === p;
+    var j = trouverJoueur(p);
+    if (!j) return "";
+    return '<div class="tv-camp'+(gagne ? " devant" : "")+'">'+jeton(p, true)+'<div class="nm">'+esc(j.nom)+'</div>'+
+      '<div class="cri">'+(j.cri ? '&#171;&#160;'+esc(j.cri)+'&#160;&#187;' : '&#160;')+'</div>'+
+      '<div class="foule">'+foule.map(function(a){ return '<span class="lien">'+jeton(a)+esc(nomDe(a))+'</span>'; }).join("")+
+        (foule.length ? '' : '<span class="creux">Personne dans les estrades</span>')+'</div>'+
+      (choix || !SERVEUR ? '' : '<div class="clameur"><div class="barre"><i data-bravo-barre="'+x.id+'|'+p+'" style="width:'+partBravos(x, p)+'%"></i></div>'+
+        '<span><b class="chiffre" data-bravo="'+x.id+'|'+p+'">'+bravosDe(x, p)+'</b> bravos</span></div>')+'</div>';
+  });
+  for (var i = placesLibres(x); choix && i > 0; i--)
+    cartes.push('<div class="tv-camp libre"><div class="nm">Place libre</div><div class="cri">Qui relève le défi ?</div></div>');
+  var sans = E.joueurs.filter(function(j){ return roleDans(x, j.id) === "absent"; });
+  return '<div class="tv-duel'+(cartes.length > 2 ? ' trois' : '')+'">'+cartes.join('<span class="contre">contre</span>')+'</div>'+
+    '<div class="tv-consigne">'+(choix
+      ? '<b>Choisis ton camp'+(SERVEUR ? ' sur ton téléphone' : '')+'.</b> Tu auras exactement les points de ton joueur.'+
+        (sans.length ? ' <span class="sourdine">On attend '+sans.map(function(j){ return esc(j.nom); }).join(", ")+'.</span>' : '')
+      : (SERVEUR ? '<b>Encourage ton camp</b> : plus tu tapes, plus la barre monte.' : '<b>Faites du bruit</b> pour votre camp.'))+'</div>';
+}
+
+function tvCodes(){
+  var qui = aRelier().slice(0,12);
+  return '<div class="tv-codes'+(qui.length <= 3 ? ' peu' : '')+'">'+qui.map(function(j){
+    return '<div class="tv-code">'+qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'<div class="nm">'+jeton(j.id)+esc(j.nom)+'</div></div>';
+  }).join("")+'</div><div class="tv-consigne"><b>Ouvre l\'appareil photo et vise ton nom.</b> '+
+    'Tu choisis tes parties et tu suis ton score sur ton téléphone. Il faut être sur le Wi-Fi de la maison.</div>';
 }
 
 function tvClassement(){
@@ -90,7 +157,7 @@ function tvDerniere(x){
     var cls = v.role === "suit" ? " suit" : (v.role === "parie" ? " parie" : "");
     var marque = v.role === "suit" ? "&#8627;" : (v.role === "parie" ? "&#9733;" : String(i+1));
     var note = "";
-    if (v.role === "suit") note = ' <span class="sourdine" style="font-weight:400">a suivi '+esc(nomDe(v.porteur))+'</span>';
+    if (v.role === "suit") note = ' <span class="sourdine" style="font-weight:400">'+(aEstrades(x) ? "a encouragé " : "a suivi ")+esc(nomDe(v.porteur))+'</span>';
     else if (v.role === "parie") note = ' <span class="sourdine" style="font-weight:400">pronostic gagnant</span>';
     else if (v.gainPari) note = ' <span class="sourdine" style="font-weight:400">+'+fmt(v.gainPari)+' pronostic</span>';
     else if (v.bonus) note = ' <span class="sourdine" style="font-weight:400">+'+fmt(v.bonus)+' porteur</span>';
@@ -170,25 +237,27 @@ function tvSaillants(){
 }
 
 function relancerProgres(){
+  var montre = E.epreuves.filter(function(x){ return "duel-"+x.id === panneauMontre; })[0];
+  var duree = montre && montre.statut === "en_jeu" ? DUREE_DUEL : DUREE_PANNEAU;
   var barre = document.getElementById("tv-progres");
   barre.classList.remove("court");
   void barre.offsetWidth;
-  barre.style.animationDuration = (DUREE_PANNEAU/1000) + "s";
+  barre.style.animationDuration = (duree/1000) + "s";
   barre.classList.add("court");
   barre.style.animationPlayState = tvPause ? "paused" : "running";
   clearTimeout(minuterieTV);
-  if (!tvPause) minuterieTV = setTimeout(function(){ changerPanneau(1); }, DUREE_PANNEAU);
+  if (!tvPause) minuterieTV = setTimeout(function(){ changerPanneau(1); }, duree);
 }
 function changerPanneau(d){
   var n = panneauxDisponibles().length || 1;
   iPanneau = ((iPanneau + d) % n + n) % n;
-  rendreTV();
+  rendreTV(true);
 }
 var tv = document.getElementById("tv");
 function ouvrirTV(){
   tv.classList.add("actif");
   iPanneau = 0;
-  rendreTV();
+  rendreTV(true);
   if (!MIROIR){ try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); } catch(e){} }
 }
 function fermerTV(){

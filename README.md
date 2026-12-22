@@ -9,12 +9,30 @@ déclarer derrière un participant et **hériter de ses points**. Les équipes
 se forment au fil de la soirée, avec un plafond de coéquipiers qui force
 les noyaux à se dessiner.
 
-Une page. Aucune dépendance. Aucun réseau. Aucune transaction.
-Rien ne quitte l'appareil.
+Dans un duel, tout le salon choisit qui encourager et touche les points
+de son joueur. Chacun peut avoir sa page sur son téléphone, d'un code QR.
+
+Une page. Aucune dépendance. Aucun compte. Aucune transaction.
+Rien ne quitte la maison.
 
 ## Utiliser
 
-Téléchargez `dist/tourneo.html` et ouvrez-le. C'est tout.
+**Seul, sans téléphones** : ouvrez `tourneo.html`. C'est tout.
+
+**Avec les téléphones de chacun** : double-cliquez sur `tourneo.bat`
+(Windows), ou lancez `python3 outils/serveur.py`. L'écran principal
+s'ouvre ; dans l'onglet *Joueurs*, un code apparaît à côté de chaque nom.
+On le vise avec l'appareil photo, sans rien installer. Il faut Python 3 et
+que tout le monde soit sur le même Wi-Fi.
+
+- **La première fois, Windows demande une permission** : autorisez les
+  réseaux privés, sinon les téléphones ne trouveront pas l'ordinateur.
+- **Une soirée déjà commencée en ouvrant le fichier** se retrouve par
+  *Réglages → Exporter*, puis *Importer* dans la nouvelle fenêtre. La
+  ligue suit.
+- **Les codes n'ouvrent rien ?** Vérifiez que le téléphone n'est pas sur
+  un réseau « invité » ou sur ses données cellulaires. Si l'ordinateur a
+  plusieurs adresses, l'onglet *Joueurs* propose d'en changer.
 
 Pour l'installer comme application sur un téléphone, servez les trois
 fichiers de `dist/` en HTTPS : le service worker et le manifeste feront
@@ -24,7 +42,8 @@ le reste.
 
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
-node tests/moteur.mjs       # 138 vérifications de régression
+node tests/moteur.mjs       # 196 vérifications de régression
+python3 tests/relais.py     # 27 vérifications du relais
 ```
 
 Python 3 et Node suffisent. `cairosvg` et `Pillow` ne sont nécessaires
@@ -40,8 +59,11 @@ assets/photos/      26 photos libres de droit, une par jeu préréglé
 assets/photos/perso/  vos visuels à vous, ignorés par git
 assets/apercus/     29 aperçus composés, embarqués au build
 outils/build.py     assemble le fichier unique
+outils/serveur.py   relais local entre l'écran principal et les téléphones
+tourneo.bat         le même, d'un double-clic sous Windows
 outils/generer-apercus.py   régénère les aperçus
-tests/moteur.mjs    suite de régression
+tests/moteur.mjs    suite de régression du tournoi
+tests/relais.py     suite de régression du relais
 dist/               produit, non versionné
 ```
 

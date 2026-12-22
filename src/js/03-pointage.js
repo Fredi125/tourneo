@@ -30,6 +30,7 @@ function mancheClassee(m){
  */
 function calculerEpreuve(ep){
   var poids = Number(ep.poids) || 1;
+  var estrades = aEstrades(ep);
   var parJoueur = {};
   var participants = (ep.participants || []).filter(function(j){ return trouverJoueur(j); });
   var manches = (ep.manches || []).filter(mancheClassee);
@@ -70,13 +71,17 @@ function calculerEpreuve(ep){
   }
 
   participants.forEach(function(j){
-    var bonus = (Number(E.reglages.bonusPorteur)||0) * (compteAffilies[j]||0);
+    // Pas de bonus au porteur dans un duel : huit partisans vaudraient plus
+    // que la victoire.
+    var bonus = estrades ? 0 : (Number(E.reglages.bonusPorteur)||0) * (compteAffilies[j]||0);
     parJoueur[j] = { pts: nbManches[j] ? arrondir((brut[j] + bonus) * poids) : null,
                      brut: brut[j], bonus: bonus, manches: nbManches[j],
                      role:"joue", porteur:null, pariSur:null, pariGagne:false, gainPari:0 };
   });
 
-  var taux = (Number(E.reglages.tauxHeritage)||0) / 100;
+  // Encourager, c'est partager le sort de son joueur : le score entier, quel
+  // que soit le taux d'héritage réglé pour les affiliations ordinaires.
+  var taux = estrades ? 1 : (Number(E.reglages.tauxHeritage)||0) / 100;
   Object.keys(ep.affiliations || {}).forEach(function(aff){
     var port = ep.affiliations[aff];
     if (!trouverJoueur(aff)) return;
@@ -87,8 +92,9 @@ function calculerEpreuve(ep){
                        role:"suit", porteur:port, pariSur:null, pariGagne:false, gainPari:0 };
   });
 
-  // Les paris s'ajoutent par-dessus le rôle, quel qu'il soit.
-  if (E.reglages.parisActifs){
+  // Les paris s'ajoutent par-dessus le rôle, quel qu'il soit. Dans un duel,
+  // le pari et le camp sont une seule et même chose : rien à ajouter.
+  if (E.reglages.parisActifs && !estrades){
     Object.keys(ep.paris || {}).forEach(function(jid){
       if (!trouverJoueur(jid)) return;
       var mise = ep.paris[jid];

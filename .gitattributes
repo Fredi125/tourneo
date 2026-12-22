@@ -1,0 +1,2 @@
+# cmd.exe lit mal un fichier de commandes en fins de ligne Unix.
+*.bat text eol=crlf

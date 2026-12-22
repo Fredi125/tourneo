@@ -25,9 +25,11 @@ l'en-tête et sur le téléviseur. La marque, elle, vit dans le sigle de
 l'en-tête, le titre de l'onglet, le manifeste, le pied de page et le
 récapitulatif. Ne pas confondre les deux ni les fusionner.
 
-**Utilisateur unique connu :** Fred, organisateur, qui tient l'appareil.
-Les autres joueurs regardent le téléviseur. L'application n'a pas de
-compte, pas de serveur, pas de réseau.
+**Qui s'en sert.** Fred, organisateur, tient l'écran principal. Les
+autres regardent le téléviseur et, s'ils le veulent, ont leur page sur
+leur téléphone. Celui qui n'a pas de téléphone n'est jamais pénalisé :
+tout ce que fait un téléphone, l'écran principal le fait aussi. Pas de
+compte, pas de mot de passe, pas de nuage.
 
 ---
 
@@ -36,7 +38,11 @@ compte, pas de serveur, pas de réseau.
 **INVARIANT — Un seul fichier.** `dist/tourneo.html` doit rester ouvrable
 en double-cliquant dessus, hors ligne, sans serveur. Zéro CDN, zéro
 police distante, zéro requête réseau. Le test `Charte visuelle → aucune
-dépendance externe` garde cette porte.
+dépendance externe` garde cette porte. Le relais des téléphones
+(`outils/serveur.py`) est un **compagnon facultatif** : il sert ce même
+fichier, sans en fabriquer un second. Sans lui, aucune fonction de
+pointage ne manque et aucune requête ne part — la page ne se sait reliée
+que si le relais l'a signée (`data-serveur`, lu dans `01-stockage.js`).
 
 **INVARIANT — Aucun visuel sous licence.** Les jaquettes, logos et
 personnages de jeux (Nintendo, Blizzard, Bandai Namco, Valve…) sont
@@ -78,13 +84,21 @@ contenu de ces deux dossiers dans git, ni les contourner en écrivant dans
 d'un jeu est `a_venir → declarations → en_jeu → terminee`. Les
 affiliations et les paris ne sont modifiables qu'en `declarations`. Une
 fois `en_jeu`, ils sont figés. Pouvoir choisir son porteur après avoir vu
-le résultat détruirait le jeu. Ce verrou n'est pas paramétrable.
+le résultat détruirait le jeu. Ce verrou n'est pas paramétrable. Il vit
+dans `refusVerrou()`, donc dans les règles et pas seulement dans les
+boutons : un téléphone en retard d'une seconde trouve porte close. Dire
+« je veux jouer » avant l'ouverture (`envies`) n'est ni une affiliation
+ni un pari, et n'entame pas ce verrou.
 
-**INVARIANT — Rien ne sort de l'appareil.** Pas de télémétrie, pas
-d'analytique, pas d'appel sortant. Fred construit sous une philosophie
-qu'il appelle *anti-enshittification* : local d'abord, souveraineté des
-données. Toute suggestion d'abonnement, de compte ou de synchronisation
-infonuagique est hors sujet.
+**INVARIANT — Rien ne sort de la maison.** Pas de télémétrie, pas
+d'analytique, aucun appel vers Internet. L'invariant disait « de
+l'appareil » jusqu'à ce que Fred demande que chacun ait sa page sur son
+téléphone ; il s'arrête maintenant au Wi-Fi de la maison, et pas un pas
+plus loin. Le relais ne parle qu'au réseau local, ne garde rien sur le
+disque et n'utilise que la bibliothèque standard de Python. Fred
+construit sous une philosophie qu'il appelle *anti-enshittification* :
+local d'abord, souveraineté des données. Toute suggestion d'abonnement,
+de compte ou de synchronisation infonuagique est hors sujet.
 
 **INVARIANT — Aucune transaction, jamais.** Tourneo ne se vend pas, ne
 se loue pas et ne rapporte rien à personne. Pas de prix, pas d'achat
@@ -97,7 +111,16 @@ le reste. Toute proposition qui suppose de l'argent quelque part est à
 **INVARIANT — L'annulation.** Toute action qui modifie l'état doit rester
 annulable. Le mécanisme photographie l'état avant chaque geste et compare
 après ; il ne demande aucune déclaration de la part du code appelant.
-Ne pas contourner `traiterClic` / `traiterChangement`.
+Ne pas contourner `traiterClic` / `traiterChangement` — ni
+`traiterGeste`, leur équivalent pour ce qui arrive des téléphones. Les
+gestes consécutifs d'une même personne sur un même jeu n'en font qu'un
+dans la pile, et le bouton dit de qui vient ce qu'on va défaire.
+
+**INVARIANT — Un seul arbitre.** L'écran principal est le seul à modifier
+la soirée. Les téléphones demandent, il applique ou refuse avec le motif,
+il publie. Le relais ne connaît aucune règle et ne doit jamais en
+apprendre une ; les téléphones chargent le même moteur, en lecture seule.
+Une règle écrite à deux endroits finit par dire deux choses.
 
 ---
 
@@ -138,6 +161,28 @@ Un jeu contient une ou plusieurs manches, chacune avec ses rangs.
   C'est ce qui fabrique les noyaux d'équipe et empêche la boule de neige.
 - Un porteur qui bascule vers une affiliation emporte ses propres
   affiliés, qui retombent « sans camp ». Comportement voulu, signalé.
+
+### Les estrades
+
+Un jeu à **deux ou trois places** (`places`, dans ses réglages) laisse
+presque tout le salon debout. Les autres montent alors dans les estrades :
+chacun choisit qui il encourage et touche **exactement ses points**.
+
+- Aucune capacité d'accueil, et ces liens **ne comptent pas** dans le
+  cercle d'équipe ni dans le réseau d'alliances : un seul duel remplirait
+  le plafond de tout le monde. Encourager n'est pas s'allier.
+- Ni taux d'héritage, ni bonus au porteur, ni pari séparé : dans un duel,
+  le pari et le camp sont la même chose.
+- Techniquement, encourager est une affiliation comme une autre dans
+  `x.affiliations` ; c'est `aEstrades(x)` qui change les règles autour.
+- Échecs, Tekken, Soul Calibur et Billard arrivent à deux places. Pour un
+  jeu ouvert où deux ou trois personnes seulement s'inscrivent,
+  l'application **propose** les estrades sans les imposer.
+- Un jeu enregistré avant cette règle garde `places:0`, donc ses points.
+
+Les **bravos** que tapent les partisans montent à la télé pendant le duel.
+Ils ne valent **aucun point** et ne s'enregistrent pas. Ne jamais les
+faire compter : ce serait récompenser le pouce le plus rapide.
 
 ### Façons de jouer
 
@@ -181,7 +226,8 @@ et socialement désastreux.
 ### Mode aveugle
 
 Quand il ne reste plus que N jeux, le classement général disparaît des
-écrans. Les faits saillants qui révéleraient le cumul (« Lutte la plus
+écrans, téléphones compris : ni total, ni rang, ni écart sur la page du
+joueur. Les faits saillants qui révéleraient le cumul (« Lutte la plus
 serrée », « Encore en jeu ») se taisent automatiquement. Les podiums par
 jeu et les cercles d'équipe restent, ils ne divulguent aucun total.
 **Toute nouvelle statistique doit être auditée contre ce mode.**
@@ -250,6 +296,23 @@ doit toujours tenir à l'écran, et une marche de 110 px ne le porte pas.
 *À la moyenne* et *La ligue* restent des listes. Un second podium ferait
 croire à un second vainqueur.
 
+### La page du joueur
+
+`14-telephone.js`, dans `#telephone`. Lue debout, à bout de bras, par
+quelqu'un qui n'a rien lu avant. **Une décision par bouton, tout visible
+d'un coup** : pas de panneau à déplier, pas de « valider », pas de menu.
+Boutons de 60 px. Un choix impossible reste affiché et dit pourquoi quand
+on le touche. Ici on **tutoie** — une page, une personne — alors que
+l'écran principal vouvoie le groupe.
+
+### Le téléviseur pendant un duel
+
+`tvDuel()` passe en tête de la rotation, face à face, partisans et bravos
+dessous. Les compteurs bougent sur place (`majBravos`) : redessiner le
+panneau à chaque bravo le ferait clignoter. `tvCodes()` montre les codes
+de ceux qui ne sont pas encore reliés, et disparaît quand tout le monde
+l'est.
+
 ### Grand écran
 
 Au-delà de 900 px, l'application cesse d'être un téléphone étiré. La
@@ -266,8 +329,9 @@ colonne par sa marge intérieure gauche : l'en-tête ne la recouvre jamais,
 et c'est ce qui permet à la marque de passer par-dessus la navigation.
 
 La largeur du contenu est `--mesure` (1180 px sur grand écran). Les
-écrans de saisie — *En jeu*, *Joueurs*, *Réglages* — s'arrêtent à 780 px :
-un champ de 1 100 px ne se remplit pas mieux qu'un champ de 700.
+écrans de saisie — *En jeu*, *Réglages* — s'arrêtent à 780 px : un champ
+de 1 100 px ne se remplit pas mieux qu'un champ de 700. *Joueurs* range
+ses fiches côte à côte, pour que tous les codes se voient sans défiler.
 
 ### Tactile
 
@@ -301,6 +365,19 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
   reprend automatiquement les anciennes clés `tournoi-maison-*` la
   première fois, sans effacer l'original. Ce pont pourra disparaître
   après quelques soirées.
+- **Codes des téléphones.** Rangés à part, sous `tourneo-codes`, jamais
+  dans `E` : ils survivent ainsi à une annulation, ne partent pas dans un
+  export et n'arrivent jamais sur un autre téléphone.
+- **Déclarer passe par `declarerJoue`, `declarerSuit`, `declarerPari`,
+  `declarerVide`** (`05-affiliation.js`), pour les boutons comme pour les
+  téléphones. Elles retournent `null` ou le motif du refus.
+- **Un rendu venu d'ailleurs passe par `rendreDoux()`**, jamais par
+  `rendre()` : il attend que Fred ait fini de taper ou levé le doigt.
+- **Pas de minuterie dans le lien avec le relais**, sauf pour réessayer
+  après une panne : le navigateur endort celles d'une fenêtre cachée, et
+  l'écran principal l'est souvent, derrière la télé.
+- **Codes QR.** `13-qr.js`, écrit pour ne dépendre de personne, vérifié
+  module par module contre python-qrcode. Toujours foncé sur blanc.
 - **Migrations.** `normaliserEpreuve()` doit rester capable de lire les
   formats précédents. Elle convertit déjà `rangs` (avant les manches) en
   `manches[0].rangs`. Elle reconnaît aussi un jeu à son nom quand il n'a
@@ -325,7 +402,9 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 138 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 196 vérifications, sortie non nulle si échec
+python3 tests/relais.py          # 27 vérifications du relais des téléphones
+python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
 ```
 
@@ -337,7 +416,8 @@ est fabriquée au build à partir de `assets/apercus/` — les photos en
 `.jpg`, les dessins en `.png`, une seule extension par clé. Ne pas la
 créer à la main.
 
-Servir en local :
+Sous Windows, `tourneo.bat` lance le relais d'un double-clic. Pour servir
+le fichier sans relais, comme sur un hébergement :
 
 ```bash
 cd dist && python3 -m http.server 8080
@@ -355,6 +435,14 @@ n'a de toute façon pas besoin.
   `file://`). Le module `Stockage` bascule en mémoire vive et l'affiche
   dans un bandeau rouge. Ne jamais supprimer cet avertissement : perdre
   une soirée de points en silence serait pire que ne rien sauvegarder.
+- **Le navigateur range les soirées par adresse.** Ce qui a été saisi en
+  double-cliquant (`file://`) n'apparaît pas sur `http://127.0.0.1:8765`,
+  et l'inverse. On passe de l'un à l'autre par *Exporter* puis *Importer*
+  — la ligue voyage avec. C'est aussi pourquoi le port est fixe et que
+  `localhost` est renvoyé vers `127.0.0.1`.
+- **Le relais fait confiance à l'ordinateur qui le porte**, et à lui seul,
+  pour tenir la soirée. Un autre appareil reçoit la page d'invité. Ne pas
+  assouplir ça sans penser à qui d'autre est sur le Wi-Fi.
 - **La fenêtre miroir** (`#tv`) est en lecture seule et se synchronise
   par l'événement `storage`. Elle ne doit jamais écrire.
 - **Le récapitulatif** est dessiné au canvas, pas via SVG sérialisé, pour
@@ -363,7 +451,7 @@ n'a de toute façon pas besoin.
 - **La ligue cumule par nom**, seul identifiant stable entre deux
   soirées. Une faute de frappe crée un joueur fantôme. Documenté dans
   l'interface, à ne pas « corriger » par des identifiants.
-- Le fichier construit pèse ~490 ko dont 237 ko d'images — 26 photos et
+- Le fichier construit pèse ~565 ko dont 237 ko d'images — 26 photos et
   3 dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
   cette raison ; c'est aussi pour ça qu'elles sont lissées avant
   l'encodage. Ne pas gonfler `COTE` sans regarder ce que ça coûte : les

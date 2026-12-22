@@ -132,17 +132,30 @@ var LIB_ACTION = {
   "reinit":"l'effacement du tournoi", "exemple":"le chargement de la soirée d'exemple",
   "importe":"l'import du fichier",
   "r-nom":"le changement de nom du tournoi", "r-num":"le changement de réglage",
-  "r-bool":"le changement de réglage"
+  "r-bool":"le changement de réglage",
+  "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
+  "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
+  "joueur-cri":"le changement de cri de ralliement"
 };
+// Douze gestes suffisaient quand Fred était seul à toucher l'écran. Avec dix
+// téléphones, sa propre erreur disparaîtrait sous les choix des autres.
+var PROFONDEUR_HISTORIQUE = 40;
 
 function instantane(){
   try { return JSON.stringify({ e:E, a:lireArchives() }); } catch(err){ return null; }
 }
-function memoriser(avant, action){
-  if (avant === null || MIROIR) return;
+/* `auteur` et `serie` ne servent qu'aux gestes venus d'un téléphone. Une
+   personne qui hésite entre deux camps ne doit pas remplir la pile à elle
+   seule : ses gestes consécutifs sur le même jeu n'en font qu'un, et
+   annuler ramène à ce qu'il y avait avant qu'elle commence. */
+function memoriser(avant, action, auteur, serie){
+  if (avant === null || SPECTATEUR) return;
   if (instantane() === avant) return;
-  historique.push({ etat:avant, libelle: LIB_ACTION[action] || "la dernière modification" });
-  if (historique.length > 12) historique.shift();
+  var haut = historique[historique.length-1];
+  if (auteur && haut && haut.auteur === auteur && haut.serie === serie){ majAnnuler(); return; }
+  historique.push({ etat:avant, libelle: LIB_ACTION[action] || "la dernière modification",
+                    auteur:auteur || null, serie:serie || null });
+  if (historique.length > PROFONDEUR_HISTORIQUE) historique.shift();
   majAnnuler();
 }
 function majAnnuler(){
@@ -150,7 +163,10 @@ function majAnnuler(){
   if (!b) return;
   var h = historique[historique.length-1];
   b.hidden = !h;
-  if (h) b.title = "Annuler " + h.libelle;
+  // Le nom sur le bouton : Fred doit savoir qu'il va défaire le geste de
+  // quelqu'un d'autre avant d'appuyer, pas après.
+  b.textContent = "\u21B6 Annuler" + (h && h.auteur ? " \u00B7 " + h.auteur : "");
+  if (h) b.title = "Annuler " + h.libelle + (h.auteur ? " " + deNom(h.auteur) : "");
 }
 function annuler(){
   var h = historique.pop();
@@ -183,7 +199,8 @@ function charger(){
 
 var minuterieSauvegarde = null;
 function sauvegarder(){
-  if (MIROIR) return;
+  if (SPECTATEUR) return;
+  if (HOTE) publier();
   clearTimeout(minuterieSauvegarde);
   minuterieSauvegarde = setTimeout(function(){
     Stockage.ecrire(CLE, JSON.stringify(E));
@@ -195,8 +212,11 @@ function normaliserEpreuve(ep){
     id:id(), nom:"Épreuve", poids:1, mode:"auto", baremeManuel:[],
     icone:"manette", teinte:"#2F7FD1", image:"", blasonManuel:false,
     statut:"a_venir", participants:[], affiliations:{}, paris:{},
+    places:0,     // 0 = joue qui veut ; 2 ou 3 = les autres montent dans les estrades
+    envies:null,  // ceux qui ont dit vouloir jouer avant l'ouverture des déclarations
     manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0
   }, ep || {});
+  if (!Array.isArray(x.envies)) x.envies = x.statut === "a_venir" ? x.participants.slice() : [];
   // Un jeu tapé à la main, ou repris d'un fichier d'avant les pictogrammes,
   // n'a que la manette générique. On le reconnaît alors à son nom : le
   // catalogue sait à quoi ressemble « Fléchettes ». Un blason choisi à la

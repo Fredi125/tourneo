@@ -70,7 +70,8 @@ html,body{margin:0;padding:0}
 body{background:var(--fond);color:var(--texte);font-family:var(--sans);font-size:16px;
   line-height:1.45;-webkit-text-size-adjust:100%;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 body.miroir{padding:0;overflow:hidden}
-body.miroir header.appbar,body.miroir main,body.miroir nav.onglets{display:none}
+body.miroir header.appbar,body.miroir main,body.miroir nav.onglets,
+body.telephone header.appbar,body.telephone main,body.telephone nav.onglets,body.telephone #tv{display:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:none;background:none;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--encre);outline-offset:2px;border-radius:6px}
@@ -254,6 +255,14 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .trio button.on-suit{background:var(--teinte-suit);border-color:var(--suit);color:var(--suit)}
 .trio button.on-parie{background:var(--teinte-parie);border-color:var(--parie);color:var(--parie)}
 .trio button[disabled]{opacity:.35}
+.trio button .jeton{width:24px;height:24px;font-size:.64rem}
+.tronque{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.envies{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px}
+.puce-envie{display:inline-flex;align-items:center;gap:7px;min-height:var(--tap);padding:6px 15px 6px 8px;border-radius:999px;
+  border:1px solid var(--ligne);background:var(--surface);font-size:.86rem;font-weight:650;color:var(--sourdine);
+  transition:background .12s ease,transform .1s ease}
+.puce-envie:active{transform:scale(.96)}
+.puce-envie.actif{border-color:var(--joue);background:var(--teinte-joue);color:var(--joue)}
 
 .choix-liste{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;padding-top:11px;
   border-top:1px dashed var(--ligne-douce);animation:deplie .18s ease}
@@ -486,6 +495,141 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 #recap .actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
 
 
+/* ── Codes QR ─────────────────────────────────────────────────────────
+   Toujours foncé sur blanc, quelle que soit la carte autour : beaucoup de
+   téléphones ne lisent pas un code inversé. */
+.qr{display:block;width:100%;height:auto}
+.qr-fond{fill:var(--surface)}
+.qr-encre{fill:var(--encre-nuit)}
+.fiches{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:12px;margin-bottom:12px}
+.fiche-joueur{display:flex;align-items:center;gap:15px;padding:13px;margin:0}
+.fiche-champs{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px}
+.code-joueur{flex:0 0 auto;width:148px;padding:0;border-radius:12px;border:1px solid var(--ligne-douce);overflow:hidden;
+  transition:border-color .12s ease,transform .1s ease}
+.code-joueur:hover{border-color:var(--encre)}
+.code-joueur:active{transform:scale(.98)}
+@media (max-width:560px){.code-joueur{width:104px}}
+.presence{display:inline-flex;align-items:center;gap:7px;font-size:.78rem;color:var(--sourdine)}
+.presence::before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid var(--sourdine)}
+.presence.la{color:var(--joue);font-weight:650}
+.presence.la::before{background:var(--joue);border-color:var(--joue)}
+
+#code-grand{position:fixed;inset:0;z-index:130;background:color-mix(in srgb,var(--fond) 96%,transparent);display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;overflow:auto}
+#code-grand.actif{display:flex}
+#code-grand h2{margin:0;font-size:2.2rem;font-weight:800;letter-spacing:-.04em}
+#code-image{width:min(420px,78vw,58vh);border-radius:22px;overflow:hidden;box-shadow:var(--ombre-portee)}
+#code-grand p{margin:0;max-width:42ch;color:var(--sourdine);line-height:1.5}
+#code-grand code{font-family:var(--mono);font-size:.8rem;color:var(--sourdine);word-break:break-all}
+
+/* ── La télé pendant un duel ──────────────────────────────────────────── */
+.tv-duel{flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;gap:clamp(8px,1.4vw,24px)}
+.tv-duel .contre{align-self:center;font-weight:800;color:var(--sourdine);font-size:clamp(.9rem,1.6vw,1.5rem)}
+.tv-camp{flex:1 1 0;min-width:0;max-width:640px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1.1vh;padding:2vh 2vw;text-align:center;background:var(--surface);border:1px solid var(--ligne-douce);
+  border-radius:clamp(16px,2vw,28px);box-shadow:var(--ombre-carte)}
+.tv-camp > .jeton{width:clamp(56px,17vh,190px);height:clamp(56px,17vh,190px);font-size:clamp(1.3rem,5vh,3.2rem)}
+.tv-camp > .nm{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(1.5rem,4vw,3.6rem);
+  max-width:100%;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.tv-duel.trois .tv-camp > .nm{font-size:clamp(1.2rem,2.7vw,2.5rem)}
+.tv-camp .cri{color:var(--sourdine);font-size:clamp(.85rem,1.6vw,1.4rem);line-height:1.3}
+.tv-camp .foule{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:clamp(26px,4vh,44px)}
+.tv-camp .lien{font-size:clamp(.76rem,1.25vw,1.12rem);padding:3px 12px 3px 4px}
+.tv-camp .lien .jeton{width:clamp(20px,1.9vw,30px);height:clamp(20px,1.9vw,30px);font-size:clamp(.6rem,.9vw,.84rem)}
+.tv-camp .creux{color:var(--sourdine);font-size:clamp(.8rem,1.2vw,1.05rem)}
+.tv-camp.libre{border-style:dashed;border-color:var(--ligne);box-shadow:none;background:none}
+.tv-camp.libre .nm{color:var(--sourdine)}
+.tv-camp.devant{border-color:transparent;color:var(--sur-encre);background:linear-gradient(135deg,var(--encre),var(--encre-vive))}
+.tv-camp.devant .cri,.tv-camp.devant .creux,.tv-camp.devant .clameur{color:var(--lueur)}
+.clameur{width:100%;max-width:420px;display:flex;flex-direction:column;gap:6px;color:var(--sourdine);font-size:clamp(.8rem,1.3vw,1.1rem)}
+.clameur b{font-size:clamp(1.1rem,2.3vw,2rem);color:var(--suit)}
+.clameur .barre{height:clamp(9px,1.7vh,18px);border-radius:999px;background:var(--surface2);overflow:hidden}
+.clameur .barre i{display:block;height:100%;border-radius:999px;background:var(--suit);transition:width .3s ease-out}
+.tv-camp.devant .clameur b{color:var(--sur-encre)}
+.tv-camp.devant .barre{background:color-mix(in srgb,var(--sur-encre) 22%,transparent)}
+.tv-camp.devant .barre i{background:var(--sur-encre)}
+.tv-consigne{flex:0 0 auto;padding:1.8vh 0 1vh;text-align:center;font-size:clamp(.9rem,1.6vw,1.4rem);line-height:1.4}
+.tv-codes{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:1.6vh 1.6vw;overflow:hidden}
+.tv-code{width:clamp(128px,min(15vw,30vh),270px);background:var(--surface);border:1px solid var(--ligne-douce);border-radius:16px;
+  overflow:hidden;box-shadow:var(--ombre-carte)}
+.tv-codes.peu .tv-code{width:clamp(180px,min(26vw,46vh),420px)}
+.tv-code .nm{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px 11px;font-weight:700;font-size:clamp(.85rem,1.4vw,1.2rem)}
+
+/* ── La page du joueur, sur son téléphone ─────────────────────────────
+   Lue debout, à bout de bras, par quelqu'un qui n'a rien lu avant : gros
+   caractères, une décision par bouton, et rien à déplier. */
+#telephone{display:none}
+body.telephone{padding:0;font-size:17px}
+body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
+  padding:calc(14px + env(safe-area-inset-top)) 16px calc(34px + env(safe-area-inset-bottom))}
+.tel-tete{display:flex;align-items:center;gap:13px;margin-bottom:14px}
+.tel-tete .jeton{width:50px;height:50px;font-size:1.1rem}
+.tel-qui{min-width:0}
+.tel-qui h1{margin:0;font-size:1.55rem;font-weight:800;letter-spacing:-.035em;line-height:1.1;overflow-wrap:anywhere}
+.tel-qui span{color:var(--sourdine);font-size:.88rem}
+.tel-score{display:flex;align-items:center;gap:18px;padding:19px 20px;border-radius:22px;color:var(--sur-encre);
+  background:linear-gradient(135deg,var(--encre),var(--encre-vive));box-shadow:0 12px 30px color-mix(in srgb,var(--encre) 28%,transparent)}
+.tel-score .gros{font-size:3.1rem;font-weight:800;line-height:1;letter-spacing:-.05em;white-space:nowrap}
+.tel-score small{font-size:.95rem;font-weight:700;letter-spacing:0;margin-left:5px}
+.tel-score b{display:block;font-size:1.16rem;font-weight:800;letter-spacing:-.02em}
+.tel-score span{font-size:.92rem;line-height:1.35}
+.tel-carte{padding:17px}
+.tel-calme{margin-top:16px;color:var(--sourdine);line-height:1.5}
+.tel-jeu b{font-size:1.12rem;font-weight:750;letter-spacing:-.015em;flex:1;min-width:0}
+.tel-dit{margin:11px 0 13px;font-weight:650;color:var(--joue)}
+.tel-dit.a-faire{color:var(--encre)}
+.tel-carte h3{margin:19px 0 2px;font-size:1.02rem;font-weight:750;letter-spacing:-.01em}
+.tel-aide{margin:0 0 11px;color:var(--sourdine);font-size:.88rem;line-height:1.45}
+.tel-grille{display:grid;grid-template-columns:1fr;gap:9px}
+.tel-choix{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 15px;border-radius:15px;text-align:left;
+  background:var(--surface);border:2px solid var(--ligne);transition:background .12s ease,transform .1s ease,border-color .12s ease}
+.tel-choix:active{transform:scale(.98)}
+.tel-choix .jeton{width:38px;height:38px;font-size:.9rem}
+.tel-choix .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.tel-choix b{font-weight:750;font-size:1.05rem;overflow-wrap:anywhere}
+.tel-choix .t span{font-size:.83rem;color:var(--sourdine)}
+.tel-choix .coche{font-size:1.25rem;font-weight:800}
+.tel-choix.joue{border-color:var(--joue-pale)} .tel-choix.suit{border-color:var(--suit-pale)} .tel-choix.parie{border-color:var(--parie-pale)}
+.tel-choix.joue.actif{background:var(--joue);border-color:var(--joue)}
+.tel-choix.suit.actif{background:var(--suit);border-color:var(--suit)}
+.tel-choix.parie.actif{background:var(--parie);border-color:var(--parie)}
+.tel-choix.actif,.tel-choix.actif .t span{color:var(--sur-encre)}
+.tel-choix.bloque{border-style:dashed;border-color:var(--ligne);color:var(--sourdine)}
+.envoi{opacity:.6}
+.tel-affiche{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:13px 0}
+.tel-affiche i{font-style:normal;color:var(--sourdine);font-size:.88rem}
+.lien-nom{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.tel-bravo{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:18px 16px;border-radius:20px;
+  background:var(--suit);color:var(--sur-encre);margin-bottom:9px;user-select:none;-webkit-user-select:none}
+.tel-bravo .mains{font-size:2.7rem;line-height:1.1}
+.tel-bravo b{font-size:1.25rem;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.tel-bravo > span:last-child{font-size:.9rem}
+.tel-podium{display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--ligne-douce);padding-top:12px;margin-top:4px}
+.tel-podium span{display:flex;gap:10px} .tel-podium b{color:var(--encre);width:1ch} .tel-podium i{font-style:normal;margin-left:auto}
+.tel-podium .moi{font-weight:750}
+.tel-liste{background:var(--surface);border:1px solid var(--ligne-douce);border-radius:var(--r);box-shadow:var(--ombre-carte);overflow:hidden}
+.tel-ligne{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--ligne-douce);min-height:62px}
+.tel-ligne:last-child{border-bottom:none}
+.tel-ligne .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.tel-ligne b{font-weight:700;overflow-wrap:anywhere} .tel-ligne .t span{font-size:.84rem;color:var(--sourdine);line-height:1.35}
+.tel-ligne.moi{background:var(--teinte-encre)}
+.tel-rang{width:2ch;text-align:right;color:var(--sourdine);font-weight:700}
+.tel-pts{font-weight:750}
+.tel-envie{flex:0 0 auto;min-height:var(--tap);padding:9px 15px;border-radius:999px;border:2px solid var(--joue-pale);
+  color:var(--joue);font-size:.88rem;font-weight:700}
+.tel-envie.actif{background:var(--joue);border-color:var(--joue);color:var(--sur-encre)}
+.tel-etiquette{display:block;margin-bottom:9px;font-size:.82rem;font-weight:650}
+.tel-couleurs{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.tel-couleurs button{aspect-ratio:1;min-height:var(--tap);border-radius:50%;justify-self:center}
+.tel-couleurs button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--texte)}
+.tel-message{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;max-width:528px;margin:0 auto;
+  padding:15px 18px;border-radius:15px;background:var(--texte);color:var(--sur-encre);line-height:1.4;box-shadow:var(--ombre-portee)}
+.tel-porte{min-height:78vh;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.tel-porte .sigle{font-size:.72rem;letter-spacing:.24em;text-transform:uppercase;font-weight:800;color:var(--encre)}
+.tel-porte h1{margin:0;font-size:2.1rem;font-weight:800;letter-spacing:-.04em;line-height:1.08}
+.tel-porte p{margin:0;font-size:1.08rem;line-height:1.55;color:var(--sourdine)}
+.tel-pied{text-align:center;color:var(--sourdine);font-size:.8rem;margin:20px 0 0}
+
 /* ── Le podium ────────────────────────────────────────────────────────
    Les trois premiers ne sont pas des lignes comme les autres : on les
    regarde de loin, depuis le sofa. Le meneur est à l'encre, les médailles
@@ -544,7 +688,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
    à gauche, qui porte aussi la marque ; le contenu prend le reste. */
 @media (min-width:900px){
   body{--mesure:1180px;padding:0 0 40px var(--colonne)}
-  body.miroir{padding:0}
+  body.miroir,body.telephone{padding:0}
 
   nav.onglets{top:0;bottom:0;right:auto;width:var(--colonne);z-index:30;
     display:flex;flex-direction:column;justify-content:flex-start;gap:4px;
@@ -572,7 +716,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
   main{max-width:calc(var(--mesure) + 72px);padding:0 36px 40px}
   /* Les écrans de saisie restent à largeur de lecture : un champ de
      1 100 px ne se remplit pas mieux qu'un champ de 700. */
-  #vue-deroulement,#vue-joueurs,#vue-reglages{max-width:780px}
+  #vue-deroulement,#vue-reglages,#vue-joueurs > .carte{max-width:780px}
   .actions-jeu.pret{bottom:14px}
 
   .entete h2{font-size:2.05rem}

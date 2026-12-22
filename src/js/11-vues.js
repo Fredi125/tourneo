@@ -16,6 +16,12 @@ function rendre(){
   var cle = actif && actif.dataset ? actif.dataset.focus : null;
   var debut = actif && actif.selectionStart != null ? actif.selectionStart : null;
 
+  // Ces deux champs n'appartiennent pas à l'état tant qu'on n'a pas appuyé
+  // sur le bouton : sans ce relais, un rendu venu d'ailleurs les viderait.
+  var brouillons = ["nouveau-joueur", "nouvelle-epreuve"].map(function(i){
+    var c = document.getElementById(i); return c && c.value ? [i, c.value] : null;
+  }).filter(Boolean);
+
   document.getElementById("titre-appli").textContent = E.nom || "Tournoi maison";
   var finies = E.epreuves.length - epreuvesRestantes();
   document.getElementById("cadence").textContent =
@@ -34,6 +40,8 @@ function rendre(){
   VUES.forEach(function(v){
     document.getElementById("vue-"+v.id).classList.toggle("actif", E.onglet === v.id);
   });
+
+  brouillons.forEach(function(b){ var c = document.getElementById(b[0]); if (c) c.value = b[1]; });
 
   if (document.getElementById("tv").classList.contains("actif")) rendreTV();
 
@@ -75,7 +83,7 @@ function vueTournoi(){
       (ap ? '<img class="fond-jeu" src="'+esc(ap)+'" alt="" loading="lazy">' : '')+
       '<div class="halo" style="background:'+esc(x.teinte)+'"></div>'+ blason(x, 30)+
       '<div><div class="nom-jeu">'+esc(x.nom)+'</div><div class="etat-jeu">'+LIB_STATUT[x.statut]+
-        (nbM>1 ? ' &middot; '+nbM+' manches' : '') + (Number(x.poids)!==1 ? ' &middot; &#215;'+esc(x.poids) : '')+
+        (aEstrades(x) ? ' &middot; duel' : '') + (nbM>1 ? ' &middot; '+nbM+' manches' : '') + (Number(x.poids)!==1 ? ' &middot; &#215;'+esc(x.poids) : '')+
       '</div></div><div class="podium-mini">';
     if (p.length){
       t += p.map(function(o,i){
@@ -85,9 +93,8 @@ function vueTournoi(){
       }).join("");
     } else {
       t += '<span class="creux">'+(x.statut==="declarations"
-        ? x.participants.length+' inscrit'+(x.participants.length>1?'s':'')+
-          ', '+Object.keys(x.affiliations).length+' affilié'+(Object.keys(x.affiliations).length>1?'s':'')
-        : 'Podium à venir')+'</span>';
+        ? resumeInscrits(x)
+        : (x.envies.length ? pluriel(x.envies.length, "intéressé") : 'Podium à venir'))+'</span>';
     }
     t += '</div></button><button class="reglage-jeu" data-act="ouvrir-epreuve" data-ep="'+x.id+'" '+
          'aria-label="Réglages de '+esc(x.nom)+'">&#9881;</button>';
@@ -115,7 +122,7 @@ function catalogueJeux(){
       f.jeux.map(function(g){
         var deja = E.epreuves.some(function(x){ return x.nom === g.nom; });
         return '<button class="preset" data-act="ajouter-preset" data-nom="'+esc(g.nom)+'" data-icone="'+esc(g.icone)+'" '+
-          'data-poids="'+g.poids+'" data-manches="'+g.manches+'" data-teinte="'+esc(f.teinte)+'"'+(deja?' disabled':'')+'>'+
+          'data-poids="'+g.poids+'" data-manches="'+g.manches+'" data-places="'+(g.places||0)+'" data-teinte="'+esc(f.teinte)+'"'+(deja?' disabled':'')+'>'+
           (APERCUS[g.icone]
             ? '<span class="blason mini"><img src="'+esc(APERCUS[g.icone])+'" alt="" loading="lazy"></span>'
             : '<span class="blason mini" style="background:'+esc(f.teinte)+'22;color:'+esc(f.teinte)+'">'+svgIcone(g.icone,20)+'</span>')+
@@ -147,6 +154,15 @@ function panneauEpreuve(x){
     '<span class="aide">'+(x.cumul==="somme"
       ? 'Trois manches rapportent trois fois plus qu\'un jeu unique — la durée est récompensée.'
       : 'Le jeu garde le même poids quel que soit le nombre de manches ; la chance est lissée.')+'</span></label></div>';
+
+  var fige = x.statut === "en_jeu" || x.statut === "terminee", places = Number(x.places) || 0;
+  h += '<label class="champ"><span class="nom">Combien jouent ?</span>'+
+    '<select data-act="ep-places" data-ep="'+x.id+'"'+(fige?' disabled':'')+'>'+
+      [[0,"Tous ceux qui veulent"],[2,"2 — un duel"],[3,"3 — un duel à trois"],[4,"4 places"],[5,"5 places"],[6,"6 places"],[8,"8 places"]].map(function(o){
+        return '<option value="'+o[0]+'"'+(places===o[0]?" selected":"")+'>'+o[1]+'</option>'; }).join("")+'</select>'+
+    '<span class="aide">'+(fige ? 'La partie est lancée : le nombre de places ne bouge plus.'
+      : aEstrades(x) ? 'Les autres montent dans les estrades : chacun choisit qui il encourage et touche exactement ses points, sans limite de monde.'
+      : 'À deux ou trois, les autres montent dans les estrades et encouragent. Au-delà, les règles d\'affiliation habituelles s\'appliquent.')+'</span></label>';
 
   h += '<label class="champ"><span class="nom">Barème</span>'+
     '<select data-act="ep-mode" data-ep="'+x.id+'">'+
@@ -426,13 +442,18 @@ function vueDeroulement(){
   }).join("");
 }
 
+function resumeInscrits(x){
+  var n = Object.keys(x.affiliations).length;
+  return pluriel(x.participants.length, aEstrades(x) ? "joueur" : "inscrit")+', '+
+         (aEstrades(x) ? n+' dans les estrades' : pluriel(n, "affilié"));
+}
+
 // Ce qu'un jeu replié dit de lui en une ligne : assez pour le reconnaître
 // sans l'ouvrir.
 function resumeJeu(x){
-  if (x.statut === "a_venir") return "Déclarations pas encore ouvertes";
-  if (x.statut === "declarations")
-    return x.participants.length+' inscrit'+(x.participants.length>1?'s':'')+
-           ', '+Object.keys(x.affiliations).length+' affilié'+(Object.keys(x.affiliations).length>1?'s':'');
+  if (x.statut === "a_venir")
+    return x.envies.length ? pluriel(x.envies.length, "intéressé")+" déjà" : "Déclarations pas encore ouvertes";
+  if (x.statut === "declarations") return resumeInscrits(x);
   var p = podium(x, 1);
   if (p.length) return nomDe(p[0].jid)+' en tête &middot; '+fmt(p[0].v.pts)+' pts';
   return "Aucun rang saisi";
@@ -461,21 +482,36 @@ function carteJeu(x){
     '<span class="pastille etat '+x.statut+'">'+LIB_STATUT[x.statut]+'</span></div>';
 
   if (x.statut === "a_venir"){
-    return h + '<p class="petit sourdine" style="margin:0 0 13px">Personne n\'a encore choisi son camp. '+
-      'Ouvrez les déclarations quand le groupe est prêt.</p>'+
+    return h + (E.joueurs.length ? '<div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div><div class="envies">'+
+        E.joueurs.map(function(j){
+          var veut = x.envies.indexOf(j.id) !== -1;
+          return '<button class="puce-envie'+(veut?' actif':'')+'" data-act="envie" data-ep="'+x.id+'" data-j="'+j.id+'" aria-pressed="'+veut+'">'+
+            jeton(j.id)+esc(j.nom)+(veut?' &#10003;':'')+'</button>'; }).join("")+'</div>' : '')+
+      '<p class="petit sourdine" style="margin:0 0 13px">Ils seront inscrits d\'office à l\'ouverture'+
+        (Number(x.places) && x.envies.length > Number(x.places) ? ', les '+x.places+' premiers seulement : ce jeu a '+x.places+' places' : '')+
+        '. Les camps et les paris se choisissent ensuite.</p>'+
       '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="declarations">Ouvrir les déclarations</button></div>';
   }
 
   if (x.statut === "declarations"){
-    h += '<div class="avis">Les affiliations et les paris se déclarent <strong>maintenant</strong>, avant que la partie commence. '+
-         'Une fois le jeu lancé, tout est figé.</div>';
+    var estrades = aEstrades(x);
+    h += estrades
+      ? '<div class="avis">'+(placesLibres(x) ? 'Il manque '+pluriel(placesLibres(x), "joueur")+'. ' : '')+
+        'Les autres sont dans les estrades : chacun choisit <strong>qui il encourage</strong> et touchera exactement ses points. '+
+        'Une fois le jeu lancé, tout est figé. <button class="btn lien" data-act="fermer-estrades" data-ep="'+x.id+'">Laisser jouer plus de monde</button></div>'
+      : '<div class="avis">Les affiliations et les paris se déclarent <strong>maintenant</strong>, avant que la partie commence. '+
+        'Une fois le jeu lancé, tout est figé.</div>';
     h += '<div class="pile">' + E.joueurs.map(function(j){ return carteDeclaration(x, j); }).join("") + '</div>';
     var sans = E.joueurs.filter(function(j){ return roleDans(x, j.id) === "absent" && !x.paris[j.id]; });
     if (sans.length && E.reglages.affiliationObligatoire)
-      h += '<div class="avis grave" style="margin-top:13px">Sans camp ni pari : '+
+      h += '<div class="avis grave" style="margin-top:13px">'+(estrades ? 'N\'ont pas choisi qui encourager : ' : 'Sans camp ni pari : ')+
            sans.map(function(j){ return esc(j.nom); }).join(", ")+'. Ces joueurs marqueront 0 pour ce jeu.</div>';
+    if (estradesASuggerer(x))
+      h += '<div class="avis info" style="margin-top:13px">Ils ne sont que '+(x.participants.length===2?'deux':'trois')+' à jouer. '+
+        'Ouvrez les estrades : chacun choisit qui il encourage et touche ses points, sans limite de places ni de coéquipiers. '+
+        '<button class="btn mini" style="margin-top:9px" data-act="ouvrir-estrades" data-ep="'+x.id+'">Ouvrir les estrades</button></div>';
     return h + '<div class="rangee" style="gap:9px;margin-top:14px;flex-wrap:wrap">'+
-      '<button class="btn primaire" data-act="lancer" data-ep="'+x.id+'"'+(x.participants.length<1?' disabled':'')+'>Verrouiller et lancer</button>'+
+      '<button class="btn primaire" data-act="lancer" data-ep="'+x.id+'"'+(x.participants.length<(estrades?2:1)?' disabled':'')+'>Verrouiller et lancer</button>'+
       '<button class="btn lien" data-act="statut" data-ep="'+x.id+'" data-val="a_venir">Rouvrir la préparation</button></div></div>';
   }
 
@@ -527,19 +563,19 @@ function carteJeu(x){
 
   var suiveurs = Object.keys(x.affiliations);
   if (suiveurs.length){
-    h += '<div class="etiq" style="margin:15px 0 8px">Affiliations verrouillées</div><div class="pile">'+
+    h += '<div class="etiq" style="margin:15px 0 8px">'+(aEstrades(x) ? 'Dans les estrades' : 'Affiliations verrouillées')+'</div><div class="pile">'+
       suiveurs.map(function(a){
         var pts = res.parJoueur[a];
         return '<div class="tuile-suiveur">'+jeton(a)+
           '<span style="flex:1;min-width:0;font-weight:600;font-size:.9rem">'+esc(nomDe(a))+
-          ' <span class="sourdine">suit</span> '+esc(nomDe(x.affiliations[a]))+'</span>'+
+          ' <span class="sourdine">'+(aEstrades(x) ? 'encourage' : 'suit')+'</span> '+esc(nomDe(x.affiliations[a]))+'</span>'+
           (pts && pts.pts!==null ? '<span class="chiffre" style="color:var(--suit);font-weight:700">'+fmt(pts.pts)+'</span>':'')+
         '</div>';
       }).join("")+'</div>';
   }
 
   var parieurs = Object.keys(x.paris || {});
-  if (parieurs.length && E.reglages.parisActifs){
+  if (parieurs.length && E.reglages.parisActifs && !aEstrades(x)){
     h += '<div class="etiq" style="margin:15px 0 8px">Paris de salon</div><div class="pile">'+
       parieurs.map(function(a){
         var v = res.parJoueur[a];
@@ -577,13 +613,14 @@ function carteDeclaration(x, j){
   var ouvertPorteur = panneauOuvert && panneauOuvert.type==="porteur" && panneauOuvert.ep===x.id && panneauOuvert.j===j.id;
   var ouvertPari    = panneauOuvert && panneauOuvert.type==="pari"    && panneauOuvert.ep===x.id && panneauOuvert.j===j.id;
 
+  var estrades = aEstrades(x);
   var etat;
-  if (role === "suit") etat = '<span class="pastille suit">suit '+esc(nomDe(x.affiliations[j.id]))+'</span>';
+  if (role === "suit") etat = '<span class="pastille suit">'+(estrades ? 'encourage ' : 'suit ')+esc(nomDe(x.affiliations[j.id]))+'</span>';
   else if (role === "joue"){
     var n = 0;
     Object.keys(x.affiliations).forEach(function(k){ if (x.affiliations[k] === j.id) n++; });
-    var cap = (E.reglages.capaciteActive && Number(E.reglages.capaciteAffilies) > 0) ? Number(E.reglages.capaciteAffilies) : null;
-    etat = '<span class="pastille jeu">joue'+(n?' &middot; porte '+n+(cap?'/'+cap:''):'')+'</span>';
+    var cap = (!estrades && E.reglages.capaciteActive && Number(E.reglages.capaciteAffilies) > 0) ? Number(E.reglages.capaciteAffilies) : null;
+    etat = '<span class="pastille jeu">joue'+(n ? (estrades ? ' &middot; '+pluriel(n, "partisan") : ' &middot; porte '+n+(cap?'/'+cap:'')) : '')+'</span>';
   } else etat = '<span class="pastille absent">sans camp</span>';
   if (pari && E.reglages.parisActifs) etat += ' <span class="pastille parie">mise sur '+esc(nomDe(pari))+'</span>';
 
@@ -591,7 +628,17 @@ function carteDeclaration(x, j){
     '<div class="rangee" style="gap:10px;margin-bottom:10px;flex-wrap:wrap">'+ jeton(j.id)+
     '<span style="font-weight:700;font-size:.93rem;flex:1;min-width:0">'+esc(j.nom)+'</span>'+etat+'</div>';
 
-  h += '<div class="trio">'+
+  if (estrades){
+    // Deux ou trois noms : on les montre tous, un geste suffit. Personne
+    // n'a à ouvrir une liste pour dire « moi, c'est Ariane ».
+    var camps = role === "joue" ? [] : x.participants;
+    var joue = role === "joue" || placesLibres(x) > 0;
+    h += '<div class="trio" style="grid-template-columns:repeat('+Math.max(1, camps.length + (joue ? 1 : 0))+',1fr)">'+
+      (joue ? '<button class="'+(role==="joue"?"on-joue":"")+'" data-act="declare-joue" data-ep="'+x.id+'" data-j="'+j.id+'">Joue</button>' : '')+
+      camps.map(function(p){
+        return '<button class="'+(x.affiliations[j.id]===p?"on-suit":"")+'" data-act="choisir-porteur" data-ep="'+x.id+'" data-j="'+j.id+'" data-p="'+p+'" '+
+          'aria-label="'+esc(j.nom)+' encourage '+esc(nomDe(p))+'">'+jeton(p)+'<span class="tronque">'+esc(nomDe(p))+'</span></button>'; }).join("")+'</div>';
+  } else h += '<div class="trio">'+
     '<button class="'+(role==="joue"?"on-joue":"")+'" data-act="declare-joue" data-ep="'+x.id+'" data-j="'+j.id+'">Joue</button>'+
     '<button class="'+(role==="suit"||ouvertPorteur?"on-suit":"")+'" data-act="ouvrir-porteur" data-ep="'+x.id+'" data-j="'+j.id+'">'+
       (role==="suit"?"Suit &#9662;":"Suit")+'</button>'+
@@ -621,9 +668,9 @@ function carteDeclaration(x, j){
       }).join("") + '<button class="puce-choix puce-annule" data-act="fermer-panneau">Annuler</button>';
     }
     h += '</div>';
-    if (motifRefus && motifRefus.ep === x.id && motifRefus.j === j.id)
-      h += '<div class="petit" style="color:var(--alerte);margin-top:9px">'+esc(motifRefus.texte)+'</div>';
   }
+  if (motifRefus && motifRefus.ep === x.id && motifRefus.j === j.id)
+    h += '<div class="petit" role="alert" style="color:var(--alerte);margin-top:9px">'+esc(motifRefus.texte)+'</div>';
 
   if (ouvertPari){
     var mises = misesPossibles(x, j.id);
@@ -654,19 +701,56 @@ function chronoTexte(x){
 
 /* ---------- Vue : joueurs ---------- */
 function vueJoueurs(){
-  var h = entete("Autour de la table", "Qui est là.");
+  var relie = HOTE && direct.adresse;
+  var h = entete("Autour de la table", "Qui est là.", relie
+    ? "Chacun vise son code avec l'appareil photo de son téléphone : il choisit ses parties et suit son score lui-même."
+    : null);
   h += '<div class="carte"><div class="rangee" style="gap:9px">'+
     '<input type="text" id="nouveau-joueur" data-focus="nouveau-joueur" placeholder="Nom du joueur" autocomplete="off">'+
     '<button class="btn primaire" data-act="joueur-ajoute" style="flex:0 0 auto">Ajouter</button></div></div>';
   if (!E.joueurs.length)
     return h + '<div class="carte"><div class="vide-etat"><strong>Personne autour de la table.</strong>Ajoutez au moins deux personnes pour commencer.'+
-      '<div style="margin-top:18px"><button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>';
-  return h + E.joueurs.map(function(j){
-    return '<div class="carte mince rangee" style="gap:10px">'+
-      '<input type="color" value="'+esc(j.couleur)+'" data-act="joueur-couleur" data-j="'+j.id+'" aria-label="Couleur de '+esc(j.nom)+'">'+
-      '<input type="text" value="'+esc(j.nom)+'" data-act="joueur-nom" data-j="'+j.id+'" data-focus="jn-'+j.id+'" aria-label="Nom">'+
-      '<button class="btn mini danger" data-act="joueur-retire" data-j="'+j.id+'" style="flex:0 0 auto">Retirer</button></div>';
-  }).join("");
+      '<div style="margin-top:18px"><button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocTelephones();
+
+  if (relie) h += blocTelephones();
+  h += '<div class="fiches">'+E.joueurs.map(function(j){
+    var la = estConnecte(j.id);
+    return '<div class="carte fiche-joueur">'+
+      (relie ? '<button class="code-joueur" data-act="montrer-code" data-j="'+j.id+'" aria-label="Agrandir le code de '+esc(j.nom)+'">'+
+        qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'</button>' : '')+
+      '<div class="fiche-champs"><div class="rangee" style="gap:10px">'+
+        '<input type="color" value="'+esc(j.couleur)+'" data-act="joueur-couleur" data-j="'+j.id+'" aria-label="Couleur de '+esc(j.nom)+'">'+
+        '<input type="text" value="'+esc(j.nom)+'" data-act="joueur-nom" data-j="'+j.id+'" data-focus="jn-'+j.id+'" aria-label="Nom"></div>'+
+      '<input type="text" value="'+esc(j.cri||"")+'" maxlength="'+LONGUEUR_CRI+'" data-act="joueur-cri" data-j="'+j.id+'" data-focus="jc-'+j.id+'" '+
+        'placeholder="Cri de ralliement (facultatif)" aria-label="Cri de ralliement de '+esc(j.nom)+'">'+
+      '<div class="rangee entre">'+(relie ? '<span class="presence'+(la?' la':'')+'">'+(la ? 'téléphone relié' : 'pas encore relié')+'</span>' : '<span></span>')+
+        '<button class="btn mini danger" data-act="joueur-retire" data-j="'+j.id+'">Retirer</button></div></div></div>';
+  }).join("")+'</div>';
+  return relie ? h : h + blocTelephones();
+}
+
+// Où en est le lien, et quoi faire quand il manque. Chaque cas dit la suite.
+function blocTelephones(){
+  if (HOTE && lien.etat === "releve")
+    return '<div class="avis grave"><strong>Une autre fenêtre tient la soirée.</strong> Celle-ci ne reçoit plus les téléphones. '+
+      '<button class="btn mini" style="margin-top:9px" data-act="reprendre-main">Reprendre ici</button></div>';
+  if (HOTE && lien.etat === "coupe")
+    return '<div class="avis grave"><strong>Le lien avec les téléphones est coupé.</strong> La fenêtre noire de Tourneo s\'est-elle fermée ? '+
+      'Relancez-la : tout reprend où c\'était, rien n\'est perdu.</div>';
+  if (HOTE && lien.etat === "ok" && !direct.adresse)
+    return '<div class="avis grave"><strong>Aucun réseau trouvé.</strong> Branchez cet ordinateur au Wi-Fi de la maison et les codes apparaîtront.</div>';
+  if (HOTE){
+    if (lien.adresses.length < 2) return "";
+    return '<div class="carte mince"><label class="champ" style="margin:0"><span class="nom">Adresse de cet ordinateur</span>'+
+      '<select data-act="adresse">'+lien.adresses.map(function(a){
+        return '<option'+(direct.adresse.indexOf("//"+a+":") !== -1 ? ' selected' : '')+'>'+esc(a)+'</option>'; }).join("")+'</select>'+
+      '<span class="aide">Si les codes n\'ouvrent rien, essayez l\'autre adresse.</span></label></div>';
+  }
+  return '<div class="carte"><div class="etiq" style="margin-bottom:7px">Chacun son téléphone</div>'+
+    '<p class="petit" style="margin:0 0 8px">Un code peut apparaître à côté de chaque nom : on le vise avec l\'appareil photo, et on choisit soi-même ses parties, '+
+    'qui on encourage, et on suit son score en direct.</p>'+
+    '<p class="petit sourdine" style="margin:0">Fermez cette page et double-cliquez sur <strong>tourneo.bat</strong>, dans le dossier de Tourneo. '+
+    'Si une soirée est déjà commencée ici, exportez-la d\'abord (Réglages &#8594; Exporter), puis importez-la là-bas.</p></div>';
 }
 
 /* ---------- Vue : réglages ---------- */
@@ -776,5 +860,6 @@ function vueReglages(){
     '<input type="file" id="fichier-import" accept="application/json,.json" hidden></div>';
 
   return h + '<div class="petit sourdine" style="text-align:center;padding:10px 0 20px">'+
-    'Tourneo &middot; fonctionne hors ligne, aucune donnée ne quitte l\'appareil.</div>';
+    (SERVEUR ? 'Tourneo &middot; les téléphones passent par votre Wi-Fi, rien ne sort de la maison.'
+             : 'Tourneo &middot; fonctionne hors ligne, aucune donnée ne quitte l\'appareil.')+'</div>';
 }

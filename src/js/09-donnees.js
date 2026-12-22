@@ -99,19 +99,19 @@ var PRESETS = [
   ]},
   { cat:"Combat", teinte:"#E0731A", jeux:[
     { nom:"Super Smash Bros.", icone:"impact",   poids:1, manches:3, note:"Mêlées à 4, ordre d'élimination" },
-    { nom:"Soul Calibur",      icone:"epees",    poids:1, manches:2, note:"Duels, victoires cumulées" },
-    { nom:"Tekken",            icone:"poing",    poids:1, manches:2, note:"Manches courtes, plusieurs duels" }
+    { nom:"Soul Calibur",      icone:"epees",    poids:1, manches:2, places:2, note:"Duel : le salon choisit son camp" },
+    { nom:"Tekken",            icone:"poing",    poids:1, manches:2, places:2, note:"Duel en manches courtes, le salon choisit son camp" }
   ]},
   { cat:"Stratégie", teinte:"#6D5BD0", jeux:[
     { nom:"Age of Empires II", icone:"chateau",  poids:2, manches:1, note:"Partie longue, poids doublé" },
     { nom:"StarCraft",         icone:"vaisseau", poids:2, manches:1, note:"Partie longue, poids doublé" },
     { nom:"Warcraft III",      icone:"hache",    poids:2, manches:1, note:"Partie longue, poids doublé" },
-    { nom:"Échecs",            icone:"piece",    poids:1, manches:3, note:"Blitz en ronde suisse" }
+    { nom:"Échecs",            icone:"piece",    poids:1, manches:3, places:2, note:"Duel en trois blitz, le salon choisit son camp" }
   ]},
   { cat:"Adresse & réflexes", teinte:"#2E9E68", jeux:[
     { nom:"Baby-foot",         icone:"babyfoot", poids:1, manches:2, note:"Équipes de deux, quatre joueurs classés" },
     { nom:"Dards",             icone:"cible",    poids:1, manches:2, note:"501 ou cricket" },
-    { nom:"Billard",           icone:"bille",    poids:1, manches:1, note:"8-ball en duel ou en ronde" },
+    { nom:"Billard",           icone:"bille",    poids:1, manches:1, places:2, note:"8-ball à deux, le salon choisit son camp" },
     { nom:"Jeu de poches",     icone:"poche",    poids:1, manches:2, note:"Deux équipes, 21 points" },
     { nom:"Crokinole",         icone:"disque",   poids:1, manches:2, note:"Duel ou 2 contre 2" },
     { nom:"Tetris",            icone:"blocs",    poids:1, manches:3, note:"Meilleur score, ou dernier debout" }

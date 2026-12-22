@@ -18,7 +18,7 @@ function prochainRangLibre(m){
 function fermerPanneaux(){ panneauOuvert = null; motifRefus = null; }
 
 document.addEventListener("click", function(evt){
-  if (MIROIR) return;
+  if (SPECTATEUR) return;
   var o = evt.target.closest("[data-onglet]");
   if (o){
     E.onglet = o.getAttribute("data-onglet");
@@ -62,6 +62,7 @@ function traiterClic(a, b){
       E.epreuves.forEach(function(x){
         x.participants = x.participants.filter(function(q){ return q !== j.id; });
         x.manches.forEach(function(mm){ delete mm.rangs[j.id]; reindexerRangs(mm); });
+        x.envies = x.envies.filter(function(q){ return q !== j.id; });
         delete x.affiliations[j.id];
         delete x.paris[j.id];
         Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === j.id) delete x.affiliations[q]; });
@@ -86,7 +87,8 @@ function traiterClic(a, b){
       for (i=0;i<k;i++) m.push({ id:id(), rangs:{} });
       E.epreuves.push(normaliserEpreuve({
         id:id(), nom:b.getAttribute("data-nom"), icone:b.getAttribute("data-icone"),
-        poids:Number(b.getAttribute("data-poids"))||1, teinte:b.getAttribute("data-teinte"), manches:m
+        poids:Number(b.getAttribute("data-poids"))||1, teinte:b.getAttribute("data-teinte"), manches:m,
+        places:Number(b.getAttribute("data-places"))||0
       }));
       break;
     case "ouvrir-epreuve": epreuveOuverte = e.id; choixPreset = false; break;
@@ -137,21 +139,12 @@ function traiterClic(a, b){
     /* déclarations */
     case "declare-joue":
       j = b.getAttribute("data-j");
-      delete e.affiliations[j];
-      if (e.participants.indexOf(j) === -1) e.participants.push(j);
-      // on ne peut pas parier sur soi-même
-      if (e.paris[j] === j) delete e.paris[j];
-      Object.keys(e.paris).forEach(function(q){ if (q === j && e.paris[q] === j) delete e.paris[q]; });
+      nom = declarerJoue(e, j);
       fermerPanneaux();
+      if (nom) motifRefus = { ep:e.id, j:j, texte:nom };
       break;
     case "declare-vide":
-      j = b.getAttribute("data-j");
-      e.participants = e.participants.filter(function(q){ return q !== j; });
-      e.manches.forEach(function(mm){ delete mm.rangs[j]; reindexerRangs(mm); });
-      delete e.affiliations[j];
-      delete e.paris[j];
-      Object.keys(e.affiliations).forEach(function(q){ if (e.affiliations[q] === j) delete e.affiliations[q]; });
-      Object.keys(e.paris).forEach(function(q){ if (e.paris[q] === j) delete e.paris[q]; });
+      declarerVide(e, b.getAttribute("data-j"));
       fermerPanneaux();
       break;
     case "ouvrir-porteur":
@@ -168,31 +161,31 @@ function traiterClic(a, b){
       break;
     case "fermer-panneau": fermerPanneaux(); break;
     case "choisir-porteur":
-      j = b.getAttribute("data-j"); p = b.getAttribute("data-p");
-      blocage = blocageAffiliation(e, j, p);
-      if (blocage){ motifRefus = { ep:e.id, j:j, texte:blocage.texte }; break; }
-      e.participants = e.participants.filter(function(q){ return q !== j; });
-      e.manches.forEach(function(mm){ delete mm.rangs[j]; reindexerRangs(mm); });
-      Object.keys(e.affiliations).forEach(function(q){ if (e.affiliations[q] === j) delete e.affiliations[q]; });
-      e.affiliations[j] = p;
-      if (e.paris[j] === j) delete e.paris[j];
-      fermerPanneaux();
-      break;
     case "porteur-refus":
-      j = b.getAttribute("data-j"); p = b.getAttribute("data-p");
-      blocage = blocageAffiliation(e, j, p);
-      motifRefus = { ep:e.id, j:j, texte: blocage ? blocage.texte : "" };
+      j = b.getAttribute("data-j");
+      motifRefus = null;
+      nom = declarerSuit(e, j, b.getAttribute("data-p"));
+      if (nom) motifRefus = { ep:e.id, j:j, texte:nom };
+      else fermerPanneaux();
       break;
     case "choisir-pari":
-      j = b.getAttribute("data-j"); p = b.getAttribute("data-p");
-      if (j === p) break;
-      e.paris[j] = p;
+      declarerPari(e, b.getAttribute("data-j"), b.getAttribute("data-p"));
       fermerPanneaux();
       break;
     case "annuler-pari":
-      delete e.paris[b.getAttribute("data-j")];
+      declarerPari(e, b.getAttribute("data-j"), null);
       fermerPanneaux();
       break;
+    case "envie":
+      j = b.getAttribute("data-j");
+      declarerEnvie(e, j, e.envies.indexOf(j) === -1);
+      break;
+    case "ouvrir-estrades": changerPlaces(e, e.participants.length); fermerPanneaux(); break;
+    case "fermer-estrades": changerPlaces(e, 0); fermerPanneaux(); break;
+
+    /* codes des téléphones */
+    case "montrer-code": ouvrirCode(b.getAttribute("data-j")); return;
+    case "reprendre-main": prendreLaMain(); return;
 
     /* déroulement */
     case "statut":
@@ -209,6 +202,8 @@ function traiterClic(a, b){
             }).join("\n") +
             "\n\nClôturer quand même ?")) return;
       }
+      if (val === "declarations" && e.statut === "a_venir"){ ouvrirDeclarations(e); fermerPanneaux(); break; }
+      if (val === "a_venir") e.envies = e.participants.slice();
       e.statut = val;
       if (e.statut === "terminee"){
         E.compteurFin = (E.compteurFin||0) + 1;
@@ -270,7 +265,7 @@ function traiterClic(a, b){
                    "Les joueurs et les jeux sont conservés pour la prochaine fois.")) return;
       if (!archiverSoiree()){ alert("Rien à archiver : ajoutez des joueurs d'abord."); return; }
       E.epreuves.forEach(function(x){
-        x.statut = "a_venir"; x.participants = []; x.affiliations = {}; x.paris = {};
+        x.statut = "a_venir"; x.participants = []; x.envies = []; x.affiliations = {}; x.paris = {};
         x.manches = [{ id:id(), rangs:{} }]; x.rangFin = 0; x.debutA = 0; x.finA = 0;
       });
       E.compteurFin = 0; E.aveugleLeve = false;
@@ -299,8 +294,8 @@ function traiterClic(a, b){
 
 document.addEventListener("change", function(evt){
   var el = evt.target;
+  if (SPECTATEUR) return;
   if (el.id === "fichier-import"){ importer(el); return; }
-  if (MIROIR) return;
   var a = el.getAttribute ? el.getAttribute("data-act") : null;
   if (!a) return;
   var avant = instantane();
@@ -309,7 +304,7 @@ document.addEventListener("change", function(evt){
 
 function traiterChangement(a, el){
   var e = el.getAttribute("data-ep") ? ep(el.getAttribute("data-ep")) : null;
-  var j, r, b2, m;
+  var j, r, b2, m, nom;
 
   switch(a){
     case "ep-image": importerImage(el, e); return;
@@ -322,6 +317,15 @@ function traiterChangement(a, el){
       j = trouverJoueur(el.getAttribute("data-j"));
       if (j) j.couleur = el.value;
       break;
+    case "joueur-cri":
+      j = trouverJoueur(el.getAttribute("data-j"));
+      if (j) j.cri = texteCourt(el.value, LONGUEUR_CRI);
+      break;
+    case "ep-places":
+      nom = changerPlaces(e, el.value);
+      if (nom) alert(nom);
+      break;
+    case "adresse": Stockage.ecrire(CLE_ADRESSE, el.value); choisirAdresse(); break;
     case "ep-nom": e.nom = el.value.trim() || e.nom; break;
     case "ep-poids": e.poids = nombre(el.value); break;
     case "ep-cumul": e.cumul = el.value; break;
@@ -374,7 +378,11 @@ function importerImage(input, e){
 
 /* --- import / export --- */
 function exporter(){
-  var blob = new Blob([JSON.stringify(E, null, 2)], { type:"application/json" });
+  // La ligue part avec la soirée : le fichier sert aussi à déménager, et le
+  // navigateur range à part ce qu'on ouvre en double-cliquant et ce que sert
+  // le relais. Sans elle, passer de l'un à l'autre effacerait l'historique.
+  var tout = Object.assign({}, E, { archives:lireArchives() });
+  var blob = new Blob([JSON.stringify(tout, null, 2)], { type:"application/json" });
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url;
@@ -392,6 +400,8 @@ function importer(input){
     try {
       var o = JSON.parse(fr.result);
       if (!o || !Array.isArray(o.joueurs)) throw new Error("format");
+      reprendreArchives(o.archives);
+      delete o.archives;
       E = Object.assign(etatVierge(), o);
       E.reglages = Object.assign(reglagesDefaut(), o.reglages || {});
       E.joueurs = o.joueurs.map(normaliserJoueur);
@@ -421,7 +431,7 @@ function chargerExemple(){
         if (g.nom !== nom) return;
         var m = [];
         for (var i=0;i<g.manches;i++) m.push({ id:id(), rangs:{} });
-        E.epreuves.push(normaliserEpreuve({ id:id(), nom:g.nom, icone:g.icone, poids:g.poids, teinte:f.teinte, manches:m }));
+        E.epreuves.push(normaliserEpreuve({ id:id(), nom:g.nom, icone:g.icone, poids:g.poids, teinte:f.teinte, manches:m, places:g.places||0 }));
       });
     });
   });

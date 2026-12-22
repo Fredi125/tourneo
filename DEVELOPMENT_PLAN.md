@@ -110,7 +110,22 @@ partage `#tv`.
 Le goulot d'étranglement de la soirée, c'est Fred. Dix personnes lui
 dictent leurs choix pendant qu'il tapote.
 
+### 3.0 Chacun son téléphone — **fait**
+
+Un code QR à côté de chaque joueur ouvre sa page : score en direct,
+choix de ses parties et de qui il encourage, parties jouées et à venir,
+nom, couleur et cri de ralliement. Le relais est `outils/serveur.py`,
+bibliothèque standard seulement ; `14-reseau.js` tient le côté écran
+principal, `14-telephone.js` la page du joueur. Remplace l'« application
+par joueur avec serveur » de la phase 5, sans compte ni hébergement.
+
+**Reste à faire en vrai :** une soirée complète sous Windows avec de vrais
+téléphones. Voir `HANDOFF.md`, « Ce qui est incertain ».
+
 ### 3.1 Mode « passe l'appareil »
+
+Moins urgent depuis 3.0 : ne sert plus qu'à ceux qui n'ont pas leur
+téléphone, et l'écran principal les couvre déjà.
 
 Un écran plein cadran qui affiche un joueur à la fois : nom en grand,
 trois grandes zones *Joue / Suit / Parie*, puis *Suivant*. Il fait le tour
@@ -150,6 +165,11 @@ la soirée continue au crayon.
 
 ## Phase 4 — Les duels
 
+### 4.0 Les estrades — **fait**
+
+Un jeu à deux ou trois places : les autres choisissent qui ils
+encouragent et touchent ses points. Bravos en direct à la télé.
+
 ### 4.1 Appariements
 
 La moitié du catalogue est en 1 contre 1 : Tekken, échecs, billard, Soul
@@ -175,10 +195,10 @@ penchent vers le versus.
 À n'entreprendre que si l'événement se répète vraiment. Chacun de ces
 points est un projet, pas une amélioration.
 
-- **Application par joueur avec serveur.** React Router 7 + Postgres +
-  SSE sur le VPS. Les joueurs déclarent depuis leur téléphone, la TV suit
-  en direct. Estimé plus tôt à **21 – 31 h solo / 7 – 9 h assisté**.
-  Attention : ça sacrifie l'invariant du fichier unique.
+- **Application par joueur avec serveur.** Rendue inutile par 3.0, qui
+  donne la même chose dans la maison sans base de données ni VPS. N'y
+  revenir que si des gens doivent jouer à distance, et relire d'abord
+  l'invariant « rien ne sort de la maison ».
 - **Liaison avec GameCrawler.** Importer une bibliothèque de jeux pour
   peupler le catalogue. Un échange de données, pas d'allure : Dan a
   demandé qu'on ne reprenne pas son style, et la question des données
@@ -209,7 +229,7 @@ points est un projet, pas une amélioration.
 Avant chaque livraison :
 
 ```bash
-python3 outils/build.py && node tests/moteur.mjs
+python3 outils/build.py && node tests/moteur.mjs && python3 tests/relais.py
 ```
 
 Et pour tout ce qui touche l'interface, la question qui tranche : **est-ce

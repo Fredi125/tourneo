@@ -1,0 +1,267 @@
+/* ==========================================================================
+   13 bis. LE LIEN AVEC LES TÉLÉPHONES — côté écran principal
+   Ne s'éveille que si la page est servie par outils/serveur.py. L'écran
+   principal reste seul arbitre : il publie l'état, reçoit des demandes, les
+   applique avec les mêmes règles que ses propres boutons, et répond.
+   ========================================================================== */
+function appel(chemin, corps, signal){
+  var o = { headers:{ "X-Tourneo":"1" }, cache:"no-store", signal:signal };
+  if (corps){ o.method = "POST"; o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(corps); }
+  return fetch(chemin, o).then(function(r){
+    if (!r.ok) throw new Error("réponse " + r.status);
+    return r.json();
+  });
+}
+
+/* --- Les codes personnels ------------------------------------------------
+   Rangés à part de la soirée : ils survivent ainsi à une annulation, ne
+   partent pas dans un export, et ne voyagent jamais vers les téléphones. */
+function lireCodes(){
+  try { return JSON.parse(Stockage.lire(CLE_CODES) || "{}") || {}; } catch(e){ return {}; }
+}
+function nouveauCode(){
+  // Sans 0/O ni 1/I/L : un code se dicte aussi à voix haute.
+  var alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", t = new Uint8Array(10), s = "";
+  try { window.crypto.getRandomValues(t); }
+  catch(e){ for (var i=0;i<t.length;i++) t[i] = Math.floor(Math.random()*256); }
+  for (var k=0;k<t.length;k++) s += alphabet[t[k] % alphabet.length];
+  return s;
+}
+function codeDe(jid){
+  var c = lireCodes();
+  if (!c[jid]){ c[jid] = nouveauCode(); Stockage.ecrire(CLE_CODES, JSON.stringify(c)); }
+  return c[jid];
+}
+
+/* --- Ce qui bouge sans faire partie de la soirée -------------------------
+   Présences et bravos ne comptent pour rien et ne se sauvegardent pas. La
+   fenêtre miroir les lit au vol dans le stockage du navigateur. */
+var direct = { adresse:"", presents:[], bravos:{} };
+var lien = { etat:"attente", instance:null, v:-1, session:id(), adresses:[], port:"",
+             publie:null, enCours:false, sale:false, ecoute:false };
+
+function diffuserDirect(){
+  Stockage.ecrire(CLE_DIRECT, JSON.stringify(direct));
+}
+function lireDirect(){
+  try { direct = Object.assign({ adresse:"", presents:[], bravos:{} }, JSON.parse(Stockage.lire(CLE_DIRECT) || "{}")); }
+  catch(e){}
+}
+function choisirAdresse(){
+  var voulue = Stockage.lire(CLE_ADRESSE);
+  var a = lien.adresses.indexOf(voulue) !== -1 ? voulue : (lien.adresses[0] || "");
+  direct.adresse = a ? "http://" + a + ":" + lien.port : "";
+}
+function estConnecte(jid){ return direct.presents.indexOf(jid) !== -1; }
+function urlJoueur(jid){ return direct.adresse ? direct.adresse + "/#j=" + codeDe(jid) : ""; }
+
+/* --- Publier ------------------------------------------------------------
+   Sans minuterie : le navigateur les endort quand la fenêtre passe derrière
+   celle du téléviseur, et c'est justement la disposition d'une vraie soirée.
+   Une publication à la fois ; ce qui change entre-temps part à la suite. */
+function etatPublic(){
+  var o = Object.assign({}, E);
+  delete o.onglet;
+  return o;
+}
+function publier(prise){
+  if (!HOTE || lien.etat === "releve" && !prise) return;
+  if (lien.enCours){ lien.sale = true; return; }
+  var etat = etatPublic(), codes = {};
+  E.joueurs.forEach(function(j){ codes[codeDe(j.id)] = j.id; });
+  var empreinte = JSON.stringify([etat, codes]);
+  if (!prise && empreinte === lien.publie) return;
+  bravosPublies = JSON.stringify(direct.bravos);
+  envoyer({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos } },
+          function(){ lien.publie = empreinte; });
+}
+function envoyer(corps, fait){
+  lien.enCours = true; lien.sale = false;
+  appel("/api/hote/publier", corps).then(function(r){
+    if (r.releve) return changerLien("releve");
+    if (fait) fait();
+  }).catch(function(){ lien.publie = null; }).then(function(){
+    lien.enCours = false;
+    // On n'écoute qu'une fois la main prise : après un rechargement, le
+    // relais connaît encore l'ancienne fenêtre et nous croirait relevés.
+    if (corps.prise && !lien.ecoute) ecouterTelephones();
+    if (lien.sale){ lien.sale = false; publier(); publierBravosSiBesoin(); }
+  });
+}
+var bravosPublies = "";
+function publierBravosSiBesoin(){
+  var s = JSON.stringify(direct.bravos);
+  if (s === bravosPublies) return;
+  if (lien.enCours){ lien.sale = true; return; }
+  bravosPublies = s;
+  envoyer({ session:lien.session, direct:{ bravos:direct.bravos } });
+}
+
+/* --- Écouter ------------------------------------------------------------ */
+function changerLien(etat){
+  if (lien.etat === etat) return;
+  lien.etat = etat;
+  rendreDoux();
+}
+function prendreLaMain(){
+  lien.publie = null; lien.v = -1; lien.etat = "attente";
+  publier(true);
+  rendre();
+}
+function ecouterTelephones(){
+  lien.ecoute = true;
+  appel("/api/hote/ecouter?session=" + encodeURIComponent(lien.session) + "&v=" + lien.v).then(function(r){
+    // Le relais a redémarré : il a tout oublié, on lui redonne tout.
+    if (lien.instance !== r.instance){
+      var premiere = lien.instance === null;
+      lien.instance = r.instance;
+      if (!premiere){ lien.publie = null; publier(true); }
+    } else if (r.releve){ lien.ecoute = false; changerLien("releve"); return; }
+    lien.v = r.v;
+    recevoir(r);
+    changerLien("ok");
+    ecouterTelephones();
+  }).catch(function(){
+    changerLien("coupe");
+    setTimeout(ecouterTelephones, 1500);
+  });
+}
+
+function recevoir(r){
+  var avant = direct.adresse + "|" + direct.presents.join(), reponses = [], bouge = false;
+  lien.adresses = r.adresses || []; lien.port = r.port;
+  choisirAdresse();
+  direct.presents = r.presents || [];
+
+  (r.gestes || []).forEach(function(g){
+    var etatAvant = JSON.stringify(E), refus;
+    // Un geste mal formé ne doit pas faire tomber l'écran de Fred.
+    try { refus = traiterGeste(g); } catch(e){ refus = "Ce choix n'a pas pu être enregistré."; }
+    reponses.push({ n:g.n, ok:!refus, texte:refus || "" });
+    if (JSON.stringify(E) !== etatAvant) bouge = true;
+  });
+  if (reponses.length) appel("/api/hote/repondre", { session:lien.session, reponses:reponses }).catch(function(){});
+
+  if (bouge){
+    Stockage.ecrire(CLE, JSON.stringify(E));   // la fenêtre miroir n'attend pas la minuterie
+    publier();
+  }
+  var acclame = compterBravos(r.bravos || []);
+  if (acclame || avant !== direct.adresse + "|" + direct.presents.join()) diffuserDirect();
+  if (acclame){ publierBravosSiBesoin(); majBravos(); }
+  if (bouge || avant !== direct.adresse + "|" + direct.presents.join()) rendreDoux();
+}
+
+/* Un geste venu d'un téléphone : mêmes fonctions que les boutons de l'écran
+   principal, même photo avant-après pour l'annulation. `g.j` est posé par le
+   relais d'après le code du téléphone, jamais par la demande elle-même.
+   Retourne null, ou le motif du refus. */
+var ACTION_GESTE = { envie:"envie", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
+                     vide:"declare-vide", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri" };
+function traiterGeste(g){
+  var j = trouverJoueur(g.j);
+  if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
+  var surJeu = ["envie","joue","suit","parie","vide"].indexOf(g.type) !== -1;
+  var x = surJeu ? ep(String(g.ep)) : null;
+  if (surJeu && !x) return "Ce jeu n'est plus au programme.";
+
+  var avant = instantane(), auteur = j.nom, refus = null, v;
+  switch(g.type){
+    case "envie": refus = declarerEnvie(x, j.id, !!g.val); break;
+    case "joue":  refus = declarerJoue(x, j.id); break;
+    case "suit":  refus = declarerSuit(x, j.id, String(g.p)); break;
+    case "parie": refus = declarerPari(x, j.id, g.p ? String(g.p) : null); break;
+    case "vide":  refus = declarerVide(x, j.id); break;
+    case "nom":
+      v = texteCourt(g.val, LONGUEUR_NOM);
+      if (!v) refus = "Il faut au moins une lettre."; else j.nom = v;
+      break;
+    case "couleur":
+      if (/^#[0-9a-f]{6}$/i.test(String(g.val))) j.couleur = String(g.val); else refus = "Couleur inconnue.";
+      break;
+    case "cri": j.cri = texteCourt(g.val, LONGUEUR_CRI); break;
+    default: return "Geste inconnu.";
+  }
+  memoriser(avant, ACTION_GESTE[g.type], auteur, j.id + "|" + (surJeu ? x.id : g.type));
+  return refus;
+}
+
+/* Les bravos vont au joueur qu'on suit, le temps que dure la partie. */
+function compterBravos(recus){
+  var bouge = false;
+  Object.keys(direct.bravos).forEach(function(k){
+    var x = ep(k);
+    if (!x || x.statut !== "en_jeu"){ delete direct.bravos[k]; bouge = true; }
+  });
+  recus.forEach(function(b){
+    var x = ep(b.ep), p = x && x.statut === "en_jeu" ? x.affiliations[b.j] : null;
+    if (!p) return;
+    var t = direct.bravos[x.id] = direct.bravos[x.id] || {};
+    t[p] = (t[p] || 0) + b.n;
+    bouge = true;
+  });
+  return bouge;
+}
+/* Les compteurs bougent sur place : redessiner la page à chaque bravo ferait
+   clignoter la télé. */
+function majBravos(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-bravo]"), function(el){
+    var c = el.getAttribute("data-bravo").split("|"), x = ep(c[0]);
+    if (x) el.textContent = TELEPHONE ? bravosTexte(x, c[1]) : String(bravosDe(x, c[1]));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-bravo-barre]"), function(el){
+    var c = el.getAttribute("data-bravo-barre").split("|"), x = ep(c[0]);
+    if (x) el.style.width = partBravos(x, c[1]) + "%";
+  });
+}
+// La barre se mesure au plus acclamé, pas au total : le meneur la remplit.
+function partBravos(x, p){
+  var max = Math.max.apply(null, x.participants.map(function(q){ return bravosDe(x, q); }).concat(1));
+  return Math.round(bravosDe(x, p) / max * 100);
+}
+function bravosDe(x, p){ return ((direct.bravos || {})[x.id] || {})[p] || 0; }
+
+/* --- Rendre sans déranger -------------------------------------------------
+   Le rendu réécrit tout l'écran. Déclenché par quelqu'un d'autre, il
+   effacerait un nom à moitié tapé, refermerait une liste, ou ferait
+   disparaître un bouton sous le doigt. On attend donc que la main se lève. */
+var rendreEnAttente = false, doigtPose = false;
+function saisieEnCours(){
+  var a = document.activeElement;
+  if (!a || !a.tagName) return false;
+  if (a.tagName === "SELECT" || a.tagName === "TEXTAREA") return true;
+  return a.tagName === "INPUT" && ["checkbox","radio","button","file"].indexOf(a.type) === -1;
+}
+function rendrePage(){ if (TELEPHONE) rendreTelephone(); else rendre(); }
+function rendreDoux(){
+  if (saisieEnCours() || doigtPose){
+    rendreEnAttente = true;
+    if (!TELEPHONE && document.getElementById("tv").classList.contains("actif")) rendreTV();
+    return;
+  }
+  rendreEnAttente = false;
+  rendrePage();
+}
+function surveillerLaMain(){
+  function relacher(){
+    setTimeout(function(){ doigtPose = false; if (rendreEnAttente) rendreDoux(); }, 60);
+  }
+  document.addEventListener("pointerdown", function(){ doigtPose = true; }, true);
+  document.addEventListener("pointerup", relacher, true);
+  document.addEventListener("pointercancel", relacher, true);
+  document.addEventListener("focusout", function(){
+    setTimeout(function(){ if (rendreEnAttente) rendreDoux(); }, 0);
+  });
+}
+
+/* --- Le code en grand, à tendre à quelqu'un ------------------------------ */
+function ouvrirCode(jid){
+  var u = urlJoueur(jid);
+  if (!u) return;
+  document.getElementById("code-nom").textContent = nomDe(jid);
+  document.getElementById("code-image").innerHTML = qrSVG(u, "Code de " + nomDe(jid));
+  document.getElementById("code-adresse").textContent = u;
+  document.getElementById("code-grand").classList.add("actif");
+  document.getElementById("code-fermer").focus();
+}
+function fermerCode(){ document.getElementById("code-grand").classList.remove("actif"); }

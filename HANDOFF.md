@@ -33,9 +33,11 @@ Ce qui existe :
 | Charte visuelle propre à Tourneo : papier froid, encre bleue | complet |
 | Podium du classement, colonne de navigation sur grand écran | complet |
 
-**Non fait, et assumé :** pas de serveur, pas de compte, pas
-d'appariements pour les duels, pas de saisie depuis le téléphone des
-joueurs. Voir le plan de développement.
+| Estrades : duels où le salon choisit qui encourager | complet |
+| Page du joueur sur son téléphone, code QR, relais local | complet, à éprouver en vrai |
+
+**Non fait, et assumé :** pas de compte, pas de nuage, pas
+d'appariements pour les duels. Voir le plan de développement.
 
 ---
 
@@ -135,9 +137,31 @@ qui fait d'une grille de vingt-six photos venues de partout une seule
 planche. Les six encres vivent à deux endroits — `PRESETS` côté
 application, `FAMILLES` côté générateur — et doivent bouger ensemble.
 
+**Un relais, pas un serveur d'application.** Fred a demandé que chacun
+accède à son profil par un code QR. Le plan prévoyait une application
+hébergée avec base de données ; c'était un second produit, avec ses
+règles à tenir d'accord avec les premières. Le relais ne fait que passer
+les messages : l'écran principal garde l'état, applique les règles,
+répond. Les téléphones chargent le même fichier et le même moteur, en
+lecture seule. Résultat : aucune règle n'est écrite deux fois, l'annulation
+couvre tout, et éteindre le relais ne perd rien.
+
+**Dans les estrades, le score est entier.** Même en *Compétitif*, où
+suivre coûte le tiers des points. Fred veut que ceux qui ne jouent pas un
+duel aient une vraie raison de crier ; un score amputé ferait d'eux des
+spectateurs de seconde zone.
+
 ---
 
 ## Ce qui est incertain
+
+**Le relais chez Fred.** Tout a été vérifié avec de vrais navigateurs sur
+une même machine Linux : un écran principal, une fenêtre miroir et cinq
+téléphones simulés, entrés en lisant les codes affichés. **Rien n'a encore
+tourné sous Windows, ni avec de vrais téléphones sur un vrai Wi-Fi.** Les
+points à surveiller : la question du pare-feu au premier lancement, le
+choix de la bonne adresse si un VPN ou une machine virtuelle est installé,
+et l'isolation que certains routeurs imposent entre appareils.
 
 **La feuille claire sur un téléviseur.** L'affichage TV suit la même
 charte que le reste : fond clair, meneur à l'encre. Sur un écran de

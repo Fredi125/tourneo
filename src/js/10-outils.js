@@ -48,6 +48,16 @@ function badgeDelta(d){
   if (d < 0)  return '<span class="delta descend">&#9660; '+Math.abs(d)+'</span>';
   return '<span class="delta stable">&#8212;</span>';
 }
+// « 1er », « 2e » : le français n'a qu'une exception, autant l'écrire une fois.
+function ordinal(n){ return n + (n === 1 ? "er" : "e"); }
+function pluriel(n, mot, marque){ return n + " " + mot + (n > 1 ? (marque || "s") : ""); }
+// « d'Ariane », « de Bruno ». Le h reste au long : on ne devine pas s'il s'aspire.
+function deNom(nom){ return (/^[aeiouyàâäéèêëîïôöùûü]/i.test(nom) ? "d'" : "de ") + nom; }
+// Ce qui vient d'un clavier de téléphone : une seule ligne, longueur bornée.
+var LONGUEUR_NOM = 24, LONGUEUR_CRI = 48;
+function texteCourt(v, max){
+  return String(v === null || v === undefined ? "" : v).replace(/\s+/g, " ").trim().slice(0, max);
+}
 function dureeTexte(ms){
   var s = Math.max(0, Math.floor(ms/1000));
   var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), r = s%60;

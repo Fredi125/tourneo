@@ -7,6 +7,16 @@ function lireArchives(){
 }
 function ecrireArchives(a){ Stockage.ecrire(CLE_ARCHIVES, JSON.stringify(a)); }
 
+// À l'import : on ajoute les soirées inconnues, on ne remplace jamais rien.
+function reprendreArchives(venues){
+  if (!Array.isArray(venues) || !venues.length) return;
+  var a = lireArchives(), vues = {};
+  a.forEach(function(s){ vues[s.id] = 1; });
+  venues.forEach(function(s){ if (s && s.id && Array.isArray(s.classement) && !vues[s.id]) a.push(s); });
+  a.sort(function(x,y){ return String(y.date).localeCompare(String(x.date)); });
+  ecrireArchives(a.slice(0, 60));
+}
+
 function archiverSoiree(){
   var cl = classement();
   if (!cl.length) return false;

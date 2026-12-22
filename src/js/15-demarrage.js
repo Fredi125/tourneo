@@ -1,7 +1,9 @@
 /* ==========================================================================
    14. DÉMARRAGE
    ========================================================================== */
-if (!MIROIR){
+if (TELEPHONE){
+  demarrerTelephone();
+} else if (!MIROIR){
   document.getElementById("btn-annuler").addEventListener("click", annuler);
   document.getElementById("btn-tv").addEventListener("click", ouvrirTV);
   document.getElementById("btn-fenetre").addEventListener("click", function(){
@@ -18,9 +20,12 @@ if (!MIROIR){
                  "-" + new Date().toISOString().slice(0,10) + ".png";
     document.body.appendChild(a); a.click(); a.remove();
   });
+  document.getElementById("code-fermer").addEventListener("click", fermerCode);
+  document.getElementById("code-grand").addEventListener("click", function(e){ if (e.target === this) fermerCode(); });
   document.addEventListener("keydown", function(e){
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); annuler(); return; }
     if (e.key !== "Escape") return;
+    if (document.getElementById("code-grand").classList.contains("actif")){ fermerCode(); return; }
     if (document.getElementById("recap").classList.contains("actif"))
       document.getElementById("recap").classList.remove("actif");
     else fermerTV();
@@ -53,12 +58,19 @@ document.addEventListener("keydown", function(e){
 });
 
 window.addEventListener("storage", function(e){
+  if (TELEPHONE) return;
+  if (MIROIR && e.key === CLE_DIRECT){
+    var avant = direct.adresse + direct.presents.join();
+    lireDirect();
+    if (avant !== direct.adresse + direct.presents.join()) rendreTV(); else majBravos();
+    return;
+  }
   if (e.key !== CLE) return;
   charger();
   if (MIROIR) rendreTV(); else rendre();
 });
 
-if (!Stockage.dispo){
+if (!Stockage.dispo && !TELEPHONE){
   var bandeau = document.getElementById("bandeau-stockage");
   bandeau.hidden = false;
   bandeau.innerHTML = "La sauvegarde automatique est bloquée dans cet aperçu — le tournoi vivra seulement le temps de l'onglet. " +
@@ -66,9 +78,17 @@ if (!Stockage.dispo){
     "En attendant, <strong>Réglages &#8594; Exporter</strong> conserve tout dans un fichier.";
 }
 
-charger();
-if (MIROIR){ ouvrirTV(); } else { rendre(); }
+if (!TELEPHONE){
+  charger();
+  if (MIROIR){ lireDirect(); ouvrirTV(); }
+  else {
+    if (HOTE){ surveillerLaMain(); publier(true); }
+    rendre();
+  }
+}
 
-if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+// Servie par le relais, la page est toujours à jour : la garder en cache
+// montrerait la version d'hier après un assemblage.
+if (!SERVEUR && "serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
   navigator.serviceWorker.register("./sw.js").catch(function(){ /* servi sans cache hors ligne */ });
 }
