@@ -13,6 +13,7 @@ function catalogue(){
   }
   return toutLeCatalogue;
 }
+function duCatalogue(nom){ var k = cleNom(nom); return (catalogue().filter(function(o){ return o.cle === k; })[0] || {}).g; }
 function rayons(){
   var out = [{ id:"video", nom:"Jeux vidéo" }];
   catalogue().forEach(function(o){
@@ -64,7 +65,7 @@ function agir(quoi){ return (TELEPHONE ? 'data-tel="' : 'data-act="')+quoi+'"'; 
 function tuileCatalogue(o){
   if (TELEPHONE) return telTuile(o);
   var g = o.g, x = auProgramme(o.cle), idee = !x && jeuNomme(g.nom), libre = !x || retirable(x);
-  var details = [g.console ? CONSOLES[g.console].court : "", g.places === 2 ? "duel" : "", g.petit ? "petit jeu" : "", g.poids > 1 ? "compte double" : ""].filter(Boolean);
+  var details = [g.console ? CONSOLES[g.console].court : "", g.places === 2 ? "duel" : "", g.petit ? "petit jeu" : "", g.equipes ? "en équipes" : "", g.poids > 1 ? "compte double" : ""].filter(Boolean);
   return '<button class="jeu-cat'+(x ? ' pris' : '')+'" data-act="'+(x ? 'retirer-preset' : 'ajouter-preset')+'" data-nom="'+esc(g.nom)+'" data-depot="'+esc(g.nom)+'" '+
     'aria-pressed="'+!!x+'" title="'+esc(combienJouent(g)+". "+g.resume)+'"'+(libre ? '' : ' disabled')+'><span class="v">'+balise({ nom:g.nom, image:imageDuNom(g.nom), icone:g.icone })+
       (x ? '<span class="coche" aria-hidden="true">&#10003;</span>' : idee && proposition(idee.id) ? '<span class="ruban">Idée de la gang</span>' : '')+'</span>'+

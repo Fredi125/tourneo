@@ -189,7 +189,7 @@ function traiterGeste(g){
   var avant = instantane(), auteur = j.nom, refus = null, v;
   switch(g.type){
     case "envie": refus = declarerEnvie(x, j.id, !!g.val); break;
-    case "joue":  refus = declarerJoue(x, j.id); break;
+    case "joue":  refus = declarerJoue(x, j.id, g.p); break;
     case "suit":  refus = declarerSuit(x, j.id, String(g.p)); break;
     case "parie": refus = declarerPari(x, j.id, g.p ? String(g.p) : null); break;
     case "passe": refus = declarerPasse(x, j.id); break;
@@ -252,7 +252,11 @@ function partBravos(x, p){
   var max = Math.max.apply(null, x.participants.map(function(q){ return bravosDe(x, q); }).concat(1));
   return Math.round(bravosDe(x, p) / max * 100);
 }
-function bravosDe(x, p){ return ((direct.bravos || {})[x.id] || {})[p] || 0; }
+function bravosDe(x, p){
+  var t = (direct.bravos || {})[x.id] || {};
+  // En équipes, le bruit va à l'équipe, peu importe qui l'on a touché.
+  return enEquipes(x) ? membres(x, equipeDe(x, p)).reduce(function(s, j){ return s + (t[j] || 0); }, 0) : t[p] || 0;
+}
 
 /* --- Rendre sans déranger -------------------------------------------------
    Le rendu réécrit tout l'écran. Déclenché par quelqu'un d'autre, il

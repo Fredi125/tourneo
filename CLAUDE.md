@@ -225,6 +225,28 @@ récompenser le pouce le plus rapide. On retient seulement combien chacun
 en a tapé, à côté de la soirée (`tourneo-clameur`), pour le prix du
 vacarme.
 
+### Les équipes
+
+`05-equipes.js`, et `11-equipes.js` pour l'écran principal. Codenames, 500,
+Time's Up !, Tabou, Pictionary et Mimes arrivent en deux équipes ; un bouton dans
+les réglages du jeu met n'importe quel autre jeu en 2, 3 ou 4.
+
+- **Une équipe compte pour un joueur au barème**, et chacun de ses membres touche
+  ses points au complet : à deux équipes, 10 et 2, qu'on soit deux ou cinq. Ne
+  jamais diviser par la taille, ni compter `N` en personnes : une grosse équipe
+  rapporterait plus, ou moins, qu'une petite.
+- `x.camps` dit dans quelle équipe est chacun ; `x.participants` reste la liste de
+  qui joue. Les rangs s'écrivent par personne, pareils pour toute l'équipe, donc
+  les manches, les exports et le classement n'ont rien à savoir des équipes.
+- **Les autres sont dans les estrades** : ils encouragent une équipe et touchent
+  ses points. L'affiliation pointe un de ses membres ; s'il part, elle passe à un
+  autre (`laisserPartisans`), et ne tombe que si l'équipe se vide.
+- Les équipes se font toutes seules à l'ouverture des inscriptions, en
+  alternance. On touche un nom pour le changer de côté.
+- Coéquipiers d'un soir ne veut pas dire alliés : rien ne va au cercle d'équipe.
+- Un jeu est en équipes, à deux ou trois places, ou un petit jeu : jamais deux à
+  la fois.
+
 ### Les petits jeux
 
 `05-petits.js`, et `11-petits.js` pour l'écran principal. Jenga n'a qu'un
@@ -663,7 +685,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 430 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 447 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 82 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)

@@ -41,6 +41,11 @@
   --alerte:#B91C1C;
   --alerte-pale:#EFC6C6;
 
+  --equipe-0:#2F7FD1;       /* quatre équipes : bleus, rouges, verts, oranges */
+  --equipe-1:#D13B32;
+  --equipe-2:#2A8F5E;
+  --equipe-3:#CC6414;
+
   --or:#E8B130;             /* les trois médailles : des aplats, */
   --argent:#BCC4CF;         /* jamais une couleur de texte */
   --bronze:#C98D5C;
@@ -167,8 +172,8 @@ input[type=text],input[type=search],input[type=password],input[type=number],sele
   border-radius:9px;padding:11px 12px;width:100%;font-size:.92rem;min-height:var(--tap)}
 input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
 input[type=color]{background:none;border:1px solid var(--ligne);border-radius:9px;width:46px;height:44px;padding:3px;flex:0 0 auto}
-label.champ{display:block;margin-bottom:14px}
-label.champ .nom{display:block;margin-bottom:6px;font-size:.82rem;font-weight:650}
+.champ{display:block;margin-bottom:14px}
+.champ .nom{display:block;margin-bottom:6px;font-size:.82rem;font-weight:650}
 label.champ .aide{display:block;margin-top:6px;font-size:.77rem;color:var(--sourdine);line-height:1.45}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:540px){.duo{grid-template-columns:1fr}}
@@ -314,6 +319,19 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tuile-rang:active{transform:scale(.985)}
 .tuile-rang.classe{border-color:var(--encre-pale);background:var(--teinte-encre)}
 .tuile-rang .nom{flex:1;min-width:0;font-weight:650;font-size:.93rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Les équipes : une couleur chacune, la même sur tous les écrans. */
+.e0{--eq:var(--equipe-0)} .e1{--eq:var(--equipe-1)} .e2{--eq:var(--equipe-2)} .e3{--eq:var(--equipe-3)}
+.equipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} .equipes.n3{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.equipe{padding:13px 13px 14px;border-radius:16px;border:2px solid color-mix(in srgb,var(--eq) 34%,var(--surface));background:color-mix(in srgb,var(--eq) 8%,var(--surface));min-width:0}
+.equipe h3{margin:0 0 9px;font-size:1.05rem;font-weight:800;letter-spacing:-.02em;color:var(--eq)} .equipe .envies{margin:0}
+.equipe.tuile{display:flex;align-items:center;gap:12px;text-align:left;transition:transform .1s,border-color .12s} .equipe.tuile:active{transform:scale(.98)}
+.equipe.tuile .t{flex:1;min-width:0} .equipe.tuile b{display:block;font-size:1.12rem;font-weight:800;letter-spacing:-.02em;color:var(--eq)}
+.equipe.tuile .chiffre{font-size:1.2rem;font-weight:800;color:var(--eq)} .equipe.tuile .badge-rang:not(.creux){color:var(--eq)}
+.equipe.tuile.gagne{border-color:var(--eq);box-shadow:0 0 0 1px var(--eq)}
+.visages{display:flex;flex-wrap:wrap;margin-top:6px} .visages .jeton+.jeton{margin-left:-6px}
+.point-equipe{width:16px;height:16px;border-radius:50%;background:var(--eq);flex:0 0 auto}
+@media (max-width:520px){.equipes{grid-template-columns:1fr}}
+
 /* Un petit jeu : on touche une personne, et c'est noté. */
 .question-petit{margin:2px 0 12px;font-size:1.3rem;font-weight:800;letter-spacing:-.03em}
 .grille-petit{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px}
@@ -668,6 +686,10 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tv-camp .lien{font-size:clamp(.76rem,1.25vw,1.12rem);padding:3px 12px 3px 4px}
 .tv-camp .lien .jeton{width:clamp(20px,1.9vw,30px);height:clamp(20px,1.9vw,30px);font-size:clamp(.6rem,.9vw,.84rem)}
 .tv-camp .creux{color:var(--sourdine);font-size:clamp(.8rem,1.2vw,1.05rem)}
+.equipe-tv{border-color:color-mix(in srgb,var(--eq) 45%,var(--surface))} .equipe-tv > .nm{color:var(--eq)}
+.equipiers{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,1.4vw,22px)} .equipiers span:not(.jeton){display:flex;flex-direction:column;align-items:center;gap:5px;font-size:clamp(.9rem,1.5vw,1.4rem)}
+.equipiers .jeton{width:clamp(44px,10vh,110px);height:clamp(44px,10vh,110px);font-size:clamp(1rem,3vh,2rem)}
+.equipe-tv.devant{background:var(--eq)} .equipe-tv.devant > .nm,.equipe-tv.devant .equipiers{color:var(--sur-encre)}
 .tv-camp.libre{border-style:dashed;border-color:var(--ligne);box-shadow:none;background:none}
 .tv-camp.libre .nm{color:var(--sourdine)}
 .tv-camp.devant{border-color:transparent;color:var(--sur-encre);background:linear-gradient(135deg,var(--encre),var(--encre-vive))}
@@ -739,6 +761,9 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
   background:var(--surface);border:2px solid var(--ligne);transition:background .12s ease,transform .1s ease,border-color .12s ease}
 .tel-choix:active{transform:scale(.98)}
 .tel-choix .jeton{width:38px;height:38px;font-size:.9rem}
+.tel-choix.e0,.tel-choix.e1,.tel-choix.e2,.tel-choix.e3{border-color:color-mix(in srgb,var(--eq) 45%,var(--surface))} .tel-choix[class*=" e"] b{color:var(--eq)}
+.tel-choix.e0.actif,.tel-choix.e1.actif,.tel-choix.e2.actif,.tel-choix.e3.actif{background:var(--eq);border-color:var(--eq)} .tel-choix[class*=" e"].actif b{color:var(--sur-encre)}
+.tel-affiche .lien-nom[class*=" e"]{color:var(--eq)}
 .tel-choix .t{flex:1;min-width:0;display:flex;flex-direction:column}
 .tel-choix b{font-weight:750;font-size:1.05rem;overflow-wrap:anywhere}
 .tel-choix .t span{font-size:.83rem;color:var(--sourdine)}

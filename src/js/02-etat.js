@@ -89,7 +89,7 @@ function profilActif(){
 }
 
 function etatVierge(){
-  return { version:5, nom:"Tournoi maison", reglages:reglagesDefaut(),
+  return { version:6, nom:"Tournoi maison", reglages:reglagesDefaut(),
            joueurs:[], epreuves:[], defis:[], propositions:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
@@ -118,6 +118,9 @@ function etatDepuis(o){
   }
   // Avant la version 5, Jenga se comptait comme une course.
   if ((Number(o.version) || 0) < 5){ e.epreuves.concat(e.propositions).forEach(adopterPetit); e.version = 5; }
+  // Ni avant la version 6, Pictionary en équipes.
+  if ((Number(o.version) || 0) < 6){ e.epreuves.concat(e.propositions).forEach(function(x){ var g = duCatalogue(x.nom);
+    if (g && g.equipes && x.statut === "a_venir" && !x.defi && !x.petit && !x.places) x.equipes = g.equipes; }); e.version = 6; }
   rangerImages(e);
   if (!TELEPHONE) delete e.jaquettes;   // l'écran principal a les siennes, voir jaquettesPubliques()
   return e;
@@ -177,6 +180,7 @@ var LIB_ACTION = {
   "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
   "joueur-cri":"le changement de cri de ralliement", "portrait":"le changement de photo",
+  "equipe-bouge":"le changement d'équipe", "equipe-rang":"le résultat", "equipe-egalite":"le match nul", "ep-equipes":"le changement d'équipes",
   "rang-autres":"le classement des autres", "petit-toucher":"le résultat", "petit-lancer":"le lancement du jeu", "petit-rouvrir":"le retour à la préparation", "ep-petit":"la façon de compter",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
   "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
@@ -254,6 +258,7 @@ function normaliserEpreuve(ep){
     icone:"manette", teinte:"#2F7FD1", image:"", ecran:"", blasonManuel:false,
     statut:"a_venir", participants:[], affiliations:{}, paris:{},
     places:0,     // 0 = joue qui veut ; 2 ou 3 = les autres montent dans les estrades
+    equipes:0, camps:{}, // combien d'équipes, et { joueur: laquelle } (05-equipes.js)
     petit:"",     // "gagnant" ou "perdant" : un bonus ou un malus, hors barème (05-petits.js)
     defi:null,    // { de, a } quand le jeu vient d'un défi
     envies:null,  // ceux qui ont dit vouloir jouer avant l'ouverture des déclarations
@@ -263,6 +268,8 @@ function normaliserEpreuve(ep){
     manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0
   }, ep || {});
   x.petit = x.defi ? "" : typePetit(x.petit);
+  x.equipes = x.defi || x.petit ? 0 : nbEquipes(x.equipes);
+  x.camps = x.camps && typeof x.camps === "object" ? Object.assign({}, x.camps) : {};
   x.apporte = Array.isArray(x.apporte) ? x.apporte.slice() : [];
   x.abstentions = Array.isArray(x.abstentions) ? x.abstentions.slice() : [];
   if (!Array.isArray(x.envies)) x.envies = x.statut === "a_venir" ? x.participants.slice() : [];

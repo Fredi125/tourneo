@@ -94,6 +94,7 @@ function parPoints(r){
 // lui, ne montre que ses joueurs : la foule remplirait le podium à elle seule.
 function podium(x, combien){
   if (x.petit) return verdictPetit(x).slice(0, combien || 3);
+  if (enEquipes(x)) return podiumEquipes(x, combien);
   var r = calculerEpreuve(x), duel = aEstrades(x);
   return Object.keys(r.parJoueur)
     .filter(function(k){

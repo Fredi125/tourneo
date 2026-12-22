@@ -215,20 +215,21 @@ function telChoix(x, moi){
   var role = roleDans(x, moi.id), estrades = aEstrades(x), libres = placesLibres(x);
   var porteur = x.affiliations[moi.id], pari = x.paris[moi.id];
   var suivi = partisansDe(x, moi.id).length;
-  var dit = role === "joue" ? "Tu joues"+(suivi ? ", et "+pluriel(suivi, "personne")+" "+(suivi>1?"comptent":"compte")+" sur toi." : ".")
-          : role === "suit" ? (estrades ? "Tu encourages "+nomDe(porteur)+"." : "Tu suis "+nomDe(porteur)+".")
+  var dit = role === "joue" && enEquipes(x) ? "Tu joues avec "+nomCamp(x, moi.id)+"." : role === "joue" ? "Tu joues"+(suivi ? ", et "+pluriel(suivi, "personne")+" "+(suivi>1?"comptent":"compte")+" sur toi." : ".")
+          : role === "suit" ? (estrades ? "Tu encourages "+nomCamp(x, porteur)+"." : "Tu suis "+nomDe(porteur)+".")
           : role === "abstient" ? "Tu passes ton tour : "+pluriel(pointsPasse(x), "point")+" quand même."
           : pari ? "Tu mises sur "+nomDe(pari)+", sans plus."
           : "Tu n'as pas encore choisi.";
   var h = '<section class="carte tel-carte">'+telTeteJeu(x)+
     '<p class="tel-dit'+(aChoisi(x, moi.id) ? "" : " a-faire")+'">'+esc(dit)+'</p>';
 
-  if (role === "joue" || libres > 0)
+  if (enEquipes(x)) h += telEquipes(x, moi, role);
+  else if (role === "joue" || libres > 0)
     h += telBouton({ type:"joue", ep:x.id, cle:"joue"+x.id, ton:"joue", actif:role==="joue", titre:"Je joue",
       note: x.places ? (libres ? pluriel(libres, "place")+" "+(libres>1?"libres":"libre")+" sur "+x.places : "")
                      : (x.participants.length ? pluriel(x.participants.length, "inscrit") : "Sois le premier") });
 
-  var choix = role === "joue" ? [] : porteursPossibles(x, moi.id);
+  var choix = role === "joue" || enEquipes(x) ? [] : porteursPossibles(x, moi.id);
   if (choix.length){
     h += '<h3>'+(estrades ? (libres > 0 ? "Ou encourage quelqu'un" : "Qui encourages-tu ?") : "Ou suis quelqu'un")+'</h3>'+
       '<p class="tel-aide">'+(estrades || Number(E.reglages.tauxHeritage) === 100
@@ -239,7 +240,7 @@ function telChoix(x, moi){
           actif:actif, titre:p.nom, bloque:bloque ? p.blocage.texte : "",
           note: bloque ? p.blocage.court : (n ? pluriel(n, estrades ? "partisan" : "affilié") : (estrades ? "pas encore de partisan" : "")) });
       }).join("")+'</div>';
-  } else if (role !== "joue" && estrades) h += '<p class="tel-aide">Personne ne s\'est encore inscrit. Reviens dans un instant pour choisir ton camp.</p>';
+  } else if (role !== "joue" && estrades && !enEquipes(x)) h += '<p class="tel-aide">Personne ne s\'est encore inscrit. Reviens dans un instant pour choisir ton camp.</p>';
 
   if (E.reglages.parisActifs && !estrades){
     var mises = misesPossibles(x, moi.id);
@@ -256,21 +257,36 @@ function telChoix(x, moi){
     h += '<button class="btn lien" data-tel="vide" data-ep="'+esc(x.id)+'" data-cle="vide'+esc(x.id)+'">Effacer mon choix</button>';
   return h + '</section>';
 }
+// D'abord jouer, dans l'équipe qu'on veut ; sinon, encourager.
+function telEquipes(x, moi, role){
+  var ma = role === "joue" ? equipeDe(x, moi.id) : -1, la = role === "suit" ? equipeDe(x, x.affiliations[moi.id]) : -1, pleines = equipesPleines(x);
+  var h = lesEquipes(x).map(function(q){
+    var autres = q.membres.filter(function(j){ return j !== moi.id; });
+    return telBouton({ type:"joue", ep:x.id, p:String(q.k), cle:"joue"+x.id+q.k, ton:"joue e"+q.k, actif:ma === q.k, titre:"Je joue avec "+q.nom,
+      note:autres.length ? enumerer(autres.map(nomDe)) : "Personne encore" }); }).join("");
+  h = '<div class="tel-grille">'+h+'</div>';
+  if (role === "joue") return h;
+  return h + (pleines.length ? '<h3>Ou encourage une équipe</h3><p class="tel-aide">Tu auras exactement ses points.</p><div class="tel-grille">'+pleines.map(function(q){
+    var n = partisansEquipe(x, q.k).length;
+    return telBouton({ type:"suit", ep:x.id, p:q.membres[0], cle:"suit"+x.id+q.k, ton:"suit", actif:la === q.k, titre:q.titre, note:n ? pluriel(n, "partisan") : "pas encore de partisan" }); }).join("")+'</div>' : '');
+}
 function fmtTaux(){ return Math.round(Number(E.reglages.tauxHeritage) || 0) + "\u00A0%"; }
 
 function telEnJeu(x, moi){
   var role = roleDans(x, moi.id), porteur = x.affiliations[moi.id], pari = x.paris[moi.id];
   var res = calculerEpreuve(x), estrades = aEstrades(x);
   var h = '<section class="carte tel-carte">'+telTeteJeu(x, '<span class="pastille etat en_jeu">en jeu</span>');
-  h += '<p class="tel-affiche">'+x.participants.map(function(p){
+  if (enEquipes(x)) h += '<p class="tel-affiche">'+equipesPleines(x).map(function(q){ return '<span class="lien-nom e'+q.k+'"><b>'+esc(q.titre)+'</b></span>'; }).join('<i>contre</i>')+'</p>';
+  else h += '<p class="tel-affiche">'+x.participants.map(function(p){
     return '<span class="lien-nom">'+jeton(p)+esc(nomDe(p))+'</span>'; }).join(estrades ? '<i>contre</i>' : "")+'</p>';
 
   if (role === "suit"){
     h += '<button class="tel-bravo" data-tel="bravo" data-ep="'+esc(x.id)+'"><span class="mains" aria-hidden="true">&#128079;</span>'+
-      '<b>Vas-y '+esc(nomDe(porteur))+' !</b><span><span data-bravo="'+esc(x.id)+'|'+esc(porteur)+'">'+bravosTexte(x, porteur)+'</span></span></button>'+
+      '<b>'+(enEquipes(x) ? 'Allez '+esc(nomCamp(x, porteur)) : 'Vas-y '+esc(nomDe(porteur)))+' !</b><span><span data-bravo="'+esc(x.id)+'|'+esc(porteur)+'">'+bravosTexte(x, porteur)+'</span></span></button>'+
       '<p class="tel-aide">Tape autant que tu veux'+(estrades ? ", ça s'affiche sur la télé" : "")+'.</p>';
   } else if (role === "joue"){
-    var n = partisansDe(x, moi.id).length;
+    var n = enEquipes(x) ? partisansEquipe(x, equipeDe(x, moi.id)).length : partisansDe(x, moi.id).length;
+    if (enEquipes(x)) h += '<p class="tel-aide">Tu joues avec '+esc(nomCamp(x, moi.id))+(membres(x, equipeDe(x, moi.id)).length > 1 ? ' : '+esc(enumerer(membres(x, equipeDe(x, moi.id)).filter(function(j){ return j !== moi.id; }).map(nomDe))) : '')+'.</p>';
     h += '<p class="tel-dit">'+(x.petit ? "C'est à toi : "+reglePetit(x)+"." : n ? pluriel(n, "personne")+" "+(n>1?"sont":"est")+" derrière toi. Bonne partie !" : "C'est à toi. Bonne partie !")+'</p>';
   } else if (role === "abstient") h += '<p class="tel-dit">Tu passes ton tour : '+pluriel(pointsPasse(x), "point")+' à la fin du jeu.</p>';
   else h += '<p class="tel-aide">'+(pari ? "" : "Tu regardes celle-ci. Rien à perdre, rien à gagner.")+'</p>';
@@ -278,7 +294,7 @@ function telEnJeu(x, moi){
 
   if (x.petit) return h + (direPetit(x) ? '<p class="tel-aide">'+esc(direPetit(x))+'.</p>' : '')+'</section>';
   if (res.classee) h += '<div class="tel-podium">'+podium(x, 3).map(function(o,i){
-    return '<span'+(o.jid===moi.id?' class="moi"':'')+'><b>'+(i+1)+'</b>'+esc(nomDe(o.jid))+'<i class="chiffre">'+fmt(o.v.pts)+'</i></span>'; }).join("")+'</div>';
+    return '<span'+(o.jid===moi.id || o.membres && o.membres.indexOf(moi.id) !== -1 ?' class="moi"':'')+'><b>'+(i+1)+'</b>'+esc(nomPodium(o))+'<i class="chiffre">'+fmt(o.v.pts)+'</i></span>'; }).join("")+'</div>';
   return h + '</section>';
 }
 function bravosTexte(x, p){
@@ -334,7 +350,7 @@ function telAVenir(x, moi){
     esc(x.defi.de === moi.id || x.defi.a === moi.id ? "Toi contre "+nomDe(x.defi.de === moi.id ? x.defi.a : x.defi.de)+". Prépare-toi !" : affiche(x))+'</span></span></div>';
   if (vientDailleurs(x)) return telJeuPropose(x, moi);
   var veut = x.envies.indexOf(moi.id) !== -1, n = x.envies.length, places = Number(x.places) || 0;
-  var note = x.petit ? reglePetit(x)+(n ? " · "+pluriel(n, "intéressé") : "") : n ? pluriel(n, "intéressé") : (places ? places+" places" : "Ouvert à tous");
+  var note = enEquipes(x) ? x.equipes+" équipes"+(n ? " · "+pluriel(n, "intéressé") : "") : x.petit ? reglePetit(x)+(n ? " · "+pluriel(n, "intéressé") : "") : n ? pluriel(n, "intéressé") : (places ? places+" places" : "Ouvert à tous");
   if (veut && places && x.envies.indexOf(moi.id) >= places) note = "En réserve : "+places+" places, "+n+" intéressés";
   return '<div class="tel-ligne">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+esc(note)+'</span></span>'+
     '<button class="tel-envie'+(veut?" actif":"")+(tel.envoi==="envie"+x.id?" envoi":"")+'" data-tel="envie" data-ep="'+esc(x.id)+'" data-val="'+(veut?"":"1")+'" data-cle="envie'+esc(x.id)+'" '+
@@ -385,7 +401,7 @@ function telTuile(o){
   return '<button class="jeu-cat'+(choisi ? ' choisi' : '')+(mien ? ' pris' : '')+'" data-tel="cat-jeu" data-val="'+esc(g.nom)+'" aria-pressed="'+choisi+'"><span class="v">'+
       balise({ nom:g.nom, image:imageDuNom(g.nom), icone:g.icone })+(mien ? '<span class="coche" aria-hidden="true">&#10003;</span>' : '')+
       (x && !mien ? '<span class="ruban">'+(proposition(x.id) ? 'Proposé' : 'Au programme')+(n ? ' &middot; '+n : '')+'</span>' : '')+'</span>'+
-    '<b>'+esc(g.nom)+'</b><span class="m">'+esc(mien ? "tu joues" : [g.console ? CONSOLES[g.console].court : "", g.places === 2 ? "duel" : "", g.petit ? "petit jeu" : ""].filter(Boolean).join(" · ") || o.f.rayon)+'</span></button>';
+    '<b>'+esc(g.nom)+'</b><span class="m">'+esc(mien ? "tu joues" : [g.console ? CONSOLES[g.console].court : "", g.places === 2 ? "duel" : "", g.petit ? "petit jeu" : "", g.equipes ? "en équipes" : ""].filter(Boolean).join(" · ") || o.f.rayon)+'</span></button>';
 }
 function telAutreJeu(t){
   return '<button class="tel-choix" data-tel="cat-jeu" data-val="'+esc(t)+'"><span class="t"><b>&#171;&#160;'+esc(t)+'&#160;&#187;</b><span>Pas au catalogue ? Propose-le quand même.</span></span></button>';
@@ -443,11 +459,13 @@ function telFini(x, moi){
   var v = calculerEpreuve(x).parJoueur[moi.id], texte = "Tu n'as pas participé", pts = "";
   if (v){
     if (x.petit) texte = v.pts === null ? "Tu as joué" : x.petit === "gagnant" ? (v.pts > 0 ? "Tu as gagné" : "Tu as joué") : (v.pts < 0 ? "Tu as perdu" : "Tu t'en es bien sorti");
+    else if (v.role === "joue" && enEquipes(x)) texte = v.pts === null ? "Tu as joué, sans rang"
+      : (podiumEquipes(x, 1)[0].v.pts === v.pts ? "Tu as gagné avec " : "Tu as joué avec ")+nomCamp(x, moi.id);
     else if (v.role === "joue"){
       var devant = x.participants.filter(function(p){
         var o = calculerEpreuve(x).parJoueur[p]; return o && o.pts !== null && p !== moi.id && o.brut > v.brut; }).length;
       texte = v.pts === null ? "Tu as joué, sans rang" : "Tu as joué, "+ordinal(devant+1)+" sur "+x.participants.length;
-    } else if (v.role === "suit") texte = (aEstrades(x) ? "Tu as encouragé " : "Tu as suivi ")+nomDe(v.porteur);
+    } else if (v.role === "suit") texte = (aEstrades(x) ? "Tu as encouragé " : "Tu as suivi ")+nomCamp(x, v.porteur);
     else if (v.role === "abstient") texte = "Tu as passé ton tour";
     else texte = v.pariGagne ? "Pronostic réussi" : "Pronostic raté";
     if (v.pariGagne && v.role !== "parie") texte += ", pronostic réussi";

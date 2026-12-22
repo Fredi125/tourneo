@@ -189,7 +189,7 @@ function dessinerRecap(tetes){
       c.fillText(tronquer(c, x.nom, 460), 118, y);
       c.fillStyle = T.encre; c.font = "700 28px "+S;
       c.textAlign = "right";
-      c.fillText(tronquer(c, p ? nomDe(p.jid) : "—", 380), W-76, y);
+      c.fillText(tronquer(c, p ? nomPodium(p) : "—", 380), W-76, y);
       c.textAlign = "left";
     });
   }

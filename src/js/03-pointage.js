@@ -26,6 +26,14 @@ function pointsRang(ep, rang, N){
    nombre d'égalités. L'ordre seul compte, pas les numéros saisis : « 1er,
    1er, 2e » et « 1er, 1er, 3e » disent la même chose. */
 function pointsManche(ep, m, participants){
+  // Une équipe compte pour un : on classe une personne de chacune.
+  if (enEquipes(ep)){
+    var tete = {}, commun, parts = {};
+    participants.forEach(function(j){ var k = equipeDe(ep, j); if (m.rangs[j] > 0 && tete[k] === undefined) tete[k] = j; });
+    commun = pointsManche(Object.assign({}, ep, { equipes:0 }), m, Object.keys(tete).map(function(k){ return tete[k]; }));
+    participants.forEach(function(j){ if (m.rangs[j] > 0) parts[j] = commun[tete[equipeDe(ep, j)]]; });
+    return parts;
+  }
   var classes = participants.filter(function(j){ return m.rangs[j] > 0; }), N = classes.length, out = {};
   classes.forEach(function(j){
     var devant = classes.filter(function(k){ return m.rangs[k] < m.rangs[j]; }).length;

@@ -85,7 +85,7 @@ function changerPetit(x, v){
   if (x.petit === v) return null;
   if (x.statut === "declarations" && v){ x.envies = x.participants.slice(); x.statut = "a_venir"; }
   if (v){
-    x.participants = []; x.affiliations = {}; x.paris = {}; x.abstentions = []; x.places = 0;
+    x.participants = []; x.affiliations = {}; x.paris = {}; x.abstentions = []; x.places = 0; x.equipes = 0; x.camps = {};
     x.manches = [{ id:id(), rangs:{} }];
   }
   x.petit = v;
@@ -94,7 +94,7 @@ function changerPetit(x, v){
 /* Un jeu déjà au programme quand cette règle est arrivée la prend, s'il
    n'est pas commencé et que personne n'avait touché à son pointage. */
 function adopterPetit(x){
-  var g = (catalogue().filter(function(o){ return o.cle === cleNom(x.nom); })[0] || {}).g;
+  var g = duCatalogue(x.nom);
   if (!g || !g.petit || x.petit || x.defi || x.statut !== "a_venir" || x.mode === "manuel" || x.places || Number(x.poids) !== g.poids) return;
   x.petit = g.petit;
   x.manches = [{ id:id(), rangs:{} }];

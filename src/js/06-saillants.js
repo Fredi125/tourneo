@@ -19,7 +19,7 @@ function faitsSaillants(){
 
   if (best) f.push({ etiq:"Meilleure manche", v:fmt(best.pts), q:nomDe(best.jid), d:best.ep.nom, ton:"" });
   if (pari) f.push({ etiq:"Le pari le plus payant", v:fmt(pari.pts), q:nomDe(pari.jid),
-                     d:(aEstrades(pari.ep) ? "a encouragé " : "a suivi ")+nomDe(pari.porteur)+" · "+pari.ep.nom, ton:"suit" });
+                     d:(aEstrades(pari.ep) ? "a encouragé " : "a suivi ")+nomCamp(pari.ep, pari.porteur)+" · "+pari.ep.nom, ton:"suit" });
 
   var topProno = Object.keys(pronos).sort(function(a,b){ return pronos[b]-pronos[a]; })[0];
   if (topProno) f.push({ etiq:"Meilleur pronostiqueur", v:String(pronos[topProno]), q:nomDe(topProno),

@@ -84,6 +84,7 @@ const EXPORTS = [
   "recevoirFile", "trancherHomonyme", "file:()=>file", "blocInvitation", "invitationOuverte", "LIGNE",
   "confirmerEnLigne", "declarerPasse", "pointsPasse", "proposer", "retirerProposition", "manqueApport", "enPreparation", "etatDepuis", "appliquerFile",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
+  "enEquipes", "membres", "lesEquipes", "changerEquipes", "changerDEquipe", "partisansEquipe", "nomCamp", "podiumEquipes", "declarerJoue", "declarerSuit", "tvDuel", "faitsSaillants", "ouvrirDeclarations",
   "PETITS", "totaux", "horsCourse", "toucherPetit", "lancerPetit", "rouvrirPetit", "changerPetit", "verdictPetit", "direPetit", "tuilesRegles",
   "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
@@ -919,6 +920,46 @@ groupe("Petits jeux");
   egal("un défi reste un duel, même à UNO", A.normaliserEpreuve({ nom: "Défi : UNO", petit: "gagnant", defi: { de: "j0", a: "j1" }, places: 2 }).petit, "");
   verifie("les joueurs lisent la règle avec les autres", /Petits jeux/.test(A.tuilesRegles(false)) && /\u22122/.test(A.tuilesRegles(false)));
   egal("chaque petit jeu du catalogue est d'un type connu, sans poids ni places", A.catalogue().filter((o) => o.g.petit && (!A.PETITS[o.g.petit] || o.g.poids !== 1 || o.g.places)).map((o) => o.g.nom), []);
+}
+
+/* ── Équipes ────────────────────────────────────────────────────────── */
+groupe("Équipes");
+{
+  let E, x;
+  const pret = (qui = ["j0", "j1", "j2", "j3"]) => { E = neuf(["Ariane", "Bruno", "Carmen", "Dorval", "Ema", "Fée"].slice(0, 6)); E.joueurs.forEach((j, i) => (j.couleur = "#2F7FD1")); x = A.jeuDepuisNom("Codenames"); x.envies = qui.slice(); E.epreuves = [x]; geste("statut", { "data-ep": x.id, "data-val": "declarations" }); };
+  const pts = () => { const r = A.calculerEpreuve(x).parJoueur; return Object.fromEntries(Object.keys(r).map((j) => [j, r[j].pts])); };
+  pret();
+  egal("à l'ouverture, les équipes sont déjà faites", [x.equipes, A.membres(x, 0), A.membres(x, 1)], [2, ["j0", "j2"], ["j1", "j3"]]);
+  A.traiterGeste({ type: "suit", j: "j4", ep: x.id, p: "j0" }); A.traiterGeste({ type: "suit", j: "j5", ep: x.id, p: "j1" });
+  geste("lancer", { "data-ep": x.id }); geste("equipe-rang", { "data-ep": x.id, "data-k": "0" });
+  egal("dix à tous les gagnants, deux aux autres, et les partisans suivent", pts(), { j0: 10, j1: 2, j2: 10, j3: 2, j4: 10, j5: 2 });
+  egal("tous ont gagné, mais ce n'est pas un duel", [A.calculerEpreuve(x).vainqueurs, A.podiumEquipes(x).map((o) => o.nom)], [["j0", "j2"], ["Les bleus", "Les rouges"]]);
+  geste("equipe-rang", { "data-ep": x.id, "data-k": "0" });
+  egal("toucher encore efface", x.manches[0].rangs, {});
+  geste("equipe-egalite", { "data-ep": x.id });
+  egal("un match nul se partage", [pts().j0, pts().j1], [6, 6]);
+
+  pret(["j0", "j1", "j2", "j3", "j4"]); geste("ep-equipes", { "data-ep": x.id, "data-v": "3" }); geste("lancer", { "data-ep": x.id });
+  egal("une grosse équipe ne rapporte pas plus qu'une petite", [0, 1, 2].map((k) => A.membres(x, k).length), [2, 2, 1]);
+  geste("equipe-rang", { "data-ep": x.id, "data-k": "2" }); geste("equipe-rang", { "data-ep": x.id, "data-k": "0" });
+  egal("à trois, la dernière se place toute seule", [pts().j2, pts().j0, pts().j1], [10, 6, 2]);
+
+  pret(); A.traiterGeste({ type: "suit", j: "j4", ep: x.id, p: "j0" });
+  A.traiterGeste({ type: "joue", j: "j0", ep: x.id, p: "1" });
+  egal("on change d'équipe du téléphone, ses partisans restent à la leur", [A.membres(x, 1), x.affiliations.j4, A.nomCamp(x, "j2")], [["j0", "j1", "j3"], "j2", "les bleus"]);
+  A.traiterGeste({ type: "joue", j: "j5", ep: x.id });
+  verifie("sans dire laquelle, on rejoint la plus petite", A.membres(x, 0).includes("j5"));
+  verifie("une équipe inventée ne trompe personne", A.traiterGeste({ type: "joue", j: "j0", ep: x.id, p: "9" }) === null && x.camps.j0 === 1);
+  verifie("ni pari ni capacité : ce sont des estrades", !!A.traiterGeste({ type: "parie", j: "j4", ep: x.id, p: "j2" }) && A.aEstrades(x));
+  A.traiterGeste({ type: "vide", j: "j5", ep: x.id }); A.traiterGeste({ type: "vide", j: "j2", ep: x.id });
+  egal("une équipe vidée perd ses partisans", x.affiliations, {});
+  geste("ep-equipes", { "data-ep": x.id, "data-v": "0" });
+  egal("un bouton revient à chacun pour soi", [A.enEquipes(x), x.camps, A.aEstrades(x)], [false, {}, false]);
+  x.statut = "en_jeu"; verifie("une fois lancé, ça ne bouge plus", !!A.changerEquipes(x, 2) && x.equipes === 0);
+
+  egal("Pictionary déjà au programme passe en équipes, Dards non", ["Pictionary", "Dards"].map((nom) => A.etatDepuis({ version: 5, joueurs: [], epreuves: [{ nom }] }).epreuves[0].equipes), [2, 0]);
+  egal("pas s'il est commencé, ni dans une soirée récente", [{ version: 5, epreuves: [{ nom: "Tabou", statut: "terminee" }] }, { version: 6, epreuves: [{ nom: "Tabou" }] }].map((o) => A.etatDepuis(o).epreuves[0].equipes), [0, 0]);
+  pret(); verifie("la télé montre deux camps", /Les bleus[\s\S]*contre[\s\S]*Les rouges/.test(A.tvDuel(x)));
 }
 
 /* ── Portraits ──────────────────────────────────────────────────────── */

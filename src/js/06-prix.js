@@ -73,7 +73,7 @@ function lesPrix(){
       var v = r.parJoueur[j];
       if (v.role === "suit" && v.pts > 0) ajoute(suivi, j, v.pts - v.gainPari);
     });
-    if (aEstrades(x) && r.vainqueurs.length === 1) ajoute(duels, r.vainqueurs[0], 1);
+    if (aEstrades(x) && !enEquipes(x) && r.vainqueurs.length === 1) ajoute(duels, r.vainqueurs[0], 1);
     if (x.defi){ ajoute(culot, x.defi.de, 1); ajoute(culot, x.defi.a, 1); }
   });
   var fil = placesAuFil(), fin = fil[fil.length-1];

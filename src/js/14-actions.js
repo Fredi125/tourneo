@@ -84,10 +84,12 @@ function traiterClic(a, b){
       E.epreuves = E.epreuves.filter(function(x){
         return !(x.defi && x.statut === "a_venir" && (x.defi.de === j.id || x.defi.a === j.id)); });
       E.epreuves.forEach(function(x){
+        if (enEquipes(x) && x.participants.indexOf(j.id) !== -1) laisserPartisans(x, j.id);
         x.participants = x.participants.filter(function(q){ return q !== j.id; });
         // Le gagnant d'un petit jeu qui s'en va ne laisse pas sa place aux autres.
         x.manches.forEach(function(mm){ delete mm.rangs[j.id]; if (!x.petit) reindexerRangs(mm); });
         x.abstentions = x.abstentions.filter(function(q){ return q !== j.id; });
+        delete x.camps[j.id];
         delete x.affiliations[j.id];
         delete x.paris[j.id];
         Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === j.id) delete x.affiliations[q]; });
@@ -351,6 +353,12 @@ function traiterClic(a, b){
       e.participants.forEach(function(q){ if (!m.rangs[q]) m.rangs[q] = k; });
       break;
 
+    /* équipes */
+    case "ep-equipes": nom = changerEquipes(e, b.getAttribute("data-v")); if (nom) alert(nom); fermerPanneaux(); break;
+    case "equipe-bouge": j = b.getAttribute("data-j"); changerDEquipe(e, j, (equipeDe(e, j) + 1) % e.equipes); break;
+    case "equipe-rang": classerEquipe(e, e.manches[indexManche(e)], Number(b.getAttribute("data-k"))); break;
+    case "equipe-egalite": m = e.manches[indexManche(e)]; e.participants.forEach(function(q){ m.rangs[q] = 1; }); break;
+
     /* petits jeux */
     case "ep-petit": changerPetit(e, b.getAttribute("data-v")); fermerPanneaux(); break;
     case "petit-lancer":
@@ -383,7 +391,7 @@ function traiterClic(a, b){
       E.epreuves.forEach(function(x){
         x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.apporte = []; x.abstentions = [];
         if (x.propose) x.propose = "";     // l'idée est à la maison ; ses auteurs repartent à zéro
-        x.affiliations = {}; x.paris = {};
+        x.affiliations = {}; x.paris = {}; x.camps = {};
         x.manches = [{ id:id(), rangs:{} }]; x.rangFin = 0; x.debutA = 0; x.finA = 0;
       });
       E.compteurFin = 0; E.aveugleLeve = false;

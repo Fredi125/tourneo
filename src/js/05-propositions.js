@@ -33,7 +33,7 @@ function jeuDepuisNom(nom, identite){
   PRESETS.forEach(function(f){
     f.jeux.forEach(function(g){
       if (cleNom(g.nom) !== k) return;
-      jeu.nom = g.nom; jeu.icone = g.icone; jeu.teinte = f.teinte; jeu.poids = g.poids; jeu.places = g.places || 0; jeu.petit = g.petit || "";
+      jeu.nom = g.nom; jeu.icone = g.icone; jeu.teinte = f.teinte; jeu.poids = g.poids; jeu.places = g.places || 0; jeu.petit = g.petit || ""; jeu.equipes = g.equipes || 0;
       jeu.manches = [];
       for (var i=0;i<g.manches;i++) jeu.manches.push({ id:id(), rangs:{} });
     });

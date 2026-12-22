@@ -11,7 +11,7 @@
 var PLACES_ESTRADES = 3;
 function aEstrades(x){
   var n = Number(x.places) || 0;
-  return !x.petit && n > 0 && n <= PLACES_ESTRADES;
+  return !x.petit && (enEquipes(x) || n > 0 && n <= PLACES_ESTRADES);
 }
 function placesLibres(x){
   var n = Number(x.places) || 0;
@@ -137,6 +137,7 @@ function refusVerrou(x){
 
 // Sort un joueur de la partie et libère ceux qui comptaient sur lui.
 function retirerDeLaPartie(x, j){
+  if (enEquipes(x) && x.participants.indexOf(j) !== -1){ laisserPartisans(x, j); delete x.camps[j]; }
   x.participants = x.participants.filter(function(q){ return q !== j; });
   x.manches.forEach(function(m){ delete m.rangs[j]; reindexerRangs(m); });
   Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === j) delete x.affiliations[q]; });
@@ -160,14 +161,17 @@ function declarerPasse(x, j){
   return null;
 }
 
-function declarerJoue(x, j){
+// `k` : l'équipe voulue, quand le jeu se joue en équipes. Sans elle, la plus petite.
+function declarerJoue(x, j, k){
   var refus = refusVerrou(x);
   if (refus) return refus;
-  if (x.participants.indexOf(j) !== -1) return null;
+  k = enEquipes(x) && /^[0-3]$/.test(String(k)) && Number(k) < x.equipes ? Number(k) : null;
+  if (x.participants.indexOf(j) !== -1){ if (k !== null) changerDEquipe(x, j, k); return null; }
   if (!placesLibres(x))
     return "Les "+x.places+" places sont prises : "+x.participants.map(nomDe).join(", ")+".";
   delete x.affiliations[j];
   revenir(x, j);
+  if (enEquipes(x)) x.camps[j] = k !== null ? k : plusPetiteEquipe(x);
   x.participants.push(j);
   if (x.paris[j] === j) delete x.paris[j];
   return null;
@@ -222,6 +226,7 @@ function ouvrirDeclarations(x){
   if (Number(x.places) > 0) voulus = voulus.slice(0, Number(x.places));
   x.participants = voulus;
   x.envies = []; x.abstentions = [];
+  if (enEquipes(x)) former(x);
   var joue = function(j){ return voulus.indexOf(j) !== -1; };
   Object.keys(x.affiliations).forEach(function(a){ if (joue(a) || !joue(x.affiliations[a])) delete x.affiliations[a]; });
   Object.keys(x.paris).forEach(function(a){ if (!joue(x.paris[a]) || x.paris[a] === a) delete x.paris[a]; });
@@ -238,6 +243,12 @@ function changerPlaces(x, n){
     return "Ils sont déjà "+x.participants.length+" inscrits. Retirez quelqu'un d'abord.";
   var avant = aEstrades(x);
   x.places = n;
+  if (n){ x.equipes = 0; x.camps = {}; }
+  suivreEstrades(x, avant);
+  return null;
+}
+// Les choix déjà faits suivent quand un jeu entre dans les estrades ou en sort.
+function suivreEstrades(x, avant){
   if (!avant && aEstrades(x)){
     // Une mise sur Ariane devient un encouragement pour Ariane.
     Object.keys(x.paris).forEach(function(j){
@@ -252,7 +263,6 @@ function changerPlaces(x, n){
       if (!blocageAffiliation(x, a, anciennes[a])) x.affiliations[a] = anciennes[a];
     });
   }
-  return null;
 }
 // Deux ou trois inscrits, et du monde qui regarde : c'est un duel qui
 // s'ignore. On propose, on n'impose pas.

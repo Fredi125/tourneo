@@ -105,6 +105,7 @@ function rendreTV(choisi){
 /* Le duel, face à face : qui joue, qui est derrière, et le bruit que fait
    chaque camp. Aucun total ici : le panneau peut rester sous le sceau. */
 function tvDuel(x){
+  if (enEquipes(x)) return tvEquipes(x);
   var res = calculerEpreuve(x), choix = x.statut === "declarations";
   var cartes = x.participants.map(function(p){
     var foule = partisansDe(x, p), gagne = res.classee && res.vainqueurs.length === 1 && res.vainqueurs[0] === p;
@@ -125,6 +126,22 @@ function tvDuel(x){
       ? '<b>Choisis ton camp'+(SERVEUR ? ' sur ton téléphone' : '')+'.</b> Tu auras exactement les points de ton joueur.'+
         (sans.length ? ' <span class="sourdine">On attend '+sans.map(function(j){ return esc(j.nom); }).join(", ")+'.</span>' : '')
       : (SERVEUR ? '<b>Encourage ton camp</b> : plus tu tapes, plus la barre monte.' : '<b>Faites du bruit</b> pour votre camp.'))+'</div>';
+}
+
+// Deux, trois ou quatre camps, avec tout leur monde.
+function tvEquipes(x){
+  var res = calculerEpreuve(x), choix = x.statut === "declarations", tete = podiumEquipes(x, 2);
+  var seule = res.classee && tete.length > 1 && tete[0].v.pts > tete[1].v.pts ? tete[0].k : -1;
+  return '<div class="tv-duel'+(x.equipes > 2 ? ' trois' : '')+'">'+(choix ? lesEquipes(x) : equipesPleines(x)).map(function(q){
+    var foule = partisansEquipe(x, q.k), p = q.membres[0];
+    return '<div class="tv-camp equipe-tv e'+q.k+(q.k === seule ? " devant" : "")+'"><div class="nm">'+esc(q.titre)+'</div><div class="equipiers">'+
+        (q.membres.length ? q.membres.map(function(j){ return '<span>'+jeton(j, true)+'<b>'+esc(nomDe(j))+'</b></span>'; }).join("") : '<span class="creux">Il manque du monde</span>')+'</div>'+
+      '<div class="foule">'+foule.map(function(a){ return '<span class="lien">'+jeton(a)+esc(nomDe(a))+'</span>'; }).join("")+
+        (foule.length ? '' : '<span class="creux">Personne dans les estrades</span>')+'</div>'+
+      (choix || !SERVEUR || !p ? '' : '<div class="clameur"><div class="barre"><i data-bravo-barre="'+x.id+'|'+p+'" style="width:'+partBravos(x, p)+'%"></i></div>'+
+        '<span><b class="chiffre" data-bravo="'+x.id+'|'+p+'">'+bravosDe(x, p)+'</b> bravos</span></div>')+'</div>'; }).join('<span class="contre">contre</span>')+'</div>'+
+    '<div class="tv-consigne">'+(choix ? '<b>Choisis ton équipe'+(SERVEUR ? ' sur ton téléphone' : '')+'</b>, ou encourages-en une : tu auras exactement ses points.'
+      : (SERVEUR ? '<b>Encourage ton équipe</b> : plus tu tapes, plus la barre monte.' : '<b>Faites du bruit</b> pour votre équipe.'))+'</div>';
 }
 
 function tvDefi(x){
@@ -191,7 +208,11 @@ function tvDerniere(x){
     var cls = v.role === "suit" ? " suit" : (v.role === "parie" ? " parie" : v.role === "abstient" ? " passe" : "");
     var marque = v.role === "suit" ? "&#8627;" : (v.role === "parie" ? "&#9733;" : v.role === "abstient" ? "&#8211;" : String(i+1));
     var note = "";
-    if (v.role === "suit") note = ' <span class="sourdine" style="font-weight:400">'+(aEstrades(x) ? "a encouragé " : "a suivi ")+esc(nomDe(v.porteur))+'</span>';
+    if (enEquipes(x) && v.role === "joue"){
+      // Tous les gagnants sont premiers : c'est l'équipe qui a une place.
+      marque = String(1 + podiumEquipes(x, 4).filter(function(o){ return o.v.pts > v.pts; }).length);
+      note = ' <span class="sourdine" style="font-weight:400">avec '+esc(nomCamp(x, jid))+'</span>';
+    } else if (v.role === "suit") note = ' <span class="sourdine" style="font-weight:400">'+(aEstrades(x) ? "a encouragé " : "a suivi ")+esc(nomCamp(x, v.porteur))+'</span>';
     else if (v.role === "abstient") note = ' <span class="sourdine" style="font-weight:400">a passé son tour</span>';
     else if (v.role === "parie") note = ' <span class="sourdine" style="font-weight:400">pronostic gagnant</span>';
     else if (v.gainPari) note = ' <span class="sourdine" style="font-weight:400">+'+fmt(v.gainPari)+' pronostic</span>';
@@ -216,7 +237,7 @@ function tvJeux(){
     if (p.length){
       c += p.map(function(o,i){
         return '<span class="pl'+(o.v.role==="suit"?" suit":"")+'"><span class="n">'+marqueRang(x, i)+'</span>'+
-          '<span class="q">'+esc(nomDe(o.jid))+(o.v.role==="suit"?' &#8627;':'')+'</span></span>';
+          '<span class="q">'+esc(nomPodium(o))+(o.v.role==="suit"?' &#8627;':'')+'</span></span>';
       }).join("");
     } else c += '<span class="creux">'+LIB_STATUT[x.statut]+'</span>';
     return c + '</div>';

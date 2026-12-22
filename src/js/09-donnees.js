@@ -145,7 +145,8 @@ var VEDETTES = ["Mario Kart", "Super Smash Bros.", "GoldenEye 007", "Mario Party
    salon — sur une console, sans compter ce qui se joue en ligne. Zéro au
    bout veut dire « et plus ». `resume` se lit d'un coup d'œil : une phrase,
    cent caractères, et elle dit comment on gagne. `petit` : un jeu court qui
-   n'a qu'un gagnant ou qu'un perdant (05-petits.js). */
+   n'a qu'un gagnant ou qu'un perdant (05-petits.js). `equipes` : combien, pour
+   ceux qui ne se jouent qu'en équipes (05-equipes.js). */
 var PRESETS = [
   { cat:"Course & sport", rayon:"Sport", teinte:"#DC4E41", jeux:[
     { nom:"Mario Kart", icone:"kart", poids:1, manches:3, console:"wiiu", boite:"Mario Kart 8 (USA)", joueurs:[2,4],
@@ -402,7 +403,7 @@ var PRESETS = [
         resume:"On amasse des gemmes pour acheter des cartes qui en rapportent : premier à 15 points." },
     { nom:"Clue", icone:"loupe", poids:1, manches:1, joueurs:[2,6],
         resume:"Qui, avec quoi, dans quelle pièce ? On élimine les suspects, puis on accuse." },
-    { nom:"Codenames", icone:"loupe", poids:1, manches:2, joueurs:[4,8],
+    { nom:"Codenames", icone:"loupe", poids:1, equipes:2, manches:2, joueurs:[4,8],
         resume:"Deux équipes : un seul mot d'indice pour faire deviner plusieurs mots à la fois." },
     { nom:"Rummikub", icone:"domino", poids:1, manches:2, joueurs:[2,4],
         resume:"On pose ses tuiles en suites et en groupes : le premier à vider son chevalet gagne." },
@@ -448,7 +449,7 @@ var PRESETS = [
         resume:"On mise, on bluffe, et la meilleure main de cinq cartes ramasse les jetons." },
     { nom:"UNO", icone:"cartes", poids:1, petit:"gagnant", manches:1, joueurs:[2,10],
         resume:"Même couleur ou même chiffre : on vide sa main, et on crie UNO à la dernière carte." },
-    { nom:"500", icone:"pique", poids:1, manches:1, joueurs:[4,4],
+    { nom:"500", icone:"pique", poids:1, equipes:2, manches:1, joueurs:[4,4],
         resume:"Deux équipes de deux : on annonce ses levées, on choisit l'atout, premiers à 500." },
     { nom:"Huit américain", icone:"coeur", poids:1, petit:"gagnant", manches:1, joueurs:[2,7],
         resume:"Même sorte ou même valeur, et le huit passe partout : le premier sans carte gagne." },
@@ -482,13 +483,13 @@ var PRESETS = [
         resume:"On choisit une chanson, on se lance devant tout le monde, et la salle tranche." },
     { nom:"Just Dance", icone:"danse", poids:1, manches:2, console:"wii", boite:"Just Dance (USA)", joueurs:[2,4],
         resume:"On imite le danseur à l'écran, manette en main : le plus en rythme l'emporte." },
-    { nom:"Time's Up !", icone:"sablier", poids:1, manches:3, joueurs:[4,12],
+    { nom:"Time's Up !", icone:"sablier", poids:1, equipes:2, manches:3, joueurs:[4,12],
         resume:"Faire deviner les mêmes noms en trois tours : en phrases, en un seul mot, puis en mime." },
-    { nom:"Tabou", icone:"sablier", poids:1, manches:2, joueurs:[4,0],
+    { nom:"Tabou", icone:"sablier", poids:1, equipes:2, manches:2, joueurs:[4,0],
         resume:"Faire deviner un mot sans dire ceux qui sont interdits, avant la fin du sablier." },
-    { nom:"Pictionary", icone:"crayon", poids:1, manches:2, joueurs:[4,0],
+    { nom:"Pictionary", icone:"crayon", poids:1, equipes:2, manches:2, joueurs:[4,0],
         resume:"En équipes : faire deviner un mot en le dessinant, sans parler ni écrire." },
-    { nom:"Mimes", icone:"danse", poids:1, manches:2, joueurs:[4,0],
+    { nom:"Mimes", icone:"danse", poids:1, equipes:2, manches:2, joueurs:[4,0],
         resume:"Faire deviner un film, un métier ou un animal sans dire un mot." },
     { nom:"Dixit", icone:"crayon", poids:1, manches:1, joueurs:[3,8],
         resume:"Une carte de rêve, un indice ni trop clair ni trop flou, et chacun devine laquelle." },
