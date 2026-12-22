@@ -152,11 +152,14 @@ function vueTelephone(moi){
 
   if (aVenir.length) h += entete(soireeCommencee() ? "À venir" : "C'est décidé", soireeCommencee() ? "Ce qui s'en vient." : "Au programme.", "Dis ce qui te tente : tu seras inscrit dès l'ouverture.")+
     '<div class="tel-liste">'+aVenir.map(function(x){ return telAVenir(x, moi); }).join("")+'</div>';
+  // Avant la soirée, on veut savoir comment ça marche ; ensuite, on veut
+  // d'abord savoir où on en est.
+  if (!soireeCommencee()) h += telRegles();
   if (!tel.enFile && (!LIGNE || tel.etat === "ok")) h += telLancerDefi(moi);
   if (finis.length) h += entete("Déjà joué", "Ce que tu as fait.")+
     '<div class="tel-liste">'+finis.map(function(x){ return telFini(x, moi); }).join("")+'</div>';
 
-  h += telClassement(moi) + telProfil(moi);
+  h += telClassement(moi) + (soireeCommencee() ? telRegles() : "") + telProfil(moi);
   if (tel.message) h += '<div class="tel-message'+(tel.bon ? ' bon' : '')+'" role="alert">'+esc(tel.message)+'</div>';
   return h;
 }
@@ -210,6 +213,7 @@ function telChoix(x, moi){
   var suivi = partisansDe(x, moi.id).length;
   var dit = role === "joue" ? "Tu joues"+(suivi ? ", et "+pluriel(suivi, "personne")+" "+(suivi>1?"comptent":"compte")+" sur toi." : ".")
           : role === "suit" ? (estrades ? "Tu encourages "+nomDe(porteur)+"." : "Tu suis "+nomDe(porteur)+".")
+          : role === "abstient" ? "Tu passes ton tour : "+pluriel(pointsPasse(x), "point")+" quand même."
           : pari ? "Tu mises sur "+nomDe(pari)+", sans plus."
           : "Tu n'as pas encore choisi.";
   var h = '<section class="carte tel-carte">'+telTeteJeu(x)+
@@ -240,6 +244,10 @@ function telChoix(x, moi){
         return telBouton({ type:pari===p.id?"pari-retire":"parie", ep:x.id, p:p.id, jid:p.id, cle:"parie"+x.id+p.id, ton:"parie", actif:pari===p.id, titre:p.nom });
       }).join("")+'</div>';
   }
+  // Toujours en dernier : c'est permis, ce n'est pas l'invitation.
+  if (E.reglages.abstentionActive || role === "abstient")
+    h += '<h3>Pas cette fois ?</h3><div class="tel-grille" style="margin-top:9px">'+telBouton({ type:"passe", ep:x.id, cle:"passe"+x.id, ton:"passe", actif:role==="abstient",
+      titre:"Je passe mon tour", note:pluriel(pointsPasse(x), "point")+", sans jouer ni choisir" })+'</div>';
   if (aChoisi(x, moi.id))
     h += '<button class="btn lien" data-tel="vide" data-ep="'+esc(x.id)+'" data-cle="vide'+esc(x.id)+'">Effacer mon choix</button>';
   return h + '</section>';
@@ -260,7 +268,8 @@ function telEnJeu(x, moi){
   } else if (role === "joue"){
     var n = partisansDe(x, moi.id).length;
     h += '<p class="tel-dit">'+(n ? pluriel(n, "personne")+" "+(n>1?"sont":"est")+" derrière toi. Bonne partie !" : "C'est à toi. Bonne partie !")+'</p>';
-  } else h += '<p class="tel-aide">'+(pari ? "" : "Tu regardes celle-ci. Rien à perdre, rien à gagner.")+'</p>';
+  } else if (role === "abstient") h += '<p class="tel-dit">Tu passes ton tour : '+pluriel(pointsPasse(x), "point")+' à la fin du jeu.</p>';
+  else h += '<p class="tel-aide">'+(pari ? "" : "Tu regardes celle-ci. Rien à perdre, rien à gagner.")+'</p>';
   if (pari && E.reglages.parisActifs && !estrades) h += '<p class="tel-aide">Ta mise : '+esc(nomDe(pari))+'.</p>';
 
   if (res.classee) h += '<div class="tel-podium">'+podium(x, 3).map(function(o,i){
@@ -382,6 +391,7 @@ function telFini(x, moi){
         var o = calculerEpreuve(x).parJoueur[p]; return o && o.pts !== null && p !== moi.id && o.brut > v.brut; }).length;
       texte = v.pts === null ? "Tu as joué, sans rang" : "Tu as joué, "+ordinal(devant+1)+" sur "+x.participants.length;
     } else if (v.role === "suit") texte = (aEstrades(x) ? "Tu as encouragé " : "Tu as suivi ")+nomDe(v.porteur);
+    else if (v.role === "abstient") texte = "Tu as passé ton tour";
     else texte = v.pariGagne ? "Pronostic réussi" : "Pronostic raté";
     if (v.pariGagne && v.role !== "parie") texte += ", pronostic réussi";
     pts = v.pts === null ? "&#8212;" : (v.pts > 0 ? "+" : "")+fmt(v.pts);
@@ -399,6 +409,8 @@ function telClassement(moi){
       '<span class="t"><b>'+esc(r.joueur.nom)+'</b></span><span class="chiffre tel-pts">'+fmt(r.total)+'</span></div>';
   }).join("")+'</div>';
 }
+
+function telRegles(){ return entete("Les règles", "Comment ça compte.") + tuilesRegles(false); }
 
 function telProfil(moi){
   var actuelle = String(moi.couleur).toUpperCase();

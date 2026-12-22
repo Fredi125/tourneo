@@ -82,7 +82,7 @@ const EXPORTS = [
   "qrMatrice", "qrSVG", "reprendreArchives", "lancerDefi", "repondreDefi", "retirerDefi", "jeuxDefiables", "defisLances",
   "lesPrix", "prixVisibles", "placesAuFil", "noterClameur", "nomsPrix", "tvPrix", "tvDefi", "fois", "enumerer", "SERVEUR", "HOTE", "TELEPHONE",
   "recevoirFile", "trancherHomonyme", "file:()=>file", "blocInvitation", "invitationOuverte", "LIGNE",
-  "confirmerEnLigne", "proposer", "retirerProposition", "manqueApport", "enPreparation", "etatDepuis", "appliquerFile",
+  "confirmerEnLigne", "declarerPasse", "pointsPasse", "proposer", "retirerProposition", "manqueApport", "enPreparation", "etatDepuis", "appliquerFile",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
@@ -318,12 +318,63 @@ groupe("Réglages");
   A.annuler(); verifie("chaque cran s'annule", R().parisActifs);
   geste("personnaliser");
 
+  // Les joueurs voient les mêmes tuiles, sans pouvoir y toucher.
+  A.getE().epreuves = [A.normaliserEpreuve({ nom: "Dards" })];
+  const tel = () => A.vueTelephone(A.getE().joueurs[0]);
+  verifie("les règles sont sur la page du joueur", /class="regles/.test(tel()) && !/r-pas|r-inter|data-act/.test(tel()));
+  verifie("telles que Fred les a réglées", /90&nbsp;% des points/.test(tel()) && !/coéquipier/.test(tel()));
+  un("plafondActif"); verifie("et elles suivent ses changements", /3 coéquipiers au plus/.test(tel())); un("plafondActif");
+  const place = (h) => [h.indexOf("Comment ça compte"), h.indexOf("Ton profil")];
+  verifie("une seule fois, avant le profil", tel().split("Comment ça compte").length === 2 && place(tel())[0] < place(tel())[1]);
+  A.getE().epreuves[0].statut = "en_jeu";
+  verifie("pendant la soirée aussi, une seule fois", tel().split("Comment ça compte").length === 2);
+
   const avant = { version: 3, joueurs: [], epreuves: [{ nom: "Dards" }], reglages: { ...A.reglagesDefaut(), plafondActif: true } };
   const passe = (o) => A.etatDepuis(o).reglages.plafondActif;
   egal("une soirée d'avant, jamais réglée, passe aux règles simples", passe(avant), false);
   egal("une soirée commencée garde les siennes", passe({ ...avant, epreuves: [{ nom: "Dards", statut: "en_jeu" }] }), true);
   egal("des règles choisies aussi", passe({ ...avant, reglages: { ...avant.reglages, gainPari: 5 } }), true);
   egal("et qui remet la limite ensuite la garde", passe({ ...avant, version: 4 }), true);
+}
+
+groupe("Passer son tour");
+{
+  const E = neuf(), jeu = (o) => { const x = A.normaliserEpreuve(Object.assign({ id: "g", nom: "Kart", statut: "declarations", participants: ["j0", "j1", "j2"] }, o)); E.epreuves = [x]; return x; };
+  const rangs = (x, ...r) => { x.manches = r.map((m, i) => ({ id: "m" + i, rangs: m })); return A.calculerEpreuve(x).parJoueur; };
+  const trois = { j0: 1, j1: 2, j2: 3 };
+  let x = jeu(); x.paris.j3 = "j0"; x.affiliations.j4 = "j0";
+  egal("on passe, et ses autres choix s'effacent", [A.declarerPasse(x, "j3"), A.declarerPasse(x, "j4"), x.abstentions, x.paris, x.affiliations], [null, null, ["j3", "j4"], {}, {}]);
+  egal("la moitié du maximum", [rangs(x, trois).j3.pts, A.pointsPasse(x)], [5, 5]);
+  egal("rien tant que le jeu n'est pas noté", rangs(x, {}).j3.pts, null);
+  egal("trois manches additionnées : la moitié de trente", rangs(x, trois, trois, trois).j3.pts, 15);
+  x.cumul = "moyenne"; egal("à la moyenne : la moitié d'une seule", rangs(x, trois, trois, trois).j3.pts, 5); x.cumul = "somme";
+  egal("seules les manches jouées comptent", rangs(x, trois, trois, {}).j3.pts, 10);
+  x.poids = 0.5; egal("un défi vaut dix demi-points : 2,5 devient 2", rangs(x, trois).j3.pts, 2);
+  x.poids = 1; E.reglages.ptsEtendue = 9; E.reglages.decimales = 1;
+  egal("arrondi vers le bas, même quand on compte les dixièmes", rangs(x, trois).j3.pts, 5);
+  E.reglages.ptsEtendue = 8; E.reglages.decimales = 0;
+  x.mode = "manuel"; x.baremeManuel = [3, 9, 1]; egal("un barème à la main compte aussi", rangs(x, trois).j3.pts, 4); x.mode = "auto";
+  rangs(x, trois); x.statut = "terminee";
+  egal("passer ne met jamais sur le podium", A.podium(x, 5).map((p) => p.jid), ["j0", "j1", "j2"]);
+  egal("les points vont au classement", A.classement().find((r) => r.joueur.id === "j3").total, 5);
+  egal("et le jeu compte dans la moyenne", A.classementMoyenne().find((r) => r.joueur.id === "j3").jeux, 1);
+  egal("sans servir au départage", A.criteresTous().j3, { victoires: 0, meilleur: 0, joues: 0 });
+  verifie("la télé le dit, après les autres", /passé son tour/.test(A.tvDerniere(x)) && A.tvDerniere(x).indexOf("d-j2") < A.tvDerniere(x).indexOf("d-j3"));
+  verifie("une fois la partie lancée, c'est trop tard", /figés/.test(A.declarerPasse(Object.assign(x, { statut: "en_jeu" }), "j0")) && x.participants.length === 3);
+
+  x = jeu({ places: 2, participants: ["j0", "j1"], affiliations: { j2: "j0" } });
+  A.declarerPasse(x, "j2"); egal("dans un duel aussi", [x.affiliations, rangs(x, { j0: 1, j1: 2 }).j2.pts], [{}, 5]);
+  for (const [quoi, geste2] of [["jouer", () => A.declarerJoue(jeu({ abstentions: ["j3"] }), "j3")], ["suivre", () => A.declarerSuit(jeu({ abstentions: ["j3"] }), "j3", "j0")],
+    ["parier", () => A.declarerPari(jeu({ abstentions: ["j3"] }), "j3", "j0")]]) { geste2(); egal(quoi + " fait revenir", E.epreuves[0].abstentions, []); }
+  x = jeu(); A.declarerPasse(x, "j0"); egal("un joueur inscrit peut se retirer ainsi", [x.participants, x.abstentions], [["j1", "j2"], ["j0"]]);
+  x = jeu(); x.paris.j3 = "j0"; A.traiterClic("passer-les-autres", bouton("passer-les-autres", { "data-ep": "g" }));
+  egal("Fred fait passer ceux qui n'ont rien dit, et eux seuls", x.abstentions, ["j4"]);
+  verifie("la page du joueur l'offre, avec le compte", /Je passe mon tour/.test(A.vueTelephone(E.joueurs[4])) && /5 points quand même/.test(A.vueTelephone(E.joueurs[4])));
+  egal("le geste du téléphone passe par la même règle", [A.traiterGeste({ type: "passe", ep: "g", j: "j3" }), x.abstentions, x.paris], [null, ["j4", "j3"], {}]);
+  E.reglages.abstentionActive = false;
+  verifie("Fred peut l'interdire", !!A.declarerPasse(x, "j1") && !/Je passe mon tour/.test(A.vueTelephone(E.joueurs[1])));
+  verifie("sans reprendre les points de qui avait déjà passé", rangs(x, { j0: 1, j1: 2, j2: 3 }).j4.pts === 5);
+  A.ouvrirDeclarations(x); egal("rouvrir repart à neuf", x.abstentions, []);
 }
 
 groupe("Plafond de coéquipiers (bidirectionnel)");

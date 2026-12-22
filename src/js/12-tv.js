@@ -185,10 +185,11 @@ function tvDerniere(x){
   if (!liste.length) return '<div class="tv-vide">Résultats à venir.</div>';
   return '<div class="tv-liste">' + liste.slice(0,12).map(function(jid, i){
     var v = r.parJoueur[jid];
-    var cls = v.role === "suit" ? " suit" : (v.role === "parie" ? " parie" : "");
-    var marque = v.role === "suit" ? "&#8627;" : (v.role === "parie" ? "&#9733;" : String(i+1));
+    var cls = v.role === "suit" ? " suit" : (v.role === "parie" ? " parie" : v.role === "abstient" ? " passe" : "");
+    var marque = v.role === "suit" ? "&#8627;" : (v.role === "parie" ? "&#9733;" : v.role === "abstient" ? "&#8211;" : String(i+1));
     var note = "";
     if (v.role === "suit") note = ' <span class="sourdine" style="font-weight:400">'+(aEstrades(x) ? "a encouragé " : "a suivi ")+esc(nomDe(v.porteur))+'</span>';
+    else if (v.role === "abstient") note = ' <span class="sourdine" style="font-weight:400">a passé son tour</span>';
     else if (v.role === "parie") note = ' <span class="sourdine" style="font-weight:400">pronostic gagnant</span>';
     else if (v.gainPari) note = ' <span class="sourdine" style="font-weight:400">+'+fmt(v.gainPari)+' pronostic</span>';
     else if (v.bonus) note = ' <span class="sourdine" style="font-weight:400">+'+fmt(v.bonus)+' porteur</span>';

@@ -260,11 +260,28 @@ chronomètre ni les avertissements, que Fred règle séparément. Un profil
 ajouté ou modifié doit respecter cette frontière.
 
 *Simple* vaut exactement `reglagesDefaut()` et doit pouvoir se dire en une
-phrase à quelqu'un qui arrive : *joue, suis ou devine, tout rapporte*. Le
+phrase à quelqu'un qui arrive : *joue, suis, devine ou passe, tout rapporte*. Le
 plafond de coéquipiers n'en fait donc pas partie ; il vient avec les autres
 profils, ou sur demande. Changer l'un oblige à changer l'autre.
 `profilActif()` se tait dès qu'un réglage s'écarte, et c'est voulu : les
 profils dépannent, ils n'enferment pas.
+
+### Passer son tour
+
+On peut s'abstenir : ni jouer, ni suivre, ni parier. On touche alors **la
+moitié de ce que le jeu pouvait rapporter** au meilleur, sur les manches
+vraiment jouées et avec son poids, **toujours arrondie vers le bas**
+(`moitie()`). Dans un duel aussi.
+
+- Ça se déclare avant la partie, comme le reste (`declarerPasse`,
+  `x.abstentions`). Tout autre choix l'annule. Qui ne dit rien a toujours zéro.
+- **Passer rapporte, mais ne classe pas** : jamais sur un podium, jamais dans
+  un départage. Le jeu compte par contre au diviseur de la moyenne, sinon
+  passer gonflerait un score.
+- L'interdire en cours de soirée ne reprend les points de personne.
+- Sur le téléphone, le bouton vient en dernier : c'est permis, ce n'est pas
+  l'invitation. Cinq points sûrs valent mieux que la dernière place ; ne pas
+  le rendre plus généreux sans y penser.
 
 ### Paris
 
@@ -385,6 +402,8 @@ champs numériques.
   2 » — et la traduction en base et étendue se fait dans `pasReglage`, nulle
   part ailleurs.
 - Un nouveau réglage doit trouver sa tuile et son dessin, ou ne pas exister.
+- **Les joueurs lisent les règles sur ces mêmes tuiles** (`telRegles`), fermées.
+  Ne jamais en écrire une version à part pour eux : elle finirait par mentir.
 
 ### La page du joueur
 
@@ -535,7 +554,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 293 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 324 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 64 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
@@ -594,7 +613,7 @@ n'a de toute façon pas besoin.
 - **La ligue cumule par nom**, seul identifiant stable entre deux
   soirées. Une faute de frappe crée un joueur fantôme. Documenté dans
   l'interface, à ne pas « corriger » par des identifiants.
-- Le fichier construit pèse ~653 ko dont 237 ko d'images — 26 photos et
+- Le fichier construit pèse ~660 ko dont 237 ko d'images — 26 photos et
   3 dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
   cette raison ; c'est aussi pour ça qu'elles sont lissées avant
   l'encodage. Ne pas gonfler `COTE` sans regarder ce que ça coûte : les

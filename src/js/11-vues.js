@@ -318,7 +318,7 @@ function vueMoyenne(){
 
   return h + '<div class="petit sourdine" style="margin-top:8px">'+
     'Un jeu ne compte que si le joueur y a marqué, d\'une façon ou d\'une autre : en jouant, '+
-    'en suivant quelqu\'un ou en pariant juste.</div>';
+    'en suivant quelqu\'un, en pariant juste ou en passant son tour.</div>';
 }
 
 function vueCeSoir(){
@@ -433,12 +433,12 @@ function vueCeSoir(){
           jouees.map(function(x){
             var d = r.detail[x.id];
             if (!d || d.pts === null) return '<td class="val vide">&middot;</td>';
-            var suit = d.role === "suit";
-            return '<td class="val'+(suit?' herite':'')+'" title="'+(suit?'Hérité de '+esc(nomDe(d.porteur)):'')+'">'+
+            var suit = d.role === "suit", passe = d.role === "abstient";
+            return '<td class="val'+(suit?' herite':passe?' passe':'')+'" title="'+(suit?'Hérité de '+esc(nomDe(d.porteur)):passe?'A passé son tour':'')+'">'+
               (suit?'&#8627;':'')+fmt(d.pts)+'</td>';
           }).join("")+'<td class="val tot">'+fmt(r.total)+'</td></tr>';
       }).join("")+'</tbody></table></div>'+
-      '<div class="petit sourdine" style="margin-top:8px">&#8627; = points hérités d\'un porteur.</div>';
+      '<div class="petit sourdine" style="margin-top:8px">&#8627; = points hérités d\'un porteur. En gris : a passé son tour.</div>';
   }
 
   h += '<div class="carte" style="margin-top:16px"><div class="rangee" style="gap:9px;flex-wrap:wrap">'+
@@ -547,7 +547,8 @@ function blocPrix(){
 function resumeInscrits(x){
   var n = Object.keys(x.affiliations).length;
   return pluriel(x.participants.length, aEstrades(x) ? "joueur" : "inscrit")+', '+
-         (aEstrades(x) ? n+' dans les estrades' : pluriel(n, "affilié"));
+         (aEstrades(x) ? n+' dans les estrades' : pluriel(n, "affilié"))+
+         (x.abstentions.length ? ', '+pluriel(x.abstentions.length, "abstention") : '');
 }
 
 // Ce qu'un jeu replié dit de lui en une ligne : assez pour le reconnaître
@@ -608,7 +609,9 @@ function carteJeu(x){
     var sans = E.joueurs.filter(function(j){ return roleDans(x, j.id) === "absent" && !x.paris[j.id]; });
     if (sans.length && E.reglages.affiliationObligatoire)
       h += '<div class="avis grave" style="margin-top:13px">'+(estrades ? 'N\'ont pas choisi qui encourager : ' : 'Sans camp ni pari : ')+
-           sans.map(function(j){ return esc(j.nom); }).join(", ")+'. Ces joueurs marqueront 0 pour ce jeu.</div>';
+           sans.map(function(j){ return esc(j.nom); }).join(", ")+'. Ces joueurs marqueront 0 pour ce jeu.'+
+           (E.reglages.abstentionActive ? '<div><button class="btn mini" style="margin-top:9px" data-act="passer-les-autres" data-ep="'+x.id+'">'+
+             (sans.length > 1 ? 'Ils passent leur tour' : esc(sans[0].nom)+' passe son tour')+' : +'+pointsPasse(x)+'</button></div>' : '')+'</div>';
     if (estradesASuggerer(x))
       h += '<div class="avis info" style="margin-top:13px">Ils ne sont que '+(x.participants.length===2?'deux':'trois')+' à jouer. '+
         'Ouvrez les estrades : chacun choisit qui il encourage et touche ses points, sans limite de places ni de coéquipiers. '+
@@ -690,6 +693,12 @@ function carteJeu(x){
       }).join("")+'</div>';
   }
 
+  var passent = x.abstentions.filter(trouverJoueur);
+  if (passent.length) h += '<div class="etiq" style="margin:15px 0 8px">Passent leur tour</div><div class="pile">'+passent.map(function(a){
+    var v = res.parJoueur[a];
+    return '<div class="tuile-suiveur passe">'+jeton(a)+'<span style="flex:1;min-width:0;font-weight:600;font-size:.9rem">'+esc(nomDe(a))+'</span>'+
+      (v && v.pts !== null ? '<span class="chiffre" style="font-weight:700">'+fmt(v.pts)+'</span>' : '')+'</div>'; }).join("")+'</div>';
+
   h += '<div class="petit sourdine" style="margin-top:11px">'+N+' joueur'+(N>1?'s':'')+' classé'+(N>1?'s':'')+
        ' sur '+parts.length+' dans cette manche. Les égalités sont permises : donnez le même rang à deux joueurs.</div>';
   // Une fois la manche classée, clôturer est le geste suivant : la rangée
@@ -724,9 +733,13 @@ function carteDeclaration(x, j){
     Object.keys(x.affiliations).forEach(function(k){ if (x.affiliations[k] === j.id) n++; });
     var cap = (!estrades && E.reglages.capaciteActive && Number(E.reglages.capaciteAffilies) > 0) ? Number(E.reglages.capaciteAffilies) : null;
     etat = '<span class="pastille jeu">joue'+(n ? (estrades ? ' &middot; '+pluriel(n, "partisan") : ' &middot; porte '+n+(cap?'/'+cap:'')) : '')+'</span>';
-  } else etat = '<span class="pastille absent">sans camp</span>';
+  } else if (role === "abstient") etat = '<span class="pastille passe">passe son tour : +'+pointsPasse(x)+'</span>';
+  else etat = '<span class="pastille absent">sans camp</span>';
   if (pari && E.reglages.parisActifs) etat += ' <span class="pastille parie">mise sur '+esc(nomDe(pari))+'</span>';
 
+  // On garde le bouton pour qui a déjà passé, même si Fred vient de l'interdire.
+  var passe = E.reglages.abstentionActive || role === "abstient"
+    ? '<button class="'+(role==="abstient"?"on-passe":"")+'" data-act="declare-passe" data-ep="'+x.id+'" data-j="'+j.id+'">Passe</button>' : '';
   var h = '<div class="carte-joueur '+(role==="joue"?"joue":(role==="suit"?"suit":""))+'">'+
     '<div class="rangee" style="gap:10px;margin-bottom:10px;flex-wrap:wrap">'+ jeton(j.id)+
     '<span style="font-weight:700;font-size:.93rem;flex:1;min-width:0">'+esc(j.nom)+'</span>'+etat+'</div>';
@@ -736,12 +749,12 @@ function carteDeclaration(x, j){
     // n'a à ouvrir une liste pour dire « moi, c'est Ariane ».
     var camps = role === "joue" ? [] : x.participants;
     var joue = role === "joue" || placesLibres(x) > 0;
-    h += '<div class="trio" style="grid-template-columns:repeat('+Math.max(1, camps.length + (joue ? 1 : 0))+',1fr)">'+
+    h += '<div class="trio" style="grid-template-columns:repeat('+Math.max(1, camps.length + (joue ? 1 : 0) + (passe ? 1 : 0))+',1fr)">'+
       (joue ? '<button class="'+(role==="joue"?"on-joue":"")+'" data-act="declare-joue" data-ep="'+x.id+'" data-j="'+j.id+'">Joue</button>' : '')+
       camps.map(function(p){
         return '<button class="'+(x.affiliations[j.id]===p?"on-suit":"")+'" data-act="choisir-porteur" data-ep="'+x.id+'" data-j="'+j.id+'" data-p="'+p+'" '+
-          'aria-label="'+esc(j.nom)+' encourage '+esc(nomDe(p))+'">'+jeton(p)+'<span class="tronque">'+esc(nomDe(p))+'</span></button>'; }).join("")+'</div>';
-  } else h += '<div class="trio">'+
+          'aria-label="'+esc(j.nom)+' encourage '+esc(nomDe(p))+'">'+jeton(p)+'<span class="tronque">'+esc(nomDe(p))+'</span></button>'; }).join("")+passe+'</div>';
+  } else h += '<div class="trio"'+(passe ? ' style="grid-template-columns:repeat(4,1fr)"' : '')+'>'+
     '<button class="'+(role==="joue"?"on-joue":"")+'" data-act="declare-joue" data-ep="'+x.id+'" data-j="'+j.id+'">Joue</button>'+
     '<button class="'+(role==="suit"||ouvertPorteur?"on-suit":"")+'" data-act="ouvrir-porteur" data-ep="'+x.id+'" data-j="'+j.id+'">'+
       (role==="suit"?"Suit &#9662;":"Suit")+'</button>'+
@@ -749,7 +762,7 @@ function carteDeclaration(x, j){
       ? '<button class="'+(pari||ouvertPari?"on-parie":"")+'" data-act="ouvrir-pari" data-ep="'+x.id+'" data-j="'+j.id+'">'+
         (pari?"Parie &#9662;":"Parie")+'</button>'
       : '<button disabled>Parie</button>')+
-    '</div>';
+    passe+'</div>';
 
   if (role !== "absent" || pari)
     h += '<div style="margin-top:9px"><button class="btn lien" data-act="declare-vide" data-ep="'+x.id+'" data-j="'+j.id+'">Effacer ses choix</button></div>';

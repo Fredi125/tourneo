@@ -33,6 +33,7 @@ function reglagesDefaut(){
     plafondActif: false, plafondPartenaires: 3, plafondBidirectionnel: true,
     affiliationObligatoire: true,
     parisActifs: true, gainPari: 3,
+    abstentionActive: true,
     aveugleActif: false, aveugleDernieres: 2,
     chronoActif: false
   };
@@ -47,11 +48,11 @@ function reglagesDefaut(){
    qu'il faut expliquer, n'arrive qu'avec les autres ou sur demande. */
 var PROFILS = [
   { cle:"simple", nom:"Simple", icone:"manette",
-    note:"Joue, suis ou devine : tout rapporte.",
+    note:"Joue, suis, devine ou passe : tout rapporte.",
     reglages:{ tauxHeritage:100, bonusPorteur:0, decimales:0,
                capaciteActive:true, capaciteAffilies:2,
                plafondActif:false, plafondPartenaires:3, plafondBidirectionnel:true,
-               parisActifs:true, gainPari:3,
+               parisActifs:true, gainPari:3, abstentionActive:true,
                aveugleActif:false, aveugleDernieres:2 } },
 
   { cle:"competitif", nom:"Compétitif", icone:"trophee",
@@ -59,7 +60,7 @@ var PROFILS = [
     reglages:{ tauxHeritage:70, bonusPorteur:0, decimales:1,
                capaciteActive:true, capaciteAffilies:1,
                plafondActif:true, plafondPartenaires:3, plafondBidirectionnel:true,
-               parisActifs:true, gainPari:2,
+               parisActifs:true, gainPari:2, abstentionActive:true,
                aveugleActif:true, aveugleDernieres:2 } },
 
   { cle:"chaos", nom:"Chaos", icone:"impact",
@@ -67,7 +68,7 @@ var PROFILS = [
     reglages:{ tauxHeritage:100, bonusPorteur:2, decimales:0,
                capaciteActive:false, capaciteAffilies:2,
                plafondActif:false, plafondPartenaires:3, plafondBidirectionnel:true,
-               parisActifs:true, gainPari:5,
+               parisActifs:true, gainPari:5, abstentionActive:true,
                aveugleActif:true, aveugleDernieres:3 } }
 ];
 
@@ -151,6 +152,7 @@ var LIB_ACTION = {
   "ep-teinte":"le changement de teinte", "ep-image":"le changement d'image",
   "ep-image-vider":"le retrait de l'image",
   "declare-joue":"la déclaration", "declare-vide":"l'effacement des choix",
+  "declare-passe":"l'abstention", "passer-les-autres":"les abstentions",
   "choisir-porteur":"le choix du porteur", "choisir-pari":"le pari",
   "annuler-pari":"le retrait du pari",
   "statut":"le changement d'état du jeu", "lancer":"le lancement du jeu",
@@ -247,9 +249,11 @@ function normaliserEpreuve(ep){
     envies:null,  // ceux qui ont dit vouloir jouer avant l'ouverture des déclarations
     propose:null, // qui en a eu l'idée ; null = Fred l'a mis lui-même
     apporte:[],   // ceux qui l'apportent
+    abstentions:[], // ceux qui passent leur tour
     manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0
   }, ep || {});
   x.apporte = Array.isArray(x.apporte) ? x.apporte.slice() : [];
+  x.abstentions = Array.isArray(x.abstentions) ? x.abstentions.slice() : [];
   if (!Array.isArray(x.envies)) x.envies = x.statut === "a_venir" ? x.participants.slice() : [];
   // Un jeu tapé à la main, ou repris d'un fichier d'avant les pictogrammes,
   // n'a que la manette générique. On le reconnaît alors à son nom : le

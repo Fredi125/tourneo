@@ -43,7 +43,7 @@ le reste.
 
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
-node tests/moteur.mjs       # 293 vérifications de régression
+node tests/moteur.mjs       # 324 vérifications de régression
 python3 tests/relais.py     # 64 vérifications du relais
 ```
 

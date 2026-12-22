@@ -185,6 +185,7 @@ label.champ .aide{display:block;margin-top:6px;font-size:.77rem;color:var(--sour
 .pastille.jeu{background:var(--teinte-joue);color:var(--joue);border-color:var(--joue-pale)}
 .pastille.suit{background:var(--teinte-suit);color:var(--suit);border-color:var(--suit-pale)}
 .pastille.parie{background:var(--teinte-parie);color:var(--parie);border-color:var(--parie-pale)}
+.pastille.passe{background:var(--surface2);color:var(--texte);border-color:var(--ligne)}
 .pastille.absent{background:var(--teinte-alerte);color:var(--alerte);border-color:var(--alerte-pale)}
 .pastille.etat{background:var(--surface2);color:var(--sourdine);border-color:var(--ligne)}
 .pastille.etat.declarations{color:var(--encre);border-color:var(--encre-pale);background:var(--teinte-encre)}
@@ -235,7 +236,7 @@ table.matrice th:first-child,table.matrice td:first-child{text-align:left;positi
 table.matrice thead th{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sourdine);font-weight:700}
 table.matrice tbody tr:last-child td{border-bottom:none}
 table.matrice td.val{font-family:var(--mono);font-variant-numeric:tabular-nums}
-table.matrice td.herite{color:var(--suit)}
+table.matrice td.herite{color:var(--suit)} table.matrice td.passe{color:var(--sourdine)}
 table.matrice td.vide{color:var(--ligne)}
 table.matrice td.tot{color:var(--encre);font-weight:700}
 
@@ -251,6 +252,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .trio button.on-joue{background:var(--teinte-joue);border-color:var(--joue);color:var(--joue)}
 .trio button.on-suit{background:var(--teinte-suit);border-color:var(--suit);color:var(--suit)}
 .trio button.on-parie{background:var(--teinte-parie);border-color:var(--parie);color:var(--parie)}
+.trio button.on-passe{background:var(--surface2);border-color:var(--sourdine);color:var(--texte)}
 .trio button[disabled]{opacity:.35}
 .trio button .jeton{width:24px;height:24px;font-size:.64rem}
 .tronque{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -293,6 +295,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tuile-suiveur{display:flex;align-items:center;gap:11px;padding:10px 13px;background:var(--teinte-suit);
   border:1px solid var(--suit-pale);border-radius:10px;min-height:48px}
 .tuile-suiveur.paris{background:var(--teinte-parie);border-color:var(--parie-pale)}
+.tuile-suiveur.passe{background:var(--surface2);border-color:var(--ligne)}
 
 .manches{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px}
 .manche{min-height:40px;padding:8px 15px;border-radius:9px;border:1px solid var(--ligne-douce);
@@ -319,8 +322,8 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tete-regles{margin:24px 0 10px;align-items:center} .tete-regles .titre{margin:0}
 
 .regles{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:8px}
-@media (min-width:600px){.regles.trois{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:599px){.regles.trois .fin{grid-column:1/-1} .regles.ouvertes{grid-template-columns:1fr}}
+.regles.impair .fin{grid-column:1/-1}
+@media (max-width:599px){.regles.ouvertes{grid-template-columns:1fr}}
 .regle{--ton:var(--encre);display:flex;flex-direction:column;align-items:center;padding:16px 16px 15px;border-radius:18px;text-align:center;
   background:var(--surface);border:1px solid var(--ligne-douce);box-shadow:var(--ombre-carte)}
 .regle.large{grid-column:1/-1}
@@ -334,12 +337,16 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .barres i{width:100%;border-radius:9px 9px 3px 3px;background:var(--joue);transition:height .2s ease}
 .barres b{font-size:1.24rem;font-weight:800;color:var(--texte)} .barres span{font-size:.76rem;color:var(--sourdine)}
 .barres div:not(:first-child) i{background:color-mix(in srgb,var(--joue) 45%,var(--surface))}
-.passe{display:flex;align-items:center;gap:12px;font-size:1.5rem} .passe b{font-size:2.3rem;font-weight:800;letter-spacing:-.04em;line-height:1}
-.passe .gagne{color:var(--joue)} .passe span{color:var(--sourdine)}
+.echange{display:flex;align-items:center;gap:12px;font-size:1.5rem} .echange b{font-size:2.3rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.echange .gagne{color:var(--joue)} .echange span{color:var(--sourdine)}
 .places{display:inline-flex;gap:4px;margin-left:7px;vertical-align:middle}
 .places i,.ronds i{width:9px;height:9px;border-radius:50%;background:var(--ton)}
 .ronds{display:flex;font-size:2.3rem} .ronds b{line-height:1}
 .ronds i{width:30px;height:30px;border:3px solid var(--surface);margin-left:-9px;opacity:.55} .ronds i:first-child{margin-left:0;opacity:1}
+.regle.passe-tour{--ton:var(--sourdine)}
+.demi{display:flex;align-items:center;gap:14px} .demi b{font-size:2.3rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.demi i{display:flex;align-items:flex-end;width:34px;height:58px;border-radius:9px 9px 3px 3px;overflow:hidden;background:var(--surface2)}
+.demi u{width:100%;height:50%;background:var(--sourdine)}
 .jeux-fin{display:flex;gap:7px}
 .jeux-fin i{width:27px;height:35px;border-radius:6px;background:var(--encre)}
 .jeux-fin i.creux{background:repeating-linear-gradient(45deg,var(--encre-pale) 0 4px,var(--surface) 4px 8px);border:1px solid var(--encre-pale)}
@@ -362,7 +369,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 @media (max-width:560px){
   .facons{grid-template-columns:1fr} .facon{flex-direction:row;flex-wrap:wrap;text-align:left;gap:2px 14px;padding:13px 15px;display:grid;grid-template-columns:auto 1fr}
   .facon .rond{grid-row:1/3;width:48px;height:48px;margin:0} .facon b{align-self:end} .facon > span:last-child{align-self:start}
-  .regle{padding:14px 11px 13px} .passe b{font-size:1.9rem}
+  .regle{padding:14px 11px 13px} .echange b{font-size:1.9rem}
 }
 
 .avis{border-left:3px solid var(--encre);background:var(--teinte-encre);padding:10px 13px;border-radius:0 9px 9px 0;
@@ -512,6 +519,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tv-r .rg{font-family:var(--mono);font-weight:800;font-size:clamp(1rem,2vw,1.7rem);width:clamp(30px,3vw,50px);
   text-align:right;color:var(--encre)}
 .tv-r.suit .rg{color:var(--suit);font-size:clamp(.9rem,1.6vw,1.3rem)}
+.tv-r.passe{background:var(--surface2)} .tv-r.passe .rg,.tv-r.passe .pt{color:var(--sourdine)}
 .tv-r.parie .rg{color:var(--parie);font-size:clamp(.9rem,1.6vw,1.3rem)}
 .tv-r .nm{flex:1;min-width:0;font-weight:700;font-size:clamp(.95rem,2vw,1.6rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tv-r .pt{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(1.05rem,2.4vw,2rem)}
@@ -669,6 +677,7 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-choix.joue.actif{background:var(--joue);border-color:var(--joue)}
 .tel-choix.suit.actif{background:var(--suit);border-color:var(--suit)}
 .tel-choix.parie.actif{background:var(--parie);border-color:var(--parie)}
+.tel-choix.passe.actif{background:var(--sourdine);border-color:var(--sourdine)}
 .tel-choix.plein{background:var(--joue);border-color:var(--joue);color:var(--sur-encre)}
 .tel-choix.actif,.tel-choix.actif .t span{color:var(--sur-encre)}
 .tel-choix.bloque{border-style:dashed;border-color:var(--ligne);color:var(--sourdine)}

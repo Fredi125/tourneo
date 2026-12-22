@@ -66,7 +66,9 @@ function vueReglages(){
              : 'Tourneo &middot; fonctionne hors ligne, aucune donnée ne quitte l\'appareil.')+'</div>';
 }
 
-/* --- Les tuiles ------------------------------------------------------------ */
+/* --- Les tuiles ------------------------------------------------------------
+   Fermées, elles servent aussi aux téléphones : les joueurs lisent les règles
+   sur le même dessin que Fred, jamais sur une copie qui vieillirait. */
 function tuilesRegles(ouvert){
   var R = E.reglages, bareme = barmeAutoPour(5), sommet = bareme[0] || 1;
   var taux = Number(R.tauxHeritage) || 0, suivi = arrondir(sommet * taux / 100);
@@ -82,19 +84,19 @@ function tuilesRegles(ouvert){
   var h = tuile("joue large", "Jouer",
     '<div class="barres">'+bareme.map(function(v, i){
       return '<div><b class="chiffre">'+fmt(v)+'</b><i style="height:'+Math.max(6, Math.round(v / sommet * 74))+'px"></i><span>'+ordinal(i+1)+'</span></div>'; }).join("")+'</div>',
-    "Chacun selon sa place",
+    "Selon la place, ici à cinq",
     pas("premier", "Le premier", fmtPas(Number(R.ptsBase) + Number(R.ptsEtendue)))+pas("dernier", "Le dernier", fmtPas(R.ptsBase))+
     inter("ronds", "Points ronds", Number(R.decimales) === 0));
 
   h += tuile("suit", "Suivre",
-    '<div class="passe"><b class="chiffre gagne">'+fmt(sommet)+'</b><span aria-hidden="true">&#8594;</span><b class="chiffre">'+fmt(suivi)+'</b></div>',
+    '<div class="echange"><b class="chiffre gagne">'+fmt(sommet)+'</b><span aria-hidden="true">&#8594;</span><b class="chiffre">'+fmt(suivi)+'</b></div>',
     (taux === 100 ? "Les mêmes points" : taux+"&nbsp;% des points")+(places ? ", "+pluriel(places, "place") : ", sans limite")+
       '<span class="places">'+(places ? points(places) : '')+'</span>',
     pas("taux", "Part des points", taux+"&nbsp;%")+pas("places", "Places par joueur", places || "&#8734;")+
     pas("bonus", "Bonus à qui est suivi", "+"+fmtPas(R.bonusPorteur)));
 
   h += tuile("parie"+(R.parisActifs ? "" : " eteint"), "Deviner",
-    '<div class="passe">'+svgIcone("cible", 40)+'<b class="chiffre">'+(R.parisActifs ? "+"+fmtPas(R.gainPari) : "&#8212;")+'</b></div>',
+    '<div class="echange">'+svgIcone("cible", 40)+'<b class="chiffre">'+(R.parisActifs ? "+"+fmtPas(R.gainPari) : "&#8212;")+'</b></div>',
     R.parisActifs ? "Trouver le gagnant" : "Pas de paris",
     inter("parisActifs", "Les paris", R.parisActifs)+(R.parisActifs ? pas("pari", "Bon pronostic", "+"+fmtPas(R.gainPari)) : ""));
 
@@ -102,6 +104,12 @@ function tuilesRegles(ouvert){
     '<div class="ronds">'+(R.plafondActif ? points(1 + Math.min(8, Number(R.plafondPartenaires) || 0)) : '<b class="chiffre">&#8734;</b>')+'</div>',
     R.plafondActif ? pluriel(Number(R.plafondPartenaires) || 0, "coéquipier")+" au plus" : "On suit qui on veut",
     inter("plafondActif", "Limiter les équipes", R.plafondActif)+(R.plafondActif ? pas("equipe", "Coéquipiers", R.plafondPartenaires) : ""));
+
+  // « Selon la place » plus haut, la moitié du sommet ici : le même 10 aux deux.
+  if (ouvert || R.abstentionActive) h += tuile("passe-tour"+(R.abstentionActive ? "" : " eteint"), "Passer",
+    '<div class="demi"><b class="chiffre">'+(R.abstentionActive ? fmtPas(moitie(sommet)) : "0")+'</b><i><u'+(R.abstentionActive ? '' : ' style="height:0"')+'></u></i></div>',
+    R.abstentionActive ? "La moitié, sans jouer" : "Ne rien choisir ne donne rien",
+    inter("abstentionActive", "Passer son tour", R.abstentionActive));
 
   h += tuile("fin", "La fin",
     '<div class="jeux-fin">'+points(5, 5 - fin || -1)+'</div>',
@@ -112,7 +120,10 @@ function tuilesRegles(ouvert){
     inter("affiliationObligatoire", "Avertir si quelqu'un n'a rien choisi", R.affiliationObligatoire)+
     inter("chronoActif", "Chronométrer les jeux", R.chronoActif)+'</div>'+
     '<div class="egalite"><b>À égalité</b><span>jeux gagnés</span><span>meilleure manche</span><span>jeux joués</span></div></section>';
-  return '<div class="regles '+(ouvert ? 'ouvertes' : R.plafondActif ? 'quatre' : 'trois')+'">'+h+'</div>';
+  // Deux colonnes sous les barres. Un nombre impair laisserait un trou : la
+  // dernière tuile prend alors toute la largeur.
+  var petites = 3 + (ouvert || R.plafondActif ? 1 : 0) + (ouvert || R.abstentionActive ? 1 : 0);
+  return '<div class="regles'+(ouvert ? ' ouvertes' : '')+(petites % 2 ? ' impair' : '')+'">'+h+'</div>';
 }
 function fmtPas(n){ return String(arrondiPropre(Number(n) || 0)).replace(".", ","); }
 

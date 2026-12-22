@@ -90,7 +90,8 @@ var LIB_STATUT = { a_venir:"À venir", declarations:"Déclarations ouvertes", en
 function parPoints(r){
   return function(a, b){
     var va = r.parJoueur[a], vb = r.parJoueur[b];
-    return vb.pts - va.pts || (vb.role === "joue") - (va.role === "joue") || nomDe(a).localeCompare(nomDe(b),"fr");
+    // Passer son tour rapporte, mais ne classe pas : derrière tout le monde.
+    return (va.role === "abstient") - (vb.role === "abstient") || vb.pts - va.pts || (vb.role === "joue") - (va.role === "joue") || nomDe(a).localeCompare(nomDe(b),"fr");
   };
 }
 // Les trois premiers d'un jeu, participants et affiliés confondus. Un duel,
@@ -100,7 +101,7 @@ function podium(x, combien){
   return Object.keys(r.parJoueur)
     .filter(function(k){
       var v = r.parJoueur[k];
-      return v.pts !== null && (duel ? v.role === "joue" : v.role !== "parie");
+      return v.pts !== null && (duel ? v.role === "joue" : v.role === "joue" || v.role === "suit");
     })
     .sort(parPoints(r))
     .slice(0, combien || 3)

@@ -24,16 +24,16 @@ function mouvements(){
   return { epreuve:v, rangAvant:rangAvant };
 }
 
+// Ce que le jeu peut rapporter à qui gagne toutes ses manches, sans extra.
+function sommetEpreuve(ep){
+  var nbM = ep.cumul === "moyenne" ? 1 : Math.max(1, (ep.manches||[]).length);
+  return meilleurRang(ep, 2) * nbM;
+}
+// Annoncé avant la partie ; le compte final suit les manches vraiment jouées.
+function pointsPasse(ep){ return moitie(sommetEpreuve(ep) * (Number(ep.poids) || 1)); }
+
 function maxPointsEpreuve(ep){
-  var poids = Number(ep.poids) || 1, base;
-  if (ep.mode === "manuel"){
-    var b = (ep.baremeManuel||[]).map(Number).filter(function(x){ return !isNaN(x); });
-    base = b.length ? Math.max.apply(null, b) : 0;
-  } else {
-    base = (Number(E.reglages.ptsBase)||0) + (Number(E.reglages.ptsEtendue)||0);
-  }
-  var nbM = Math.max(1, (ep.manches||[]).length);
-  if (ep.cumul !== "moyenne") base = base * nbM;
+  var poids = Number(ep.poids) || 1, base = sommetEpreuve(ep);
   if (aEstrades(ep)) return base * poids;   // ni bonus au porteur, ni pari
   var cap = (E.reglages.capaciteActive && Number(E.reglages.capaciteAffilies) > 0)
     ? Number(E.reglages.capaciteAffilies) : 0;

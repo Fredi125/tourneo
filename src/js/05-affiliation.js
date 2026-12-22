@@ -81,6 +81,7 @@ function misesPossibles(ep, jid){
 function roleDans(ep, jid){
   if (ep.participants.indexOf(jid) !== -1) return "joue";
   if (ep.affiliations[jid]) return "suit";
+  if ((ep.abstentions || []).indexOf(jid) !== -1) return "abstient";
   return "absent";
 }
 
@@ -141,6 +142,23 @@ function retirerDeLaPartie(x, j){
   Object.keys(x.paris).forEach(function(q){ if (x.paris[q] === j) delete x.paris[q]; });
 }
 
+// Tout autre choix annule l'abstention : on ne peut pas passer et jouer.
+function revenir(x, j){ x.abstentions = x.abstentions.filter(function(q){ return q !== j; }); }
+
+/* Passer son tour : ni jouer, ni suivre, ni parier, et la moitié des points
+   quand même. Ça se dit avant la partie, comme le reste. */
+function declarerPasse(x, j){
+  var refus = refusVerrou(x);
+  if (refus) return refus;
+  if (!E.reglages.abstentionActive) return "On ne passe pas son tour ce soir.";
+  retirerDeLaPartie(x, j);
+  delete x.affiliations[j];
+  delete x.paris[j];
+  revenir(x, j);
+  x.abstentions.push(j);
+  return null;
+}
+
 function declarerJoue(x, j){
   var refus = refusVerrou(x);
   if (refus) return refus;
@@ -148,6 +166,7 @@ function declarerJoue(x, j){
   if (!placesLibres(x))
     return "Les "+x.places+" places sont prises : "+x.participants.map(nomDe).join(", ")+".";
   delete x.affiliations[j];
+  revenir(x, j);
   x.participants.push(j);
   if (x.paris[j] === j) delete x.paris[j];
   return null;
@@ -159,6 +178,7 @@ function declarerSuit(x, j, p){
   var blocage = blocageAffiliation(x, j, p);
   if (blocage) return blocage.texte;
   retirerDeLaPartie(x, j);
+  revenir(x, j);
   x.affiliations[j] = p;
   return null;
 }
@@ -170,6 +190,7 @@ function declarerPari(x, j, p){
   if (!E.reglages.parisActifs || aEstrades(x)) return "Pas de pari sur ce jeu.";
   if (p === j) return "On ne parie pas sur soi-même.";
   if (x.participants.indexOf(p) === -1) return nomDe(p)+" ne joue pas à ce jeu.";
+  revenir(x, j);
   x.paris[j] = p;
   return null;
 }
@@ -179,6 +200,7 @@ function declarerVide(x, j){
   retirerDeLaPartie(x, j);
   delete x.affiliations[j];
   delete x.paris[j];
+  revenir(x, j);
   return null;
 }
 
@@ -197,7 +219,7 @@ function ouvrirDeclarations(x){
   var voulus = x.envies.filter(function(j){ return trouverJoueur(j); });
   if (Number(x.places) > 0) voulus = voulus.slice(0, Number(x.places));
   x.participants = voulus;
-  x.envies = [];
+  x.envies = []; x.abstentions = [];
   var joue = function(j){ return voulus.indexOf(j) !== -1; };
   Object.keys(x.affiliations).forEach(function(a){ if (joue(a) || !joue(x.affiliations[a])) delete x.affiliations[a]; });
   Object.keys(x.paris).forEach(function(a){ if (!joue(x.paris[a]) || x.paris[a] === a) delete x.paris[a]; });

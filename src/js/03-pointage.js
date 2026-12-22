@@ -15,6 +15,15 @@ function pointsRang(ep, rang, N){
   return E.reglages.pointsEntiers ? Math.round(v) : v;
 }
 
+// Ce que touche le mieux classé. Un barème saisi à la main peut très bien
+// récompenser la troisième place : on prend le plus haut, pas le premier.
+function meilleurRang(ep, N){
+  if (ep.mode !== "manuel") return pointsRang(ep, 1, N);
+  return Math.max.apply(null, (ep.baremeManuel || []).map(Number).filter(function(v){ return !isNaN(v); }).concat(0));
+}
+// Le petit rien évite que 0,1 × 30 = 2,9999… fasse perdre un point.
+function moitie(n){ return Math.floor(n / 2 + 1e-9); }
+
 function barmeAutoPour(N){
   var out = [], n = Math.max(N, 1);
   for (var r = 1; r <= n; r++) out.push(pointsRang({mode:"auto"}, r, n));
@@ -42,11 +51,12 @@ function calculerEpreuve(ep){
   });
 
   // Points bruts d'épreuve, avant bonus et pondération.
-  var brut = {}, nbManches = {};
+  var brut = {}, nbManches = {}, sommet = 0;
   participants.forEach(function(j){ brut[j] = 0; nbManches[j] = 0; });
 
   manches.forEach(function(m){
     var N = participants.filter(function(j){ return m.rangs[j] > 0; }).length;
+    sommet += meilleurRang(ep, N);
     participants.forEach(function(j){
       var r = m.rangs[j] || 0;
       if (!r) return;
@@ -90,6 +100,16 @@ function calculerEpreuve(ep){
     parJoueur[aff] = { pts: ok ? arrondir(src * taux * poids) : null,
                        brut: src, bonus:0, manches:0,
                        role:"suit", porteur:port, pariSur:null, pariGagne:false, gainPari:0 };
+  });
+
+  // Passer son tour vaut la moitié de ce que le jeu pouvait rapporter, sur
+  // les manches vraiment jouées. Toujours arrondi vers le bas, même quand le
+  // reste se compte en dixièmes : c'est la règle, pas un affichage.
+  if (ep.cumul === "moyenne" && manches.length) sommet = sommet / manches.length;
+  (ep.abstentions || []).forEach(function(j){
+    if (!trouverJoueur(j) || parJoueur[j]) return;
+    parJoueur[j] = { pts: classee ? moitie(sommet * poids) : null, brut:0, bonus:0, manches:0,
+                     role:"abstient", porteur:null, pariSur:null, pariGagne:false, gainPari:0 };
   });
 
   // Les paris s'ajoutent par-dessus le rôle, quel qu'il soit. Dans un duel,
@@ -148,7 +168,7 @@ function criteresTous(exclureId){
       if (!c[jid]) return;
       var v = r.parJoueur[jid];
       if (v.pts === null) return;
-      if (v.pts > c[jid].meilleur) c[jid].meilleur = v.pts;
+      if (v.pts > c[jid].meilleur && v.role !== "abstient") c[jid].meilleur = v.pts;
       if (v.role === "joue") c[jid].joues++;
     });
   });

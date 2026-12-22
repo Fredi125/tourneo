@@ -200,6 +200,7 @@ label.champ .aide{display:block;margin-top:6px;font-size:.77rem;color:var(--sour
 .pastille.jeu{background:var(--teinte-joue);color:var(--joue);border-color:var(--joue-pale)}
 .pastille.suit{background:var(--teinte-suit);color:var(--suit);border-color:var(--suit-pale)}
 .pastille.parie{background:var(--teinte-parie);color:var(--parie);border-color:var(--parie-pale)}
+.pastille.passe{background:var(--surface2);color:var(--texte);border-color:var(--ligne)}
 .pastille.absent{background:var(--teinte-alerte);color:var(--alerte);border-color:var(--alerte-pale)}
 .pastille.etat{background:var(--surface2);color:var(--sourdine);border-color:var(--ligne)}
 .pastille.etat.declarations{color:var(--encre);border-color:var(--encre-pale);background:var(--teinte-encre)}
@@ -250,7 +251,7 @@ table.matrice th:first-child,table.matrice td:first-child{text-align:left;positi
 table.matrice thead th{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sourdine);font-weight:700}
 table.matrice tbody tr:last-child td{border-bottom:none}
 table.matrice td.val{font-family:var(--mono);font-variant-numeric:tabular-nums}
-table.matrice td.herite{color:var(--suit)}
+table.matrice td.herite{color:var(--suit)} table.matrice td.passe{color:var(--sourdine)}
 table.matrice td.vide{color:var(--ligne)}
 table.matrice td.tot{color:var(--encre);font-weight:700}
 
@@ -266,6 +267,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .trio button.on-joue{background:var(--teinte-joue);border-color:var(--joue);color:var(--joue)}
 .trio button.on-suit{background:var(--teinte-suit);border-color:var(--suit);color:var(--suit)}
 .trio button.on-parie{background:var(--teinte-parie);border-color:var(--parie);color:var(--parie)}
+.trio button.on-passe{background:var(--surface2);border-color:var(--sourdine);color:var(--texte)}
 .trio button[disabled]{opacity:.35}
 .trio button .jeton{width:24px;height:24px;font-size:.64rem}
 .tronque{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -308,6 +310,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tuile-suiveur{display:flex;align-items:center;gap:11px;padding:10px 13px;background:var(--teinte-suit);
   border:1px solid var(--suit-pale);border-radius:10px;min-height:48px}
 .tuile-suiveur.paris{background:var(--teinte-parie);border-color:var(--parie-pale)}
+.tuile-suiveur.passe{background:var(--surface2);border-color:var(--ligne)}
 
 .manches{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px}
 .manche{min-height:40px;padding:8px 15px;border-radius:9px;border:1px solid var(--ligne-douce);
@@ -334,8 +337,8 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tete-regles{margin:24px 0 10px;align-items:center} .tete-regles .titre{margin:0}
 
 .regles{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:8px}
-@media (min-width:600px){.regles.trois{grid-template-columns:repeat(3,1fr)}}
-@media (max-width:599px){.regles.trois .fin{grid-column:1/-1} .regles.ouvertes{grid-template-columns:1fr}}
+.regles.impair .fin{grid-column:1/-1}
+@media (max-width:599px){.regles.ouvertes{grid-template-columns:1fr}}
 .regle{--ton:var(--encre);display:flex;flex-direction:column;align-items:center;padding:16px 16px 15px;border-radius:18px;text-align:center;
   background:var(--surface);border:1px solid var(--ligne-douce);box-shadow:var(--ombre-carte)}
 .regle.large{grid-column:1/-1}
@@ -349,12 +352,16 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .barres i{width:100%;border-radius:9px 9px 3px 3px;background:var(--joue);transition:height .2s ease}
 .barres b{font-size:1.24rem;font-weight:800;color:var(--texte)} .barres span{font-size:.76rem;color:var(--sourdine)}
 .barres div:not(:first-child) i{background:color-mix(in srgb,var(--joue) 45%,var(--surface))}
-.passe{display:flex;align-items:center;gap:12px;font-size:1.5rem} .passe b{font-size:2.3rem;font-weight:800;letter-spacing:-.04em;line-height:1}
-.passe .gagne{color:var(--joue)} .passe span{color:var(--sourdine)}
+.echange{display:flex;align-items:center;gap:12px;font-size:1.5rem} .echange b{font-size:2.3rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.echange .gagne{color:var(--joue)} .echange span{color:var(--sourdine)}
 .places{display:inline-flex;gap:4px;margin-left:7px;vertical-align:middle}
 .places i,.ronds i{width:9px;height:9px;border-radius:50%;background:var(--ton)}
 .ronds{display:flex;font-size:2.3rem} .ronds b{line-height:1}
 .ronds i{width:30px;height:30px;border:3px solid var(--surface);margin-left:-9px;opacity:.55} .ronds i:first-child{margin-left:0;opacity:1}
+.regle.passe-tour{--ton:var(--sourdine)}
+.demi{display:flex;align-items:center;gap:14px} .demi b{font-size:2.3rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.demi i{display:flex;align-items:flex-end;width:34px;height:58px;border-radius:9px 9px 3px 3px;overflow:hidden;background:var(--surface2)}
+.demi u{width:100%;height:50%;background:var(--sourdine)}
 .jeux-fin{display:flex;gap:7px}
 .jeux-fin i{width:27px;height:35px;border-radius:6px;background:var(--encre)}
 .jeux-fin i.creux{background:repeating-linear-gradient(45deg,var(--encre-pale) 0 4px,var(--surface) 4px 8px);border:1px solid var(--encre-pale)}
@@ -377,7 +384,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 @media (max-width:560px){
   .facons{grid-template-columns:1fr} .facon{flex-direction:row;flex-wrap:wrap;text-align:left;gap:2px 14px;padding:13px 15px;display:grid;grid-template-columns:auto 1fr}
   .facon .rond{grid-row:1/3;width:48px;height:48px;margin:0} .facon b{align-self:end} .facon > span:last-child{align-self:start}
-  .regle{padding:14px 11px 13px} .passe b{font-size:1.9rem}
+  .regle{padding:14px 11px 13px} .echange b{font-size:1.9rem}
 }
 
 .avis{border-left:3px solid var(--encre);background:var(--teinte-encre);padding:10px 13px;border-radius:0 9px 9px 0;
@@ -527,6 +534,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tv-r .rg{font-family:var(--mono);font-weight:800;font-size:clamp(1rem,2vw,1.7rem);width:clamp(30px,3vw,50px);
   text-align:right;color:var(--encre)}
 .tv-r.suit .rg{color:var(--suit);font-size:clamp(.9rem,1.6vw,1.3rem)}
+.tv-r.passe{background:var(--surface2)} .tv-r.passe .rg,.tv-r.passe .pt{color:var(--sourdine)}
 .tv-r.parie .rg{color:var(--parie);font-size:clamp(.9rem,1.6vw,1.3rem)}
 .tv-r .nm{flex:1;min-width:0;font-weight:700;font-size:clamp(.95rem,2vw,1.6rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tv-r .pt{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(1.05rem,2.4vw,2rem)}
@@ -684,6 +692,7 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-choix.joue.actif{background:var(--joue);border-color:var(--joue)}
 .tel-choix.suit.actif{background:var(--suit);border-color:var(--suit)}
 .tel-choix.parie.actif{background:var(--parie);border-color:var(--parie)}
+.tel-choix.passe.actif{background:var(--sourdine);border-color:var(--sourdine)}
 .tel-choix.plein{background:var(--joue);border-color:var(--joue);color:var(--sur-encre)}
 .tel-choix.actif,.tel-choix.actif .t span{color:var(--sur-encre)}
 .tel-choix.bloque{border-style:dashed;border-color:var(--ligne);color:var(--sourdine)}
@@ -1119,6 +1128,7 @@ function reglagesDefaut(){
     plafondActif: false, plafondPartenaires: 3, plafondBidirectionnel: true,
     affiliationObligatoire: true,
     parisActifs: true, gainPari: 3,
+    abstentionActive: true,
     aveugleActif: false, aveugleDernieres: 2,
     chronoActif: false
   };
@@ -1133,11 +1143,11 @@ function reglagesDefaut(){
    qu'il faut expliquer, n'arrive qu'avec les autres ou sur demande. */
 var PROFILS = [
   { cle:"simple", nom:"Simple", icone:"manette",
-    note:"Joue, suis ou devine : tout rapporte.",
+    note:"Joue, suis, devine ou passe : tout rapporte.",
     reglages:{ tauxHeritage:100, bonusPorteur:0, decimales:0,
                capaciteActive:true, capaciteAffilies:2,
                plafondActif:false, plafondPartenaires:3, plafondBidirectionnel:true,
-               parisActifs:true, gainPari:3,
+               parisActifs:true, gainPari:3, abstentionActive:true,
                aveugleActif:false, aveugleDernieres:2 } },
 
   { cle:"competitif", nom:"Compétitif", icone:"trophee",
@@ -1145,7 +1155,7 @@ var PROFILS = [
     reglages:{ tauxHeritage:70, bonusPorteur:0, decimales:1,
                capaciteActive:true, capaciteAffilies:1,
                plafondActif:true, plafondPartenaires:3, plafondBidirectionnel:true,
-               parisActifs:true, gainPari:2,
+               parisActifs:true, gainPari:2, abstentionActive:true,
                aveugleActif:true, aveugleDernieres:2 } },
 
   { cle:"chaos", nom:"Chaos", icone:"impact",
@@ -1153,7 +1163,7 @@ var PROFILS = [
     reglages:{ tauxHeritage:100, bonusPorteur:2, decimales:0,
                capaciteActive:false, capaciteAffilies:2,
                plafondActif:false, plafondPartenaires:3, plafondBidirectionnel:true,
-               parisActifs:true, gainPari:5,
+               parisActifs:true, gainPari:5, abstentionActive:true,
                aveugleActif:true, aveugleDernieres:3 } }
 ];
 
@@ -1237,6 +1247,7 @@ var LIB_ACTION = {
   "ep-teinte":"le changement de teinte", "ep-image":"le changement d'image",
   "ep-image-vider":"le retrait de l'image",
   "declare-joue":"la déclaration", "declare-vide":"l'effacement des choix",
+  "declare-passe":"l'abstention", "passer-les-autres":"les abstentions",
   "choisir-porteur":"le choix du porteur", "choisir-pari":"le pari",
   "annuler-pari":"le retrait du pari",
   "statut":"le changement d'état du jeu", "lancer":"le lancement du jeu",
@@ -1333,9 +1344,11 @@ function normaliserEpreuve(ep){
     envies:null,  // ceux qui ont dit vouloir jouer avant l'ouverture des déclarations
     propose:null, // qui en a eu l'idée ; null = Fred l'a mis lui-même
     apporte:[],   // ceux qui l'apportent
+    abstentions:[], // ceux qui passent leur tour
     manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0
   }, ep || {});
   x.apporte = Array.isArray(x.apporte) ? x.apporte.slice() : [];
+  x.abstentions = Array.isArray(x.abstentions) ? x.abstentions.slice() : [];
   if (!Array.isArray(x.envies)) x.envies = x.statut === "a_venir" ? x.participants.slice() : [];
   // Un jeu tapé à la main, ou repris d'un fichier d'avant les pictogrammes,
   // n'a que la manette générique. On le reconnaît alors à son nom : le
@@ -1373,6 +1386,15 @@ function pointsRang(ep, rang, N){
   return E.reglages.pointsEntiers ? Math.round(v) : v;
 }
 
+// Ce que touche le mieux classé. Un barème saisi à la main peut très bien
+// récompenser la troisième place : on prend le plus haut, pas le premier.
+function meilleurRang(ep, N){
+  if (ep.mode !== "manuel") return pointsRang(ep, 1, N);
+  return Math.max.apply(null, (ep.baremeManuel || []).map(Number).filter(function(v){ return !isNaN(v); }).concat(0));
+}
+// Le petit rien évite que 0,1 × 30 = 2,9999… fasse perdre un point.
+function moitie(n){ return Math.floor(n / 2 + 1e-9); }
+
 function barmeAutoPour(N){
   var out = [], n = Math.max(N, 1);
   for (var r = 1; r <= n; r++) out.push(pointsRang({mode:"auto"}, r, n));
@@ -1400,11 +1422,12 @@ function calculerEpreuve(ep){
   });
 
   // Points bruts d'épreuve, avant bonus et pondération.
-  var brut = {}, nbManches = {};
+  var brut = {}, nbManches = {}, sommet = 0;
   participants.forEach(function(j){ brut[j] = 0; nbManches[j] = 0; });
 
   manches.forEach(function(m){
     var N = participants.filter(function(j){ return m.rangs[j] > 0; }).length;
+    sommet += meilleurRang(ep, N);
     participants.forEach(function(j){
       var r = m.rangs[j] || 0;
       if (!r) return;
@@ -1448,6 +1471,16 @@ function calculerEpreuve(ep){
     parJoueur[aff] = { pts: ok ? arrondir(src * taux * poids) : null,
                        brut: src, bonus:0, manches:0,
                        role:"suit", porteur:port, pariSur:null, pariGagne:false, gainPari:0 };
+  });
+
+  // Passer son tour vaut la moitié de ce que le jeu pouvait rapporter, sur
+  // les manches vraiment jouées. Toujours arrondi vers le bas, même quand le
+  // reste se compte en dixièmes : c'est la règle, pas un affichage.
+  if (ep.cumul === "moyenne" && manches.length) sommet = sommet / manches.length;
+  (ep.abstentions || []).forEach(function(j){
+    if (!trouverJoueur(j) || parJoueur[j]) return;
+    parJoueur[j] = { pts: classee ? moitie(sommet * poids) : null, brut:0, bonus:0, manches:0,
+                     role:"abstient", porteur:null, pariSur:null, pariGagne:false, gainPari:0 };
   });
 
   // Les paris s'ajoutent par-dessus le rôle, quel qu'il soit. Dans un duel,
@@ -1506,7 +1539,7 @@ function criteresTous(exclureId){
       if (!c[jid]) return;
       var v = r.parJoueur[jid];
       if (v.pts === null) return;
-      if (v.pts > c[jid].meilleur) c[jid].meilleur = v.pts;
+      if (v.pts > c[jid].meilleur && v.role !== "abstient") c[jid].meilleur = v.pts;
       if (v.role === "joue") c[jid].joues++;
     });
   });
@@ -1602,16 +1635,16 @@ function mouvements(){
   return { epreuve:v, rangAvant:rangAvant };
 }
 
+// Ce que le jeu peut rapporter à qui gagne toutes ses manches, sans extra.
+function sommetEpreuve(ep){
+  var nbM = ep.cumul === "moyenne" ? 1 : Math.max(1, (ep.manches||[]).length);
+  return meilleurRang(ep, 2) * nbM;
+}
+// Annoncé avant la partie ; le compte final suit les manches vraiment jouées.
+function pointsPasse(ep){ return moitie(sommetEpreuve(ep) * (Number(ep.poids) || 1)); }
+
 function maxPointsEpreuve(ep){
-  var poids = Number(ep.poids) || 1, base;
-  if (ep.mode === "manuel"){
-    var b = (ep.baremeManuel||[]).map(Number).filter(function(x){ return !isNaN(x); });
-    base = b.length ? Math.max.apply(null, b) : 0;
-  } else {
-    base = (Number(E.reglages.ptsBase)||0) + (Number(E.reglages.ptsEtendue)||0);
-  }
-  var nbM = Math.max(1, (ep.manches||[]).length);
-  if (ep.cumul !== "moyenne") base = base * nbM;
+  var poids = Number(ep.poids) || 1, base = sommetEpreuve(ep);
   if (aEstrades(ep)) return base * poids;   // ni bonus au porteur, ni pari
   var cap = (E.reglages.capaciteActive && Number(E.reglages.capaciteAffilies) > 0)
     ? Number(E.reglages.capaciteAffilies) : 0;
@@ -1729,6 +1762,7 @@ function misesPossibles(ep, jid){
 function roleDans(ep, jid){
   if (ep.participants.indexOf(jid) !== -1) return "joue";
   if (ep.affiliations[jid]) return "suit";
+  if ((ep.abstentions || []).indexOf(jid) !== -1) return "abstient";
   return "absent";
 }
 
@@ -1789,6 +1823,23 @@ function retirerDeLaPartie(x, j){
   Object.keys(x.paris).forEach(function(q){ if (x.paris[q] === j) delete x.paris[q]; });
 }
 
+// Tout autre choix annule l'abstention : on ne peut pas passer et jouer.
+function revenir(x, j){ x.abstentions = x.abstentions.filter(function(q){ return q !== j; }); }
+
+/* Passer son tour : ni jouer, ni suivre, ni parier, et la moitié des points
+   quand même. Ça se dit avant la partie, comme le reste. */
+function declarerPasse(x, j){
+  var refus = refusVerrou(x);
+  if (refus) return refus;
+  if (!E.reglages.abstentionActive) return "On ne passe pas son tour ce soir.";
+  retirerDeLaPartie(x, j);
+  delete x.affiliations[j];
+  delete x.paris[j];
+  revenir(x, j);
+  x.abstentions.push(j);
+  return null;
+}
+
 function declarerJoue(x, j){
   var refus = refusVerrou(x);
   if (refus) return refus;
@@ -1796,6 +1847,7 @@ function declarerJoue(x, j){
   if (!placesLibres(x))
     return "Les "+x.places+" places sont prises : "+x.participants.map(nomDe).join(", ")+".";
   delete x.affiliations[j];
+  revenir(x, j);
   x.participants.push(j);
   if (x.paris[j] === j) delete x.paris[j];
   return null;
@@ -1807,6 +1859,7 @@ function declarerSuit(x, j, p){
   var blocage = blocageAffiliation(x, j, p);
   if (blocage) return blocage.texte;
   retirerDeLaPartie(x, j);
+  revenir(x, j);
   x.affiliations[j] = p;
   return null;
 }
@@ -1818,6 +1871,7 @@ function declarerPari(x, j, p){
   if (!E.reglages.parisActifs || aEstrades(x)) return "Pas de pari sur ce jeu.";
   if (p === j) return "On ne parie pas sur soi-même.";
   if (x.participants.indexOf(p) === -1) return nomDe(p)+" ne joue pas à ce jeu.";
+  revenir(x, j);
   x.paris[j] = p;
   return null;
 }
@@ -1827,6 +1881,7 @@ function declarerVide(x, j){
   retirerDeLaPartie(x, j);
   delete x.affiliations[j];
   delete x.paris[j];
+  revenir(x, j);
   return null;
 }
 
@@ -1845,7 +1900,7 @@ function ouvrirDeclarations(x){
   var voulus = x.envies.filter(function(j){ return trouverJoueur(j); });
   if (Number(x.places) > 0) voulus = voulus.slice(0, Number(x.places));
   x.participants = voulus;
-  x.envies = [];
+  x.envies = []; x.abstentions = [];
   var joue = function(j){ return voulus.indexOf(j) !== -1; };
   Object.keys(x.affiliations).forEach(function(a){ if (joue(a) || !joue(x.affiliations[a])) delete x.affiliations[a]; });
   Object.keys(x.paris).forEach(function(a){ if (!joue(x.paris[a]) || x.paris[a] === a) delete x.paris[a]; });
@@ -2578,7 +2633,8 @@ var LIB_STATUT = { a_venir:"À venir", declarations:"Déclarations ouvertes", en
 function parPoints(r){
   return function(a, b){
     var va = r.parJoueur[a], vb = r.parJoueur[b];
-    return vb.pts - va.pts || (vb.role === "joue") - (va.role === "joue") || nomDe(a).localeCompare(nomDe(b),"fr");
+    // Passer son tour rapporte, mais ne classe pas : derrière tout le monde.
+    return (va.role === "abstient") - (vb.role === "abstient") || vb.pts - va.pts || (vb.role === "joue") - (va.role === "joue") || nomDe(a).localeCompare(nomDe(b),"fr");
   };
 }
 // Les trois premiers d'un jeu, participants et affiliés confondus. Un duel,
@@ -2588,7 +2644,7 @@ function podium(x, combien){
   return Object.keys(r.parJoueur)
     .filter(function(k){
       var v = r.parJoueur[k];
-      return v.pts !== null && (duel ? v.role === "joue" : v.role !== "parie");
+      return v.pts !== null && (duel ? v.role === "joue" : v.role === "joue" || v.role === "suit");
     })
     .sort(parPoints(r))
     .slice(0, combien || 3)
@@ -2689,7 +2745,9 @@ function vueReglages(){
              : 'Tourneo &middot; fonctionne hors ligne, aucune donnée ne quitte l\'appareil.')+'</div>';
 }
 
-/* --- Les tuiles ------------------------------------------------------------ */
+/* --- Les tuiles ------------------------------------------------------------
+   Fermées, elles servent aussi aux téléphones : les joueurs lisent les règles
+   sur le même dessin que Fred, jamais sur une copie qui vieillirait. */
 function tuilesRegles(ouvert){
   var R = E.reglages, bareme = barmeAutoPour(5), sommet = bareme[0] || 1;
   var taux = Number(R.tauxHeritage) || 0, suivi = arrondir(sommet * taux / 100);
@@ -2705,19 +2763,19 @@ function tuilesRegles(ouvert){
   var h = tuile("joue large", "Jouer",
     '<div class="barres">'+bareme.map(function(v, i){
       return '<div><b class="chiffre">'+fmt(v)+'</b><i style="height:'+Math.max(6, Math.round(v / sommet * 74))+'px"></i><span>'+ordinal(i+1)+'</span></div>'; }).join("")+'</div>',
-    "Chacun selon sa place",
+    "Selon la place, ici à cinq",
     pas("premier", "Le premier", fmtPas(Number(R.ptsBase) + Number(R.ptsEtendue)))+pas("dernier", "Le dernier", fmtPas(R.ptsBase))+
     inter("ronds", "Points ronds", Number(R.decimales) === 0));
 
   h += tuile("suit", "Suivre",
-    '<div class="passe"><b class="chiffre gagne">'+fmt(sommet)+'</b><span aria-hidden="true">&#8594;</span><b class="chiffre">'+fmt(suivi)+'</b></div>',
+    '<div class="echange"><b class="chiffre gagne">'+fmt(sommet)+'</b><span aria-hidden="true">&#8594;</span><b class="chiffre">'+fmt(suivi)+'</b></div>',
     (taux === 100 ? "Les mêmes points" : taux+"&nbsp;% des points")+(places ? ", "+pluriel(places, "place") : ", sans limite")+
       '<span class="places">'+(places ? points(places) : '')+'</span>',
     pas("taux", "Part des points", taux+"&nbsp;%")+pas("places", "Places par joueur", places || "&#8734;")+
     pas("bonus", "Bonus à qui est suivi", "+"+fmtPas(R.bonusPorteur)));
 
   h += tuile("parie"+(R.parisActifs ? "" : " eteint"), "Deviner",
-    '<div class="passe">'+svgIcone("cible", 40)+'<b class="chiffre">'+(R.parisActifs ? "+"+fmtPas(R.gainPari) : "&#8212;")+'</b></div>',
+    '<div class="echange">'+svgIcone("cible", 40)+'<b class="chiffre">'+(R.parisActifs ? "+"+fmtPas(R.gainPari) : "&#8212;")+'</b></div>',
     R.parisActifs ? "Trouver le gagnant" : "Pas de paris",
     inter("parisActifs", "Les paris", R.parisActifs)+(R.parisActifs ? pas("pari", "Bon pronostic", "+"+fmtPas(R.gainPari)) : ""));
 
@@ -2725,6 +2783,12 @@ function tuilesRegles(ouvert){
     '<div class="ronds">'+(R.plafondActif ? points(1 + Math.min(8, Number(R.plafondPartenaires) || 0)) : '<b class="chiffre">&#8734;</b>')+'</div>',
     R.plafondActif ? pluriel(Number(R.plafondPartenaires) || 0, "coéquipier")+" au plus" : "On suit qui on veut",
     inter("plafondActif", "Limiter les équipes", R.plafondActif)+(R.plafondActif ? pas("equipe", "Coéquipiers", R.plafondPartenaires) : ""));
+
+  // « Selon la place » plus haut, la moitié du sommet ici : le même 10 aux deux.
+  if (ouvert || R.abstentionActive) h += tuile("passe-tour"+(R.abstentionActive ? "" : " eteint"), "Passer",
+    '<div class="demi"><b class="chiffre">'+(R.abstentionActive ? fmtPas(moitie(sommet)) : "0")+'</b><i><u'+(R.abstentionActive ? '' : ' style="height:0"')+'></u></i></div>',
+    R.abstentionActive ? "La moitié, sans jouer" : "Ne rien choisir ne donne rien",
+    inter("abstentionActive", "Passer son tour", R.abstentionActive));
 
   h += tuile("fin", "La fin",
     '<div class="jeux-fin">'+points(5, 5 - fin || -1)+'</div>',
@@ -2735,7 +2799,10 @@ function tuilesRegles(ouvert){
     inter("affiliationObligatoire", "Avertir si quelqu'un n'a rien choisi", R.affiliationObligatoire)+
     inter("chronoActif", "Chronométrer les jeux", R.chronoActif)+'</div>'+
     '<div class="egalite"><b>À égalité</b><span>jeux gagnés</span><span>meilleure manche</span><span>jeux joués</span></div></section>';
-  return '<div class="regles '+(ouvert ? 'ouvertes' : R.plafondActif ? 'quatre' : 'trois')+'">'+h+'</div>';
+  // Deux colonnes sous les barres. Un nombre impair laisserait un trou : la
+  // dernière tuile prend alors toute la largeur.
+  var petites = 3 + (ouvert || R.plafondActif ? 1 : 0) + (ouvert || R.abstentionActive ? 1 : 0);
+  return '<div class="regles'+(ouvert ? ' ouvertes' : '')+(petites % 2 ? ' impair' : '')+'">'+h+'</div>';
 }
 function fmtPas(n){ return String(arrondiPropre(Number(n) || 0)).replace(".", ","); }
 
@@ -3074,7 +3141,7 @@ function vueMoyenne(){
 
   return h + '<div class="petit sourdine" style="margin-top:8px">'+
     'Un jeu ne compte que si le joueur y a marqué, d\'une façon ou d\'une autre : en jouant, '+
-    'en suivant quelqu\'un ou en pariant juste.</div>';
+    'en suivant quelqu\'un, en pariant juste ou en passant son tour.</div>';
 }
 
 function vueCeSoir(){
@@ -3189,12 +3256,12 @@ function vueCeSoir(){
           jouees.map(function(x){
             var d = r.detail[x.id];
             if (!d || d.pts === null) return '<td class="val vide">&middot;</td>';
-            var suit = d.role === "suit";
-            return '<td class="val'+(suit?' herite':'')+'" title="'+(suit?'Hérité de '+esc(nomDe(d.porteur)):'')+'">'+
+            var suit = d.role === "suit", passe = d.role === "abstient";
+            return '<td class="val'+(suit?' herite':passe?' passe':'')+'" title="'+(suit?'Hérité de '+esc(nomDe(d.porteur)):passe?'A passé son tour':'')+'">'+
               (suit?'&#8627;':'')+fmt(d.pts)+'</td>';
           }).join("")+'<td class="val tot">'+fmt(r.total)+'</td></tr>';
       }).join("")+'</tbody></table></div>'+
-      '<div class="petit sourdine" style="margin-top:8px">&#8627; = points hérités d\'un porteur.</div>';
+      '<div class="petit sourdine" style="margin-top:8px">&#8627; = points hérités d\'un porteur. En gris : a passé son tour.</div>';
   }
 
   h += '<div class="carte" style="margin-top:16px"><div class="rangee" style="gap:9px;flex-wrap:wrap">'+
@@ -3303,7 +3370,8 @@ function blocPrix(){
 function resumeInscrits(x){
   var n = Object.keys(x.affiliations).length;
   return pluriel(x.participants.length, aEstrades(x) ? "joueur" : "inscrit")+', '+
-         (aEstrades(x) ? n+' dans les estrades' : pluriel(n, "affilié"));
+         (aEstrades(x) ? n+' dans les estrades' : pluriel(n, "affilié"))+
+         (x.abstentions.length ? ', '+pluriel(x.abstentions.length, "abstention") : '');
 }
 
 // Ce qu'un jeu replié dit de lui en une ligne : assez pour le reconnaître
@@ -3364,7 +3432,9 @@ function carteJeu(x){
     var sans = E.joueurs.filter(function(j){ return roleDans(x, j.id) === "absent" && !x.paris[j.id]; });
     if (sans.length && E.reglages.affiliationObligatoire)
       h += '<div class="avis grave" style="margin-top:13px">'+(estrades ? 'N\'ont pas choisi qui encourager : ' : 'Sans camp ni pari : ')+
-           sans.map(function(j){ return esc(j.nom); }).join(", ")+'. Ces joueurs marqueront 0 pour ce jeu.</div>';
+           sans.map(function(j){ return esc(j.nom); }).join(", ")+'. Ces joueurs marqueront 0 pour ce jeu.'+
+           (E.reglages.abstentionActive ? '<div><button class="btn mini" style="margin-top:9px" data-act="passer-les-autres" data-ep="'+x.id+'">'+
+             (sans.length > 1 ? 'Ils passent leur tour' : esc(sans[0].nom)+' passe son tour')+' : +'+pointsPasse(x)+'</button></div>' : '')+'</div>';
     if (estradesASuggerer(x))
       h += '<div class="avis info" style="margin-top:13px">Ils ne sont que '+(x.participants.length===2?'deux':'trois')+' à jouer. '+
         'Ouvrez les estrades : chacun choisit qui il encourage et touche ses points, sans limite de places ni de coéquipiers. '+
@@ -3446,6 +3516,12 @@ function carteJeu(x){
       }).join("")+'</div>';
   }
 
+  var passent = x.abstentions.filter(trouverJoueur);
+  if (passent.length) h += '<div class="etiq" style="margin:15px 0 8px">Passent leur tour</div><div class="pile">'+passent.map(function(a){
+    var v = res.parJoueur[a];
+    return '<div class="tuile-suiveur passe">'+jeton(a)+'<span style="flex:1;min-width:0;font-weight:600;font-size:.9rem">'+esc(nomDe(a))+'</span>'+
+      (v && v.pts !== null ? '<span class="chiffre" style="font-weight:700">'+fmt(v.pts)+'</span>' : '')+'</div>'; }).join("")+'</div>';
+
   h += '<div class="petit sourdine" style="margin-top:11px">'+N+' joueur'+(N>1?'s':'')+' classé'+(N>1?'s':'')+
        ' sur '+parts.length+' dans cette manche. Les égalités sont permises : donnez le même rang à deux joueurs.</div>';
   // Une fois la manche classée, clôturer est le geste suivant : la rangée
@@ -3480,9 +3556,13 @@ function carteDeclaration(x, j){
     Object.keys(x.affiliations).forEach(function(k){ if (x.affiliations[k] === j.id) n++; });
     var cap = (!estrades && E.reglages.capaciteActive && Number(E.reglages.capaciteAffilies) > 0) ? Number(E.reglages.capaciteAffilies) : null;
     etat = '<span class="pastille jeu">joue'+(n ? (estrades ? ' &middot; '+pluriel(n, "partisan") : ' &middot; porte '+n+(cap?'/'+cap:'')) : '')+'</span>';
-  } else etat = '<span class="pastille absent">sans camp</span>';
+  } else if (role === "abstient") etat = '<span class="pastille passe">passe son tour : +'+pointsPasse(x)+'</span>';
+  else etat = '<span class="pastille absent">sans camp</span>';
   if (pari && E.reglages.parisActifs) etat += ' <span class="pastille parie">mise sur '+esc(nomDe(pari))+'</span>';
 
+  // On garde le bouton pour qui a déjà passé, même si Fred vient de l'interdire.
+  var passe = E.reglages.abstentionActive || role === "abstient"
+    ? '<button class="'+(role==="abstient"?"on-passe":"")+'" data-act="declare-passe" data-ep="'+x.id+'" data-j="'+j.id+'">Passe</button>' : '';
   var h = '<div class="carte-joueur '+(role==="joue"?"joue":(role==="suit"?"suit":""))+'">'+
     '<div class="rangee" style="gap:10px;margin-bottom:10px;flex-wrap:wrap">'+ jeton(j.id)+
     '<span style="font-weight:700;font-size:.93rem;flex:1;min-width:0">'+esc(j.nom)+'</span>'+etat+'</div>';
@@ -3492,12 +3572,12 @@ function carteDeclaration(x, j){
     // n'a à ouvrir une liste pour dire « moi, c'est Ariane ».
     var camps = role === "joue" ? [] : x.participants;
     var joue = role === "joue" || placesLibres(x) > 0;
-    h += '<div class="trio" style="grid-template-columns:repeat('+Math.max(1, camps.length + (joue ? 1 : 0))+',1fr)">'+
+    h += '<div class="trio" style="grid-template-columns:repeat('+Math.max(1, camps.length + (joue ? 1 : 0) + (passe ? 1 : 0))+',1fr)">'+
       (joue ? '<button class="'+(role==="joue"?"on-joue":"")+'" data-act="declare-joue" data-ep="'+x.id+'" data-j="'+j.id+'">Joue</button>' : '')+
       camps.map(function(p){
         return '<button class="'+(x.affiliations[j.id]===p?"on-suit":"")+'" data-act="choisir-porteur" data-ep="'+x.id+'" data-j="'+j.id+'" data-p="'+p+'" '+
-          'aria-label="'+esc(j.nom)+' encourage '+esc(nomDe(p))+'">'+jeton(p)+'<span class="tronque">'+esc(nomDe(p))+'</span></button>'; }).join("")+'</div>';
-  } else h += '<div class="trio">'+
+          'aria-label="'+esc(j.nom)+' encourage '+esc(nomDe(p))+'">'+jeton(p)+'<span class="tronque">'+esc(nomDe(p))+'</span></button>'; }).join("")+passe+'</div>';
+  } else h += '<div class="trio"'+(passe ? ' style="grid-template-columns:repeat(4,1fr)"' : '')+'>'+
     '<button class="'+(role==="joue"?"on-joue":"")+'" data-act="declare-joue" data-ep="'+x.id+'" data-j="'+j.id+'">Joue</button>'+
     '<button class="'+(role==="suit"||ouvertPorteur?"on-suit":"")+'" data-act="ouvrir-porteur" data-ep="'+x.id+'" data-j="'+j.id+'">'+
       (role==="suit"?"Suit &#9662;":"Suit")+'</button>'+
@@ -3505,7 +3585,7 @@ function carteDeclaration(x, j){
       ? '<button class="'+(pari||ouvertPari?"on-parie":"")+'" data-act="ouvrir-pari" data-ep="'+x.id+'" data-j="'+j.id+'">'+
         (pari?"Parie &#9662;":"Parie")+'</button>'
       : '<button disabled>Parie</button>')+
-    '</div>';
+    passe+'</div>';
 
   if (role !== "absent" || pari)
     h += '<div style="margin-top:9px"><button class="btn lien" data-act="declare-vide" data-ep="'+x.id+'" data-j="'+j.id+'">Effacer ses choix</button></div>';
@@ -3807,10 +3887,11 @@ function tvDerniere(x){
   if (!liste.length) return '<div class="tv-vide">Résultats à venir.</div>';
   return '<div class="tv-liste">' + liste.slice(0,12).map(function(jid, i){
     var v = r.parJoueur[jid];
-    var cls = v.role === "suit" ? " suit" : (v.role === "parie" ? " parie" : "");
-    var marque = v.role === "suit" ? "&#8627;" : (v.role === "parie" ? "&#9733;" : String(i+1));
+    var cls = v.role === "suit" ? " suit" : (v.role === "parie" ? " parie" : v.role === "abstient" ? " passe" : "");
+    var marque = v.role === "suit" ? "&#8627;" : (v.role === "parie" ? "&#9733;" : v.role === "abstient" ? "&#8211;" : String(i+1));
     var note = "";
     if (v.role === "suit") note = ' <span class="sourdine" style="font-weight:400">'+(aEstrades(x) ? "a encouragé " : "a suivi ")+esc(nomDe(v.porteur))+'</span>';
+    else if (v.role === "abstient") note = ' <span class="sourdine" style="font-weight:400">a passé son tour</span>';
     else if (v.role === "parie") note = ' <span class="sourdine" style="font-weight:400">pronostic gagnant</span>';
     else if (v.gainPari) note = ' <span class="sourdine" style="font-weight:400">+'+fmt(v.gainPari)+' pronostic</span>';
     else if (v.bonus) note = ' <span class="sourdine" style="font-weight:400">+'+fmt(v.bonus)+' porteur</span>';
@@ -4461,6 +4542,7 @@ function traiterClic(a, b){
       E.epreuves.forEach(function(x){
         x.participants = x.participants.filter(function(q){ return q !== j.id; });
         x.manches.forEach(function(mm){ delete mm.rangs[j.id]; reindexerRangs(mm); });
+        x.abstentions = x.abstentions.filter(function(q){ return q !== j.id; });
         delete x.affiliations[j.id];
         delete x.paris[j.id];
         Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === j.id) delete x.affiliations[q]; });
@@ -4541,6 +4623,14 @@ function traiterClic(a, b){
       nom = declarerJoue(e, j);
       fermerPanneaux();
       if (nom) motifRefus = { ep:e.id, j:j, texte:nom };
+      break;
+    case "declare-passe":
+      declarerPasse(e, b.getAttribute("data-j"));
+      fermerPanneaux();
+      break;
+    case "passer-les-autres":
+      E.joueurs.forEach(function(q){ if (roleDans(e, q.id) === "absent" && !e.paris[q.id]) declarerPasse(e, q.id); });
+      fermerPanneaux();
       break;
     case "declare-vide":
       declarerVide(e, b.getAttribute("data-j"));
@@ -4714,7 +4804,7 @@ function traiterClic(a, b){
       E.defis = []; E.prixRemis = false; E.soiree = id();
       E.propositions = []; E.preparation = true;
       E.epreuves.forEach(function(x){
-        x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.apporte = [];
+        x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.apporte = []; x.abstentions = [];
         if (x.propose) x.propose = "";     // l'idée est à la maison ; ses auteurs repartent à zéro
         x.affiliations = {}; x.paris = {};
         x.manches = [{ id:id(), rangs:{} }]; x.rangFin = 0; x.debutA = 0; x.finA = 0;
@@ -5447,13 +5537,13 @@ function recevoir(r){
    relais d'après le code du téléphone, jamais par la demande elle-même.
    Retourne null, ou le motif du refus. */
 var ACTION_GESTE = { envie:"envie", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
-                     vide:"declare-vide", propose:"proposer", apporte:"apport", "propose-retire":"prop-ecarter", defier:"defi-lancer", "defi-oui":"defi-oui",
+                     passe:"declare-passe", vide:"declare-vide", propose:"proposer", apporte:"apport", "propose-retire":"prop-ecarter", defier:"defi-lancer", "defi-oui":"defi-oui",
                      "defi-non":"defi-non", "defi-retirer":"defi-retirer", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri" };
 function traiterGeste(g){
   var j = trouverJoueur(g.j);
   if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
   var davance = g.type === "envie" || g.type === "apporte";
-  var surJeu = davance || ["joue","suit","parie","vide"].indexOf(g.type) !== -1;
+  var surJeu = davance || ["joue","suit","parie","passe","vide"].indexOf(g.type) !== -1;
   var x = !surJeu ? null : davance ? jeuOuPropose(String(g.ep)) : ep(String(g.ep));
   if (surJeu && !x) return "Ce jeu n'est plus au programme.";
 
@@ -5463,6 +5553,7 @@ function traiterGeste(g){
     case "joue":  refus = declarerJoue(x, j.id); break;
     case "suit":  refus = declarerSuit(x, j.id, String(g.p)); break;
     case "parie": refus = declarerPari(x, j.id, g.p ? String(g.p) : null); break;
+    case "passe": refus = declarerPasse(x, j.id); break;
     case "vide":  refus = declarerVide(x, j.id); break;
     case "propose":        refus = proposer(j.id, g.val, g.p === "1", g.cle); break;
     case "apporte":        refus = declarerApport(x, j.id, !!g.val); break;
@@ -5725,11 +5816,14 @@ function vueTelephone(moi){
 
   if (aVenir.length) h += entete(soireeCommencee() ? "À venir" : "C'est décidé", soireeCommencee() ? "Ce qui s'en vient." : "Au programme.", "Dis ce qui te tente : tu seras inscrit dès l'ouverture.")+
     '<div class="tel-liste">'+aVenir.map(function(x){ return telAVenir(x, moi); }).join("")+'</div>';
+  // Avant la soirée, on veut savoir comment ça marche ; ensuite, on veut
+  // d'abord savoir où on en est.
+  if (!soireeCommencee()) h += telRegles();
   if (!tel.enFile && (!LIGNE || tel.etat === "ok")) h += telLancerDefi(moi);
   if (finis.length) h += entete("Déjà joué", "Ce que tu as fait.")+
     '<div class="tel-liste">'+finis.map(function(x){ return telFini(x, moi); }).join("")+'</div>';
 
-  h += telClassement(moi) + telProfil(moi);
+  h += telClassement(moi) + (soireeCommencee() ? telRegles() : "") + telProfil(moi);
   if (tel.message) h += '<div class="tel-message'+(tel.bon ? ' bon' : '')+'" role="alert">'+esc(tel.message)+'</div>';
   return h;
 }
@@ -5783,6 +5877,7 @@ function telChoix(x, moi){
   var suivi = partisansDe(x, moi.id).length;
   var dit = role === "joue" ? "Tu joues"+(suivi ? ", et "+pluriel(suivi, "personne")+" "+(suivi>1?"comptent":"compte")+" sur toi." : ".")
           : role === "suit" ? (estrades ? "Tu encourages "+nomDe(porteur)+"." : "Tu suis "+nomDe(porteur)+".")
+          : role === "abstient" ? "Tu passes ton tour : "+pluriel(pointsPasse(x), "point")+" quand même."
           : pari ? "Tu mises sur "+nomDe(pari)+", sans plus."
           : "Tu n'as pas encore choisi.";
   var h = '<section class="carte tel-carte">'+telTeteJeu(x)+
@@ -5813,6 +5908,10 @@ function telChoix(x, moi){
         return telBouton({ type:pari===p.id?"pari-retire":"parie", ep:x.id, p:p.id, jid:p.id, cle:"parie"+x.id+p.id, ton:"parie", actif:pari===p.id, titre:p.nom });
       }).join("")+'</div>';
   }
+  // Toujours en dernier : c'est permis, ce n'est pas l'invitation.
+  if (E.reglages.abstentionActive || role === "abstient")
+    h += '<h3>Pas cette fois ?</h3><div class="tel-grille" style="margin-top:9px">'+telBouton({ type:"passe", ep:x.id, cle:"passe"+x.id, ton:"passe", actif:role==="abstient",
+      titre:"Je passe mon tour", note:pluriel(pointsPasse(x), "point")+", sans jouer ni choisir" })+'</div>';
   if (aChoisi(x, moi.id))
     h += '<button class="btn lien" data-tel="vide" data-ep="'+esc(x.id)+'" data-cle="vide'+esc(x.id)+'">Effacer mon choix</button>';
   return h + '</section>';
@@ -5833,7 +5932,8 @@ function telEnJeu(x, moi){
   } else if (role === "joue"){
     var n = partisansDe(x, moi.id).length;
     h += '<p class="tel-dit">'+(n ? pluriel(n, "personne")+" "+(n>1?"sont":"est")+" derrière toi. Bonne partie !" : "C'est à toi. Bonne partie !")+'</p>';
-  } else h += '<p class="tel-aide">'+(pari ? "" : "Tu regardes celle-ci. Rien à perdre, rien à gagner.")+'</p>';
+  } else if (role === "abstient") h += '<p class="tel-dit">Tu passes ton tour : '+pluriel(pointsPasse(x), "point")+' à la fin du jeu.</p>';
+  else h += '<p class="tel-aide">'+(pari ? "" : "Tu regardes celle-ci. Rien à perdre, rien à gagner.")+'</p>';
   if (pari && E.reglages.parisActifs && !estrades) h += '<p class="tel-aide">Ta mise : '+esc(nomDe(pari))+'.</p>';
 
   if (res.classee) h += '<div class="tel-podium">'+podium(x, 3).map(function(o,i){
@@ -5955,6 +6055,7 @@ function telFini(x, moi){
         var o = calculerEpreuve(x).parJoueur[p]; return o && o.pts !== null && p !== moi.id && o.brut > v.brut; }).length;
       texte = v.pts === null ? "Tu as joué, sans rang" : "Tu as joué, "+ordinal(devant+1)+" sur "+x.participants.length;
     } else if (v.role === "suit") texte = (aEstrades(x) ? "Tu as encouragé " : "Tu as suivi ")+nomDe(v.porteur);
+    else if (v.role === "abstient") texte = "Tu as passé ton tour";
     else texte = v.pariGagne ? "Pronostic réussi" : "Pronostic raté";
     if (v.pariGagne && v.role !== "parie") texte += ", pronostic réussi";
     pts = v.pts === null ? "&#8212;" : (v.pts > 0 ? "+" : "")+fmt(v.pts);
@@ -5972,6 +6073,8 @@ function telClassement(moi){
       '<span class="t"><b>'+esc(r.joueur.nom)+'</b></span><span class="chiffre tel-pts">'+fmt(r.total)+'</span></div>';
   }).join("")+'</div>';
 }
+
+function telRegles(){ return entete("Les règles", "Comment ça compte.") + tuilesRegles(false); }
 
 function telProfil(moi){
   var actuelle = String(moi.couleur).toUpperCase();

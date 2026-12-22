@@ -69,6 +69,7 @@ function traiterClic(a, b){
       E.epreuves.forEach(function(x){
         x.participants = x.participants.filter(function(q){ return q !== j.id; });
         x.manches.forEach(function(mm){ delete mm.rangs[j.id]; reindexerRangs(mm); });
+        x.abstentions = x.abstentions.filter(function(q){ return q !== j.id; });
         delete x.affiliations[j.id];
         delete x.paris[j.id];
         Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === j.id) delete x.affiliations[q]; });
@@ -149,6 +150,14 @@ function traiterClic(a, b){
       nom = declarerJoue(e, j);
       fermerPanneaux();
       if (nom) motifRefus = { ep:e.id, j:j, texte:nom };
+      break;
+    case "declare-passe":
+      declarerPasse(e, b.getAttribute("data-j"));
+      fermerPanneaux();
+      break;
+    case "passer-les-autres":
+      E.joueurs.forEach(function(q){ if (roleDans(e, q.id) === "absent" && !e.paris[q.id]) declarerPasse(e, q.id); });
+      fermerPanneaux();
       break;
     case "declare-vide":
       declarerVide(e, b.getAttribute("data-j"));
@@ -322,7 +331,7 @@ function traiterClic(a, b){
       E.defis = []; E.prixRemis = false; E.soiree = id();
       E.propositions = []; E.preparation = true;
       E.epreuves.forEach(function(x){
-        x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.apporte = [];
+        x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.apporte = []; x.abstentions = [];
         if (x.propose) x.propose = "";     // l'idée est à la maison ; ses auteurs repartent à zéro
         x.affiliations = {}; x.paris = {};
         x.manches = [{ id:id(), rangs:{} }]; x.rangFin = 0; x.debutA = 0; x.finA = 0;
