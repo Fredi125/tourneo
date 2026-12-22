@@ -9,7 +9,7 @@ Bibliothèque standard seulement. Le rôle de l'écran principal et ceux des
 téléphones sont joués ici ; les règles du tournoi, elles, sont dans
 tests/moteur.mjs.
 """
-import http.client, json, pathlib, sys, tempfile, threading, time
+import base64, http.client, http.server, json, pathlib, sys, tempfile, threading, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "outils"))
 import serveur as S
@@ -160,7 +160,7 @@ verifie("la clé ne s'écrit que pour son propriétaire", ((pathlib.Path(dossier
 soiree = {"nom": "N"}
 r = ligne("POST", "/api/hote/publier", {"session": "A", "prise": True, "etat": soiree, "codes": {"CA": "a"}, "direct": {},
           "invitation": "INV", "prive": {"archives": [1]}}, CLE)[1]
-verifie("l'organisateur publie avec sa clé", r == {"ok": True, "v": 1}, r)
+verifie("l'organisateur publie avec sa clé", r == {"ok": True, "v": 1, "manque": []}, r)
 verifie("l'invitation montre le programme", ligne("GET", "/api/invite/programme?i=INV")[1] == {"etat": soiree, "file": []})
 ligne("POST", "/api/hote/publier", {"session": "A", "invitation": "INV", "code": "K7RM"}, CLE)
 r = [ligne("POST", "/api/invite/code", {"code": c})[1] for c in (" k7-rm", "K7RN", "", None, "K7RMX")]
@@ -194,11 +194,23 @@ verifie("et on s'y inscrit", ligne("POST", "/api/joueur/geste", {"code": code, "
 t = json.dumps([r, ligne("GET", "/api/joueur/suivre?code=CA&e=-1&d=-1")[1], ligne("GET", "/api/invite/programme?i=INV")[1]])
 verifie("sans que le code de quiconque circule", '"code"' not in t and code not in t and "archives" not in t, t)
 
+W = "data:image/webp;base64," + base64.b64encode(b"image").decode()
+R1, R2 = "@AAAAAAAAAAAA", "@BBBBBBBBBBBB"
+r = ligne("POST", "/api/hote/publier", {"session": "A", "refs": [R1, R2], "images": {R1: W, R2: "data:text/html;base64,QQ==", "../x": W}}, CLE)[1]
+verifie("une image se range, un faux est refusé", r["manque"] == [R2] and list(srv.relais.images) == [R1], r)
+s, corps, r = ligne("GET", "/api/image/AAAAAAAAAAAA", brut=True)
+verifie("elle se lit sans clé, comme une page l'affiche", s == 200 and corps == "image" and r.getheader("Content-Type") == "image/webp" and "immutable" in r.getheader("Cache-Control"))
+verifie("une référence inconnue ne donne rien", ligne("GET", "/api/image/CCCCCCCCCCCC", brut=True)[0] == 404)
+verifie("un joueur ne peut pas en déposer", ligne("POST", "/api/hote/publier", {"session": "A", "refs": [R2], "images": {R2: W}})[0] == 403)
+
 srv.shutdown(); srv.server_close(); srv.relais.garder()
 srv = allumer()
+verifie("les images survivent au redémarrage", srv.relais.images == {R1: W})
 r = ligne("GET", "/api/hote/reprendre", cle=CLE)[1]
 verifie("un redémarrage n'oublie rien", r["etat"] == soiree and r["codes"] == {"CA": "a"} and r["prive"] == {"archives": [1]} and r["v"] == 1, r)
 ligne("POST", "/api/hote/publier", {"session": "B", "prise": True, "etat": soiree, "codes": {"CA": "a"}}, CLE)
+ligne("POST", "/api/hote/publier", {"session": "B", "refs": []}, CLE)
+verifie("une image dont plus personne ne se sert s'en va", srv.relais.images == {})
 f1 = ligne("GET", "/api/hote/ecouter?session=B&v=-1", cle=CLE)[1]["file"]
 verifie("la file attend l'écran principal, dans l'ordre", [(g["type"], g.get("val")) for g in f1] ==
         [("inscription", None), ("envie", True), ("envie", True), ("cri", "Yé"), ("propose", "Catan"), ("envie", True)]
@@ -243,6 +255,42 @@ verifie("/admin mène à la porte", s == 302 and r.getheader("Location") == "/#a
 verifie("une soirée illisible est mise de côté, pas effacée", S.Coffre(dossier.name).lire() == {}
         and (pathlib.Path(dossier.name) / "soiree.abimee.json").exists())
 srv.shutdown()
+
+# ── L'outil des jaquettes, contre une fausse archive : aucune vraie image ici ──
+print("\nJaquettes")
+import jaquettes as J
+
+PNG = J.PNG + b"vrai"
+
+
+class Archive(http.server.BaseHTTPRequestHandler):
+    fichiers = {"/a/N64/Named_Boxarts/Un%20(USA).png": PNG, "/b/N64/Named_Boxarts/Deux%20(USA).png": b"Trois _ Quatre (USA).png",
+                "/b/N64/Named_Boxarts/Trois%20_%20Quatre%20(USA).png": PNG + b"4", "/a/N64/Named_Boxarts/Page.png": b"<html>"}
+
+    def do_GET(self):
+        d = self.fichiers.get(self.path.replace("%28", "(").replace("%29", ")"))
+        self.send_response(200 if d else 404); self.end_headers(); self.wfile.write(d or b"")
+
+    def log_message(self, *a):
+        pass
+
+
+faux = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Archive)
+threading.Thread(target=faux.serve_forever, daemon=True).start()
+ici = [f"http://127.0.0.1:{faux.server_port}/{x}/{{console}}/{{genre}}/{{titre}}.png" for x in "ab"]
+
+
+def jaquette(titre):
+    return J.chercher("N64", "Named_Boxarts", titre, ici)
+
+
+jeux = J.catalogue()
+verifie("les titres se lisent dans le catalogue", len(jeux) >= 90 and ("Mario Kart 64", "Nintendo - Nintendo 64", "Mario Kart 64 (USA)") in jeux, len(jeux))
+verifie("la première source d'abord", jaquette("Un (USA)") == PNG)
+verifie("la seconde sinon, en suivant les renvois", jaquette("Deux (USA)") == PNG + b"4")
+verifie("les signes interdits sont remplacés comme chez RetroArch", jaquette("Trois & Quatre (USA)") == PNG + b"4")
+verifie("une page d'erreur n'est pas une jaquette", jaquette("Page") is None and jaquette("Rien") is None)
+faux.shutdown()
 
 print("\n" + "─" * 58)
 if echecs:

@@ -65,6 +65,7 @@ window.addEventListener("storage", function(e){
     if (avant !== direct.adresse + direct.presents.join()) rendreTV(); else majBravos();
     return;
   }
+  if (e.key === CLE_IMAGES){ images = null; if (MIROIR) rendreTV(); return; }
   if (e.key !== CLE) return;
   charger();
   if (MIROIR) rendreTV(); else rendre();
@@ -82,6 +83,7 @@ if (!TELEPHONE){
   charger();
   if (MIROIR){ lireDirect(); ouvrirTV(); }
   else {
+    elaguerImages();
     if (HOTE) surveillerLaMain();
     if (HOTE && LIGNE){
       if (ADMIN) history.replaceState(null, "", "/");     // déjà entré

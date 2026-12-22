@@ -238,9 +238,9 @@ points est un projet, pas une amélioration.
 
 - **Un framework.** Le rendu complet suffit largement à douze joueurs et
   le projet n'a aucune dépendance. C'est un atout, pas une dette.
-- **Plus de jeux au catalogue.** Vingt-six, c'est déjà plus que ce qui
-  sera joué en trois soirées.
-- **Des visuels officiels de jeux.** Voir `CLAUDE.md`, invariant n°2.
+- **Des jeux solo ou coopératifs au catalogue.** Tourneo compare des gens.
+- **Des visuels officiels de jeux dans le dépôt.** Fred apporte les siens ;
+  voir `CLAUDE.md`, invariant n°2.
 - **Un abonnement, un compte, une synchronisation infonuagique.** Hors
   sujet pour cette application.
 - **Toute forme de transaction.** Prix, achat intégré, version « pro »,

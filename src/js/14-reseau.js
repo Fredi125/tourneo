@@ -77,11 +77,13 @@ function publier(prise){
   E.joueurs.forEach(function(j){ codes[codeDe(j.id)] = j.id; });
   var empreinte = JSON.stringify([etat, codes]);
   var plus = LIGNE ? supplementEnLigne(prise) : null;
-  if (!prise && empreinte === lien.publie && !plus) return;
+  var paquet = paquetImages();
+  if (!prise && empreinte === lien.publie && !plus && !paquet.poids) return;
   bravosPublies = JSON.stringify(direct.bravos);
   etiqueterClameur();
-  envoyer(Object.assign({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur } }, plus),
-          function(r){ lien.publie = empreinte; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
+  envoyer(Object.assign({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur },
+                          refs:paquet.refs, images:paquet.images }, plus),
+          function(r){ lien.publie = empreinte; if (imagesRecues(paquet, r.manque)) lien.sale = true; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
 }
 function envoyer(corps, fait){
   lien.enCours = true; lien.sale = false;
@@ -127,7 +129,7 @@ function ecouterTelephones(){
     if (lien.instance !== r.instance){
       var premiere = lien.instance === null;
       lien.instance = r.instance;
-      if (!premiere){ lien.publie = null; publier(true); }
+      if (!premiere){ lien.publie = null; oublierConfiees(); publier(true); }
     } else if (r.releve){ lien.ecoute = false; changerLien("releve"); return; }
     lien.v = r.v;
     recevoir(r);

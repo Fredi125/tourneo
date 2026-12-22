@@ -131,15 +131,23 @@ l'allure d'une autre, en vue d'une liaison entre les deux. Son auteur a
 préféré qu'on ne réutilise pas son style ; Fred a choisi une direction
 propre parmi plusieurs maquettes, et tout a été refait d'un coup : la
 palette, le nom des jetons, l'en-tête de section, la mise en page sur
-grand écran, les 29 aperçus. Rien de l'ancienne allure ne doit revenir
+grand écran, tous les aperçus. Rien de l'ancienne allure ne doit revenir
 par commodité — `CLAUDE.md`, section 4, dit quoi précisément, et le test
 `Charte visuelle` le vérifie.
 
 **Les aperçus sont imprimés à une encre.** Chaque photo est ramenée au
 gris, puis encrée à la couleur de sa famille sur papier blanc. C'est ce
-qui fait d'une grille de vingt-six photos venues de partout une seule
-planche. Les six encres vivent à deux endroits — `PRESETS` côté
+qui fait d'une grille de cinquante photos venues de partout une seule
+planche. Les sept encres vivent à deux endroits — `PRESETS` côté
 application, `FAMILLES` côté générateur — et doivent bouger ensemble.
+
+**Des jaquettes comme RetroArch, sans qu'aucune entre au dépôt.** Fred
+voulait les vraies boîtes et un catalogue qui s'habille seul. Le dépôt est
+public : il porte donc les titres exacts et l'outil, pas les images. L'outil
+imite l'arborescence de RetroArch, si bien que l'application n'apprend à lire
+qu'un seul rangement, le sien comme celui d'un vrai RetroArch. L'archive
+principale répondait 404 partout le jour où ç'a été écrit ; l'outil se
+rabat sur le dépôt GitHub d'où elle se remplit.
 
 **Un relais, pas un serveur d'application.** Fred a demandé que chacun
 accède à son profil par un code QR. Le plan prévoyait une application
@@ -196,8 +204,8 @@ synchronise par l'événement `storage`, qui exige la même origine. En
 `file://` les navigateurs sont inégaux. En HTTPS depuis le VPS, ça marche.
 À tester en vrai avant de compter dessus le soir de la soirée.
 
-**Le poids du fichier.** 490 ko dont 237 ko d'images. Les 26 photos
-pèsent un peu plus depuis qu'elles sont imprimées à l'encre : des
+**Le poids du fichier.** 1 060 ko dont environ 660 ko d'images, depuis que
+le catalogue compte 180 jeux. Les photos pèsent un peu plus depuis qu'elles sont imprimées à l'encre : des
 aplats saturés se compriment moins bien qu'une image sombre. Acceptable pour
 une application locale mise en cache une fois. Les photos sont déjà
 lissées, ramenées à 256 px et encodées en JPEG ; le prochain levier

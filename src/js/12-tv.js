@@ -95,6 +95,9 @@ function rendreTV(choisi){
                  { duration:560, easing:"cubic-bezier(.2,.7,.3,1)" });
     });
   }
+  // La capture du jeu baigne le fond, assez pâle pour ne rien cacher.
+  var decor = document.getElementById("tv-decor"), src = p && p.ep ? vueDe(p.ep.ecran) : "";
+  if (decor.getAttribute("src") !== src){ decor.hidden = !src; if (src) decor.src = src; else decor.removeAttribute("src"); }
   var id = p ? p.id : null;
   if (choisi || id !== panneauMontre){ panneauMontre = id; relancerProgres(); }
 }

@@ -1,5 +1,11 @@
 # Vos visuels à vous
 
+**Plus simple depuis :** dans Tourneo, *Jeux → Ajouter un jeu → Mes images →
+Choisir un dossier*. Ça marche aussi en ligne, sans rien reconstruire, et ce
+dossier-ci peut y être choisi tel quel. Pour les jaquettes des jeux vidéo,
+`jaquettes.bat` à la racine. Ce qui suit reste vrai si vous préférez les
+embarquer dans votre propre `tourneo.html`.
+
 Ce dossier est **ignoré par git**. Ce que vous y déposez reste sur votre
 machine : ça n'est jamais versionné, jamais poussé, jamais distribué.
 Seul ce mode d'emploi est suivi par le dépôt.
@@ -25,7 +31,7 @@ Formats acceptés : `.jpg`, `.jpeg`, `.png`, `.webp`.
 **Une seule dépendance : `python -m pip install pillow`.** Un visuel
 personnel se compose sans SVG, donc sans `cairosvg` — la bibliothèque
 native Cairo qu'il réclame n'est pas fournie avec Python sous Windows.
-Sans elle, le générateur laisse les 29 aperçus versionnés tels quels,
+Sans elle, le générateur laisse les aperçus versionnés tels quels,
 ce qui est exactement ce qu'on veut : ils sont déjà justes.
 
 ```
@@ -52,7 +58,7 @@ n'a plus de raison d'être sur une tuile blanche.
 
 L'aperçu fabriqué ne remplace pas celui du dépôt : il est écrit à part,
 dans `assets/apercus/perso/`, lui aussi ignoré par git. `outils/build.py`
-le préfère au moment d'assembler le fichier unique. Les 29 aperçus libres
+le préfère au moment d'assembler le fichier unique. Les aperçus libres
 de droit restent intacts, et `git status` reste propre.
 
 Retirez le fichier, relancez le script : son aperçu personnel est effacé
@@ -61,5 +67,5 @@ et le jeu retrouve sa photo libre de droit. Rien n'est perdu.
 ## Sans toucher aux fichiers
 
 Pour une seule soirée, plus court encore : engrenage du jeu → **Utiliser
-une image**. La photo est recadrée en 128 px et rangée dans le navigateur,
+une image**. La photo est réduite et rangée dans le navigateur,
 pas dans le dépôt. Aucune reconstruction nécessaire.

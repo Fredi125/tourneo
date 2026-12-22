@@ -76,6 +76,8 @@ function adopterSoiree(r){
   if (r.prive){
     if (Array.isArray(r.prive.archives)) ecrireArchives(r.prive.archives);
     if (r.prive.invitation && r.prive.invitation.code) poserInvitation(r.prive.invitation);
+    // Seulement les références : les images elles-mêmes sont sur le serveur.
+    if (r.prive.images){ lireImages().noms = r.prive.images; garderImages(); }
   }
   adopterClameur(r.direct && r.direct.clameur);
   memoriser(avant, "reprise");
@@ -86,7 +88,7 @@ function adopterSoiree(r){
    les reçoit. On ne les renvoie que si elles ont changé. */
 var privePublie = null;
 function supplementEnLigne(prise){
-  var inv = lireInvitation(), prive = { archives:lireArchives(), invitation:inv }, h = hacher(JSON.stringify(prive));
+  var inv = lireInvitation(), prive = { archives:lireArchives(), invitation:inv, images:lireImages().noms }, h = hacher(JSON.stringify(prive));
   var plus = {};
   if (prise || h !== privePublie){ plus.prive = prive; plus.invitation = inv.ouverte ? inv.code : ""; plus.code = inv.ouverte ? inv.court : ""; plus.h = h; }
   if (file.faits.length) plus.faits = file.faits.slice();
@@ -286,7 +288,7 @@ function quitterCetAppareil(){
   if (lien.etat !== "ok" || lien.enCours){ alert("Le lien avec le serveur est coupé : ce qui est ici n'y est peut-être pas encore. Réessayez une fois le lien revenu."); return; }
   if (!confirm("Oublier la soirée sur cet appareil ?\n\nElle reste sur le serveur. Il faudra votre lien d'organisateur pour la rouvrir.")) return;
   clearTimeout(minuterieSauvegarde);
-  [CLE, CLE_ARCHIVES, CLE_CODES, CLE_DIRECT, CLE_CLAMEUR, CLE_INVITATION, CLE_ACCORD, CLE_ORGANISATEUR].forEach(function(k){ Stockage.effacer(k); });
+  [CLE, CLE_ARCHIVES, CLE_CODES, CLE_DIRECT, CLE_CLAMEUR, CLE_IMAGES, CLE_INVITATION, CLE_ACCORD, CLE_ORGANISATEUR].forEach(function(k){ Stockage.effacer(k); });
   location.reload();
 }
 

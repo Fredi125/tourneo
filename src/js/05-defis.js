@@ -25,7 +25,7 @@ function jeuxDefiables(){
     var k = cleNom(x.nom);
     if (vus[k]) return;
     vus[k] = 1;
-    out.push({ nom:x.nom, icone:x.icone, teinte:x.teinte, image:x.image || "" });
+    out.push({ nom:x.nom, icone:x.icone, teinte:x.teinte, image:x.image || "", ecran:x.ecran || "" });
   });
   return out;
 }
@@ -78,7 +78,7 @@ function repondreDefi(did, oui, qui){
   var jeu = jeuxDefiables().filter(function(g){ return g.nom === d.jeu; })[0] ||
             { nom:d.jeu, icone:"trophee", teinte:"#6D5BD0", image:"" };
   var x = normaliserEpreuve({
-    id:id(), nom:"Défi : "+jeu.nom, icone:jeu.icone, teinte:jeu.teinte, image:jeu.image, blasonManuel:true,
+    id:id(), nom:"Défi : "+jeu.nom, icone:jeu.icone, teinte:jeu.teinte, image:jeu.image, ecran:jeu.ecran || "", blasonManuel:true,
     poids:POIDS_DEFI, places:2, envies:[d.de, d.a], defi:{ de:d.de, a:d.a }
   });
   // À chaud : il passe devant ce qui n'a pas commencé.

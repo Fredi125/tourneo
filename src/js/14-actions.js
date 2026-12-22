@@ -82,22 +82,33 @@ function traiterClic(a, b){
       champ = document.getElementById("nouvelle-epreuve");
       nom = (champ.value||"").trim();
       if (!nom){ champ.focus(); return; }
-      p = normaliserEpreuve({ id:id(), nom:nom });
-      E.epreuves.push(p);
-      champ.value = "";
+      nom = nom.slice(0, LONGUEUR_JEU);
+      p = auProgramme(cleNom(nom));
+      if (!p){ p = jeuDepuisNom(nom); E.epreuves.push(p); }
+      champ.value = ""; chercheJeu = "";
       choixPreset = false; epreuveOuverte = p.id;
       break;
-    case "ouvrir-preset": choixPreset = true; epreuveOuverte = null; break;
-    case "fermer-preset": choixPreset = false; break;
+    case "ouvrir-preset": choixPreset = true; epreuveOuverte = null; chercheJeu = ""; bilanImages = null; imagesOuvertes = false; rendre(); window.scrollTo(0,0); return;
+    case "fermer-preset": choixPreset = false; rendre(); window.scrollTo(0,0); return;
     case "ajouter-preset":
-      k = Math.max(1, Number(b.getAttribute("data-manches")) || 1);
-      m = [];
-      for (i=0;i<k;i++) m.push({ id:id(), rangs:{} });
-      E.epreuves.push(normaliserEpreuve({
-        id:id(), nom:b.getAttribute("data-nom"), icone:b.getAttribute("data-icone"),
-        poids:Number(b.getAttribute("data-poids"))||1, teinte:b.getAttribute("data-teinte"), manches:m,
-        places:Number(b.getAttribute("data-places"))||0
-      }));
+      nom = b.getAttribute("data-nom"); k = cleNom(nom);
+      if (auProgramme(k)) return;
+      // Quelqu'un en a déjà eu l'idée : on la retient, avec ses inscrits.
+      p = E.propositions.filter(function(x){ return cleNom(x.nom) === k; })[0];
+      if (p) retenirProposition(p.id); else E.epreuves.push(jeuDepuisNom(nom));
+      break;
+    case "retirer-preset":
+      p = auProgramme(cleNom(b.getAttribute("data-nom")));
+      if (!p || !retirable(p)) return;
+      E.epreuves = E.epreuves.filter(function(x){ return x !== p; });
+      break;
+    case "cat-rayon": rayonVu = b.getAttribute("data-v"); consoleVue = ""; chercheJeu = ""; rendre(); hautDuCatalogue(); return;
+    case "cat-console": consoleVue = b.getAttribute("data-v"); rendre(); hautDuCatalogue(); return;
+    case "images-ouvrir": imagesOuvertes = !imagesOuvertes; bilanImages = null; rendre(); hautDuCatalogue(); return;
+    case "images-dossier": case "images-fichiers": document.getElementById(a).click(); return;
+    case "images-retirer":
+      if (!confirm("Retirer toutes vos images ? Les jeux reprennent leur visuel de départ.")) return;
+      retirerImages();
       break;
     case "ouvrir-epreuve": epreuveOuverte = e.id; choixPreset = false; break;
     case "fermer-epreuve": epreuveOuverte = null; break;
@@ -120,7 +131,7 @@ function traiterClic(a, b){
       c2 = document.getElementById("img-" + e.id);
       if (c2) c2.click();
       return;
-    case "ep-image-vider": e.image = ""; break;
+    case "ep-image-vider": associer(e.nom, "b", ""); associer(e.nom, "e", ""); e.image = e.ecran = ""; garderImages(); break;
     case "ep-retire":
       if (!e || !confirm("Supprimer « " + e.nom + " » et ses résultats ?")) return;
       E.epreuves = E.epreuves.filter(function(x){ return x.id !== e.id; });
@@ -364,6 +375,7 @@ document.addEventListener("change", function(evt){
   var el = evt.target;
   if (SPECTATEUR) return;
   if (el.id === "fichier-import"){ importer(el); return; }
+  if (el.id === "images-dossier" || el.id === "images-fichiers"){ importerDossier(el.files || []); return; }
   var a = el.getAttribute ? el.getAttribute("data-act") : null;
   if (!a) return;
   var avant = instantane();
@@ -375,7 +387,7 @@ function traiterChangement(a, el){
   var j, r, b2, m, nom;
 
   switch(a){
-    case "ep-image": importerImage(el, e); return;
+    case "ep-image": importerImage(el.files && el.files[0], e.nom); el.value = ""; return;
     case "ep-teinte": e.teinte = el.value; e.image = ""; e.blasonManuel = true; break;
     case "joueur-nom":
       j = trouverJoueur(el.getAttribute("data-j"));
@@ -424,35 +436,32 @@ function traiterChangement(a, el){
   rendre();
 }
 
-/* --- image personnalisée : recadrée en 128 px pour ne pas saturer le stockage --- */
-function importerImage(input, e){
-  var f = input.files && input.files[0];
-  input.value = "";
-  if (!f || !e) return;
-  var avant = instantane();
-  var url = URL.createObjectURL(f);
-  var img = new Image();
-  img.onload = function(){
-    var T = 128, cv = document.createElement("canvas");
-    cv.width = T; cv.height = T;
-    var ctx = cv.getContext("2d");
-    var cote = Math.min(img.width, img.height);
-    ctx.drawImage(img, (img.width-cote)/2, (img.height-cote)/2, cote, cote, 0, 0, T, T);
-    try { e.image = cv.toDataURL("image/jpeg", 0.82); } catch(err){ e.image = ""; }
-    URL.revokeObjectURL(url);
-    rendre();
-    memoriser(avant, "ep-image");
-  };
-  img.onerror = function(){ URL.revokeObjectURL(url); alert("Image illisible. Essayez un PNG, un JPEG ou un WebP."); };
-  img.src = url;
+// Changer de rayon remonte au début de la liste, pas en haut de la page : la
+// barre de recherche reste sous le doigt.
+function hautDuCatalogue(){
+  var b = document.querySelector(".cat-barre");
+  if (b && b.getBoundingClientRect().top < 90) window.scrollTo(0, window.scrollY + document.getElementById("cat-resultats").getBoundingClientRect().top - b.getBoundingClientRect().bottom - 8);
 }
+// Les résultats suivent la frappe, sans redessiner la page sous le clavier.
+document.addEventListener("input", function(evt){
+  if (SPECTATEUR || evt.target.id !== "nouvelle-epreuve") return;
+  chercheJeu = evt.target.value;
+  document.getElementById("cat-resultats").innerHTML = resultatsCatalogue();
+});
+document.addEventListener("keydown", function(evt){
+  if (SPECTATEUR || evt.key !== "Enter" || evt.target.id !== "nouvelle-epreuve") return;
+  var seul = document.querySelectorAll("#cat-resultats .jeu-cat:not(.pris)"), t = cleNom(chercheJeu);
+  if (!t) return;
+  var b = seul.length && (seul.length === 1 || cleNom(seul[0].getAttribute("data-nom")) === t) ? seul[0] : document.querySelector("#cat-resultats .creer-jeu");
+  if (b){ b.click(); if (seul.length){ chercheJeu = ""; rendre(); } } else evt.target.blur();
+});
 
 /* --- import / export --- */
 function exporter(){
   // La ligue part avec la soirée : le fichier sert aussi à déménager, et le
   // navigateur range à part ce qu'on ouvre en double-cliquant et ce que sert
   // le relais. Sans elle, passer de l'un à l'autre effacerait l'historique.
-  var tout = Object.assign({}, E, { archives:lireArchives() });
+  var tout = Object.assign({}, E, { archives:lireArchives(), images:lireImages() });
   var blob = new Blob([JSON.stringify(tout, null, 2)], { type:"application/json" });
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
@@ -472,7 +481,8 @@ function importer(input){
       var o = JSON.parse(fr.result);
       if (!o || !Array.isArray(o.joueurs)) throw new Error("format");
       reprendreArchives(o.archives);
-      delete o.archives;
+      reprendreImages(o.images);
+      delete o.archives; delete o.images;
       E = etatDepuis(o);
       fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
       E.onglet = "classement";
@@ -494,14 +504,7 @@ function chargerExemple(){
     E.joueurs.push({ id:id(), nom:n, couleur:PALETTE[i % PALETTE.length] });
   });
   ["Mario Kart","Baby-foot","Catan","Dards","Super Smash Bros.","Quiz musical"].forEach(function(nom){
-    PRESETS.forEach(function(f){
-      f.jeux.forEach(function(g){
-        if (g.nom !== nom) return;
-        var m = [];
-        for (var i=0;i<g.manches;i++) m.push({ id:id(), rangs:{} });
-        E.epreuves.push(normaliserEpreuve({ id:id(), nom:g.nom, icone:g.icone, poids:g.poids, teinte:f.teinte, manches:m, places:g.places||0 }));
-      });
-    });
+    E.epreuves.push(jeuDepuisNom(nom));
   });
   fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {};
   E.onglet = "tournoi";

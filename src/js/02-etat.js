@@ -115,6 +115,7 @@ function etatDepuis(o){
         Object.keys(PROFILS[0].reglages).every(function(k){ return k === "plafondActif" || R[k] === neuf[k]; })) R.plafondActif = false;
     e.version = 4;
   }
+  rangerImages(e);
   return e;
 }
 
@@ -125,6 +126,7 @@ var panneauOuvert  = null;  // { type:"porteur"|"pari", ep, j }
 var motifRefus     = null;  // { ep, j, texte }
 var epreuveOuverte = null;  // id de l'épreuve dont les réglages sont affichés
 var choixPreset    = false;
+var rayonVu = "", consoleVue = "", chercheJeu = "", imagesOuvertes = false;   // où l'on en est dans le catalogue
 var mancheActive   = {};    // { epId: index }
 var ongletRang     = "soir";// "soir" | "ligue"
 var brouillonDefi  = null;  // { de, a, jeu } pendant qu'on compose un défi à l'écran principal
@@ -150,7 +152,8 @@ var LIB_ACTION = {
   "bareme-auto":"le remplissage du barème", "bareme-plus":"l'ajout d'une position",
   "bareme-moins":"le retrait d'une position", "ep-icone":"le changement de pictogramme",
   "ep-teinte":"le changement de teinte", "ep-image":"le changement d'image",
-  "ep-image-vider":"le retrait de l'image",
+  "ep-image-vider":"le retrait de l'image", "images":"l'ajout des images", "images-retirer":"le retrait des images",
+  "retirer-preset":"le retrait d'un jeu",
   "declare-joue":"la déclaration", "declare-vide":"l'effacement des choix",
   "declare-passe":"l'abstention", "passer-les-autres":"les abstentions",
   "choisir-porteur":"le choix du porteur", "choisir-pari":"le pari",
@@ -242,7 +245,7 @@ function sauvegarder(){
 function normaliserEpreuve(ep){
   var x = Object.assign({
     id:id(), nom:"Épreuve", poids:1, mode:"auto", baremeManuel:[],
-    icone:"manette", teinte:"#2F7FD1", image:"", blasonManuel:false,
+    icone:"manette", teinte:"#2F7FD1", image:"", ecran:"", blasonManuel:false,
     statut:"a_venir", participants:[], affiliations:{}, paris:{},
     places:0,     // 0 = joue qui veut ; 2 ou 3 = les autres montent dans les estrades
     defi:null,    // { de, a } quand le jeu vient d'un défi

@@ -18,7 +18,7 @@ function rendre(){
 
   // Ces deux champs n'appartiennent pas à l'état tant qu'on n'a pas appuyé
   // sur le bouton : sans ce relais, un rendu venu d'ailleurs les viderait.
-  var brouillons = ["nouveau-joueur", "nouvelle-epreuve", "nouvelle-proposition", "acces-nom", "acces-mdp"].map(function(i){
+  var brouillons = ["nouveau-joueur", "nouvelle-proposition", "acces-nom", "acces-mdp"].map(function(i){
     var c = document.getElementById(i); return c && c.value ? [i, c.value] : null;
   }).filter(Boolean);
 
@@ -78,10 +78,8 @@ function vueTournoi(){
   h += '<div class="grille-jeux">' + E.epreuves.map(function(x){
     var p = podium(x, 3);
     var nbM = (x.manches||[]).length;
-    var ap = apercuDe(x);
-    var t = '<button class="tuile-jeu" data-act="aller-jeu" data-ep="'+x.id+'">'+
-      (ap ? '<img class="fond-jeu" src="'+esc(ap)+'" alt="" loading="lazy">' : '')+
-      '<div class="halo" style="background:'+esc(x.teinte)+'"></div>'+ blason(x, 30)+
+    var t = '<button class="tuile-jeu" data-act="aller-jeu" data-ep="'+x.id+'" data-depot="'+esc(x.nom)+'">'+
+      '<span class="visuel" style="background:'+esc(x.teinte)+'">'+(balise(x) || svgIcone(x.icone, 40))+'</span>'+
       '<div><div class="nom-jeu">'+esc(x.nom)+'</div><div class="etat-jeu">'+LIB_STATUT[x.statut]+
         (aEstrades(x) && !x.defi ? ' &middot; duel' : '') + (nbM>1 ? ' &middot; '+nbM+' manches' : '') + (fois(x) ? ' &middot; '+fois(x) : '')+
       '</div></div><div class="podium-mini">';
@@ -162,31 +160,6 @@ function blocApport(x){
   return '<div class="etiq" style="margin-bottom:8px">Qui l\'apporte ?</div>'+puces(x, "apport", x.apporte);
 }
 
-function catalogueJeux(){
-  var h = '<div class="rangee entre" style="align-items:flex-end">'+
-    entete("Le catalogue", "Choisissez vos jeux.")+
-    '<button class="btn mini" data-act="fermer-preset" style="margin-bottom:18px">Retour</button></div>';
-
-  h += '<div class="carte"><div class="rangee" style="gap:8px">'+
-    '<input type="text" id="nouvelle-epreuve" data-focus="nouvelle-epreuve" placeholder="Ou tapez un jeu maison&hellip;" autocomplete="off">'+
-    '<button class="btn primaire" data-act="epreuve-ajoute" style="flex:0 0 auto">Créer</button></div>'+
-    '<div class="petit sourdine" style="margin-top:8px">Vous choisirez son pictogramme, ses manches et son poids ensuite.</div></div>';
-
-  h += PRESETS.map(function(f){
-    return '<div class="famille"><span class="etiq">'+esc(f.cat)+'</span><div class="grille-presets">'+
-      f.jeux.map(function(g){
-        var deja = E.epreuves.some(function(x){ return x.nom === g.nom; });
-        return '<button class="preset" data-act="ajouter-preset" data-nom="'+esc(g.nom)+'" data-icone="'+esc(g.icone)+'" '+
-          'data-poids="'+g.poids+'" data-manches="'+g.manches+'" data-places="'+(g.places||0)+'" data-teinte="'+esc(f.teinte)+'"'+(deja?' disabled':'')+'>'+
-          (APERCUS[g.icone]
-            ? '<span class="blason mini"><img src="'+esc(APERCUS[g.icone])+'" alt="" loading="lazy"></span>'
-            : '<span class="blason mini" style="background:'+esc(f.teinte)+'22;color:'+esc(f.teinte)+'">'+svgIcone(g.icone,20)+'</span>')+
-          '<span class="t"><b>'+esc(g.nom)+'</b><span>'+(deja?'déjà au programme':esc(g.note))+'</span></span></button>';
-      }).join("")+'</div></div>';
-  }).join("");
-  return h;
-}
-
 function panneauEpreuve(x){
   var nbPart = Math.max(x.participants.length, E.joueurs.length, 2);
   var bareme = (x.baremeManuel && x.baremeManuel.length) ? x.baremeManuel : barmeAutoPour(nbPart);
@@ -243,11 +216,11 @@ function panneauEpreuve(x){
   }
   h += '</div>';
 
-  h += '<div class="carte"><div class="etiq" style="margin-bottom:9px">Pictogramme</div><div class="grille-icones">'+
+  h += '<div class="carte" data-depot="'+esc(x.nom)+'"><div class="etiq" style="margin-bottom:9px">Son image</div><div class="grille-icones">'+
     Object.keys(ICONES).map(function(k){
       return '<button class="puce-icone'+(x.icone===k && !x.image?' actif':'')+'" data-act="ep-icone" data-ep="'+x.id+
              '" data-i="'+k+'" aria-label="'+k+'">'+
-             (APERCUS[k] ? '<img src="'+esc(APERCUS[k])+'" alt="" loading="lazy">' : svgIcone(k,22))+'</button>';
+             (vueGenerique(k) ? '<img src="'+esc(vueGenerique(k))+'" alt="" loading="lazy">' : svgIcone(k,22))+'</button>';
     }).join("")+'</div>'+
     '<div class="rangee" style="gap:10px;margin-top:14px;flex-wrap:wrap">'+
       '<label class="rangee" style="gap:9px;flex:0 0 auto"><span class="petit sourdine">Teinte</span>'+
@@ -255,8 +228,7 @@ function panneauEpreuve(x){
       '<button class="btn mini" data-act="ep-image-choisir" data-ep="'+x.id+'">'+(x.image?'Remplacer l\'image':'Utiliser une image')+'</button>'+
       (x.image ? '<button class="btn mini lien" data-act="ep-image-vider" data-ep="'+x.id+'">Revenir au pictogramme</button>' : '')+
       '<input type="file" accept="image/*" data-act="ep-image" data-ep="'+x.id+'" id="img-'+x.id+'" hidden></div>'+
-    '<div class="petit sourdine" style="margin-top:9px">L\'image est recadrée en carré de 128&nbsp;px et stockée dans ce navigateur. '+
-    'Utilisez vos propres visuels : les jaquettes officielles sont protégées par le droit d\'auteur.</div></div>';
+    '<div class="petit sourdine" style="margin-top:9px">Ou copiez une image n\'importe où et collez-la ici, avec Ctrl+V.</div></div>';
 
   h += '<div class="carte"><div class="rangee" style="gap:8px;flex-wrap:wrap">'+
     '<button class="btn mini" data-act="ep-monte" data-ep="'+x.id+'"'+(i===0?' disabled':'')+'>&#8593; Plus tôt</button>'+
@@ -575,7 +547,8 @@ function carteJeu(x){
   var res = calculerEpreuve(x);
   var nbM = (x.manches||[]).length;
 
-  var h = '<div class="carte" id="jeu-'+x.id+'"><div class="rangee" style="margin-bottom:12px;gap:11px">'+
+  var h = '<div class="carte" id="jeu-'+x.id+'">'+(vueDe(x.ecran) ? '<div class="bandeau-jeu"><img src="'+esc(vueDe(x.ecran))+'" data-secours="" alt="" decoding="sync"></div>' : '')+
+    '<div class="rangee" style="margin-bottom:12px;gap:11px">'+
     blason(x, 20, 'mini')+
     '<div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(x.nom)+'</div>'+
     '<div class="petit sourdine">'+(x.mode==="manuel"?"Barème manuel":"Barème automatique")+

@@ -39,12 +39,24 @@ Pour l'installer comme application sur un téléphone, servez les trois
 fichiers de `dist/` en HTTPS : le service worker et le manifeste feront
 le reste.
 
+## Mettre les vraies jaquettes
+
+1. Double-cliquez sur `jaquettes.bat` (ou `python3 outils/jaquettes.py`). Il
+   va chercher les jaquettes et les captures des jeux vidéo du catalogue au
+   même endroit que RetroArch, et les range dans `jaquettes/`.
+2. Dans Tourneo : *Jeux → Ajouter un jeu → Mes images → Choisir un dossier*.
+
+Le dossier `thumbnails` d'un RetroArch déjà rempli marche tel quel. Pour un
+jeu que l'archive ne connaît pas, copiez une image et collez-la (Ctrl+V)
+dans les réglages du jeu, ou glissez-la sur sa tuile. Tout reste chez vous :
+`jaquettes/` est ignoré par git.
+
 ## Construire
 
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
-node tests/moteur.mjs       # 324 vérifications de régression
-python3 tests/relais.py     # 64 vérifications du relais
+node tests/moteur.mjs       # 360 vérifications de régression
+python3 tests/relais.py     # 75 vérifications du relais
 ```
 
 Python 3 et Node suffisent. `cairosvg` et `Pillow` ne sont nécessaires
@@ -56,12 +68,14 @@ que pour régénérer les aperçus.
 src/index.html      squelette, avec marqueurs d'injection
 src/styles.css      un seul bloc de jetons de couleur en tête
 src/js/*.js         concaténés dans l'ordre alphabétique
-assets/photos/      26 photos libres de droit, une par jeu préréglé
+assets/photos/      51 photos libres de droit, une par sujet
 assets/photos/perso/  vos visuels à vous, ignorés par git
-assets/apercus/     29 aperçus composés, embarqués au build
+assets/apercus/     les aperçus composés, embarqués au build
 outils/build.py     assemble le fichier unique
 outils/serveur.py   relais local entre l'écran principal et les téléphones
 tourneo.bat         le même, d'un double-clic sous Windows
+outils/jaquettes.py    va chercher vos jaquettes, comme RetroArch
+jaquettes.bat       le même, d'un double-clic sous Windows
 outils/generer-apercus.py   régénère les aperçus
 tests/moteur.mjs    suite de régression du tournoi
 deploiement/        installation sur un serveur et mise à jour automatique
@@ -77,12 +91,11 @@ dist/               produit, non versionné
 
 ## Licence et visuels
 
-Chaque jeu des préréglages a sa photo, toutes **libres de droit** : CC0
-ou domaine public, sujets génériques, provenance dans
-`assets/photos/SOURCES.md`. Les trois pictogrammes restants sont des
-dessins originaux. Aucun visuel de jeu sous licence n'est utilisé — ni
+Les jeux du catalogue montrent une photo **libre de droit** — CC0 ou
+domaine public, sujet générique, provenance dans
+`assets/photos/SOURCES.md` — ou un dessin original. Aucun visuel de jeu sous licence n'est utilisé — ni
 jaquette, ni logo, ni personnage — et il ne faut pas en ajouter. Voir
 `CLAUDE.md`, invariant n°2.
 
 Pour vos propres visuels, y compris ceux que le dépôt ne peut pas porter :
-`assets/photos/perso/`, ignoré par git. Voir son `LISEZMOI.md`.
+*Mes images*, dans le catalogue. Rien n'en entre dans le dépôt.

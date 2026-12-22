@@ -84,6 +84,8 @@ const EXPORTS = [
   "recevoirFile", "trancherHomonyme", "file:()=>file", "blocInvitation", "invitationOuverte", "LIGNE",
   "confirmerEnLigne", "declarerPasse", "pointsPasse", "proposer", "retirerProposition", "manqueApport", "enPreparation", "etatDepuis", "appliquerFile",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
+  "catalogue", "chercherJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
+  "reprendreImages", "CONSOLES", "VEDETTES", "SYNONYMES", "cleNom", "jeuDepuisNom", "retirable", "vueDe", "normaliserDefis:()=>0",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
 ];
@@ -505,6 +507,84 @@ groupe("Ligue");
   verifie("cumul par nom", L[0].soirees >= 2 && L[0].victoires >= 2, JSON.stringify(L[0]));
 }
 
+/* ── 8 bis. Catalogue et images ─────────────────────────────────────── */
+groupe("Catalogue");
+{
+  const tous = A.catalogue(), noms = tous.map((o) => o.cle);
+  verifie("près de deux cents jeux, aucun en double", tous.length > 170 && new Set(noms).size === noms.length, String(tous.length));
+  egal("les vedettes existent toutes", A.VEDETTES.filter((n) => !noms.includes(A.cleNom(n))), []);
+  egal("les petits noms mènent quelque part", Object.values(A.SYNONYMES).filter((n) => !noms.includes(A.cleNom(n))), []);
+  egal("chaque jeu vidéo a une console connue", tous.filter((o) => o.g.console && !A.CONSOLES[o.g.console]).map((o) => o.g.nom), []);
+  egal("une jaquette connue suppose un dossier RetroArch", tous.filter((o) => o.g.boite && !A.CONSOLES[o.g.console].archive).map((o) => o.g.nom), []);
+  egal("ni solo ni coopératif", ["Pac-Man", "Duck Hunt", "Overcooked", "Crazy Taxi", "Rock Band"].filter((n) => noms.includes(A.cleNom(n))), []);
+  const cherche = (t) => A.chercherJeux(t).map((o) => o.g.nom);
+  egal("le nom exact d'abord", cherche("mario kart")[0], "Mario Kart");
+  egal("un petit nom suffit", cherche("smash")[0], "Super Smash Bros.");
+  verifie("une console se cherche aussi", cherche("n64").includes("GoldenEye 007") && !cherche("n64").includes("Halo"));
+  egal("les accents ne comptent pas", cherche("petanque"), ["Pétanque"]);
+
+  const E = neuf();
+  geste("ajouter-preset", { "data-nom": "Mario Kart 64" });
+  egal("toucher ajoute, avec ses manches", [E.epreuves.length, E.epreuves[0].manches.length, E.epreuves[0].icone], [1, 3, "kart"]);
+  geste("ajouter-preset", { "data-nom": "Mario Kart 64" });
+  egal("jamais deux fois", E.epreuves.length, 1);
+  geste("retirer-preset", { "data-nom": "Mario Kart 64" });
+  egal("toucher encore le retire", E.epreuves.length, 0);
+  A.annuler();
+  egal("et ça s'annule", A.getE().epreuves.length, 1);
+  const E2 = A.getE();
+  E2.epreuves[0].envies = ["j1"];
+  geste("retirer-preset", { "data-nom": "Mario Kart 64" });
+  egal("sauf si quelqu'un veut y jouer", E2.epreuves.length, 1);
+  A.proposer("j2", "Catan", true);
+  geste("ajouter-preset", { "data-nom": "Catan" });
+  const c = A.getE().epreuves[1];
+  egal("l'idée de quelqu'un garde ses inscrits", [c.nom, c.propose, c.envies, A.getE().propositions.length], ["Catan", "j2", ["j2"], 0]);
+  verifie("chaque rayon se dessine", ["", "video", "Table", "Cartes"].every((r) => { geste("cat-rayon", { "data-v": r }); return /jeu-cat/.test(A.catalogueJeux()); }));
+  geste("cat-rayon", { "data-v": "" });
+}
+
+groupe("Images");
+{
+  const jeux = [{ nom: "Mario Kart 64", boite: "Mario Kart 64 (USA)", video: true, icone: "kart" }, { nom: "The New Tetris", boite: "New Tetris, The (USA)", video: true },
+    { nom: "Soul Calibur", video: true }, { nom: "Tekken", video: true, icone: "poing" }, { nom: "500", icone: "pique" }, { nom: "Catan" }];
+  const F = ["N64/Named_Boxarts/Mario Kart 64 (Japan).png", "N64/Named_Boxarts/Mario Kart 64 (USA).png", "N64/Named_Snaps/Mario Kart 64 (USA).png", "N64/Named_Titles/Mario Kart 64 (USA).png",
+    "N64/Named_Boxarts/New Tetris, The (USA).png", "DC/Named_Boxarts/Soulcalibur (USA).png", "PS1/Named_Boxarts/Tekken 3 (USA).png", "PS1/Named_Boxarts/Tekken 2 (USA) (Rev 1).png",
+    "x/500 GP (USA).png", "x/Catan.jpg", "x/Catan.txt"].map((c) => ({ nom: c.split("/").pop(), chemin: c }));
+  const p = A.appareiller(F, jeux);
+  egal("le titre exact l'emporte sur une autre région", p.mariokart64.b[0], 1);
+  egal("la capture va à part, l'écran titre nulle part", p.mariokart64.e, [2]);
+  egal("« New Tetris, The » se retrouve", p.thenewtetris.b[0], 4);
+  egal("Soulcalibur, c'est Soul Calibur", p.soulcalibur.b[0], 5);
+  egal("une version antérieure à défaut de l'exacte, l'originale d'abord", p.tekken.b, [6, 7]);
+  egal("un nom trop court ne se devine pas", p["500"], undefined);
+  egal("une image nommée comme le jeu suffit", p.catan.b, [9]);
+  egal("ou comme son pictogramme", A.appareiller([{ nom: "poing.jpg", chemin: "poing.jpg" }], jeux).tekken.b, [0]);
+
+  const E = neuf(), D = "data:image/webp;base64,QUJD";
+  A.retirerImages();
+  A.associer("Mario Kart 64", "b", A.deposerVue(D));
+  geste("ajouter-preset", { "data-nom": "Mario Kart 64" });
+  const ref = E.epreuves[0].image;
+  verifie("un jeu ajouté prend sa jaquette", /^@[A-Za-z0-9]{12}$/.test(ref) && A.apercuDe(E.epreuves[0]) === D, ref);
+  verifie("la soirée n'en garde que la référence", !A.instantane().includes("base64"));
+  A.associer("Mario Kart 64", "e", A.deposerVue(D + "RA=="));
+  verifie("une capture arrivée après coup s'y pose aussi", A.vueDe(A.getE().epreuves[0].ecran) === D + "RA==");
+  const vieux = A.etatDepuis({ joueurs: [], epreuves: [{ nom: "Dards", image: "data:image/jpeg;base64,VIEUX" }] });
+  egal("une soirée d'avant est rangée, sans perdre son image", [vieux.epreuves[0].image[0], A.vueDe(vieux.epreuves[0].image)], ["@", "data:image/jpeg;base64,VIEUX"]);
+  A.elaguerImages();
+  egal("ce qui ne sert plus s'en va", Object.keys(A.lireImages().vues).length, 2);
+  const pq = A.paquetImages();
+  egal("le relais reçoit ce que la soirée montre", [pq.refs.length, Object.keys(pq.images).length], [2, 2]);
+  verifie("une seule fois", !A.imagesRecues(pq, []) && A.paquetImages().poids === 0);
+  verifie("sauf s'il l'a perdue", A.imagesRecues(pq, [ref]) && Object.keys(A.paquetImages().images).length === 1);
+  verifie("sans insister sans fin", [1, 2, 3, 4].map(() => A.imagesRecues(pq, [ref])).pop() === false);
+  A.reprendreImages({ noms: { catan: { b: "@AAAAAAAAAAAA" } }, vues: { "@AAAAAAAAAAAA": D, "@BBBBBBBBBBBB": "javascript:alert(1)" } });
+  verifie("un import n'apporte que de vraies images", A.vueDe("@AAAAAAAAAAAA") === D && !A.lireImages().vues["@BBBBBBBBBBBB"]);
+  A.retirerImages();
+  egal("tout retirer rend les visuels de départ", [A.getE().epreuves[0].image, Object.keys(A.lireImages().vues).length], ["", 0]);
+}
+
 /* ── 9. Aperçus ─────────────────────────────────────────────────────── */
 groupe("Illustrations");
 {
@@ -516,12 +596,10 @@ groupe("Illustrations");
     Object.values(A.APERCUS).every((v) => /^data:image\/(png|jpeg);base64,/.test(v)));
   // Les aperçus photo sortent en JPEG, les dessins en PNG : si une photo
   // libre de droit disparaît d'assets/photos, le jeu retombe au dessin et
-  // cette vérification le voit.
-  const sansPhoto = [];
-  A.PRESETS.forEach((f) => f.jeux.forEach((g) => {
-    if (!/^data:image\/jpeg;base64,/.test(A.APERCUS[g.icone] || "")) sansPhoto.push(g.nom);
-  }));
-  egal("chaque jeu préréglé montre une photo", sansPhoto, []);
+  // cette vérification le voit. Ces sept-là sont dessinés, faute de photo.
+  const dessines = new Set();
+  A.PRESETS.forEach((f) => f.jeux.forEach((g) => { if (/^data:image\/png/.test(A.APERCUS[g.icone])) dessines.add(g.icone); }));
+  egal("les autres jeux montrent une photo", [...dessines].sort(), ["coeur", "fer", "loupe", "navire", "petanque", "pion", "pique"]);
   const x = A.normaliserEpreuve({ id: "a", icone: "kart" });
   verifie("le préréglage fournit son illustration", A.apercuDe(x).startsWith("data:image/"));
   x.image = "data:image/jpeg;base64,PERSO";

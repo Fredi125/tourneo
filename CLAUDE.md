@@ -65,9 +65,7 @@ sources permises :
 
 `outils/generer-apercus.py` fabrique les deux en impression à une encre —
 celle de la famille, sur papier blanc — pictogramme en réserve par-dessus. Pour changer un visuel : remplacer le
-JPEG carré dans `assets/photos/` et relancer le script. Si Fred veut ses
-propres visuels pour une soirée, le champ `image` de chaque jeu existe
-aussi, sans passer par le build.
+JPEG carré dans `assets/photos/` et relancer le script.
 
 **Cet invariant protège le dépôt, pas la machine de Fred.** Le dépôt se
 partage, donc il ne porte rien qui ne soit pas libre. Le `tourneo.html`
@@ -81,6 +79,15 @@ seul, sans cairosvg, pour qu'une installation Python nue suffise. Mode
 d'emploi dans `assets/photos/perso/LISEZMOI.md`. Ne jamais verser le
 contenu de ces deux dossiers dans git, ni les contourner en écrivant dans
 `assets/photos/` ou `assets/apercus/`.
+
+**Les vraies jaquettes passent par Fred, comme chez RetroArch.** Il l'a
+demandé ainsi. `outils/jaquettes.py` (`jaquettes.bat`) va les chercher dans
+l'archive de RetroArch et les range dans `jaquettes/`, ignoré par git ; il
+choisit ensuite ce dossier dans *Mes images*. Le dépôt porte l'outil et les
+titres exacts (`boite`), jamais une image. Un agent peut lire les listes de
+noms de l'archive et essayer l'outil contre une fausse, comme
+`tests/relais.py` : **il ne télécharge pas les jaquettes, même pour voir.**
+Elles ne paraissent qu'à Fred et à ses invités, jamais sur l'accueil public.
 
 **INVARIANT — Les affiliations se déclarent avant la partie.** Le cycle
 d'un jeu est `a_venir → declarations → en_jeu → terminee`. Les
@@ -98,6 +105,10 @@ d'analytique, aucun appel vers un service extérieur. L'invariant disait
 téléphone ; Fred l'a ouvert à **son propre serveur**, pour qu'on s'inscrive
 avant la soirée, et pas un pas plus loin. Deux façons de tourner, le même
 code :
+
+L'application, le relais et les téléphones n'appellent donc jamais dehors.
+Seul `outils/jaquettes.py` le fait, et c'est Fred qui le lance, à la main,
+sur son ordinateur. Ne pas l'appeler depuis la page, le relais ou le build.
 
 - **à la maison** (`tourneo.bat`), le relais ne parle qu'au réseau local et
   ne garde rien sur le disque ;
@@ -350,9 +361,9 @@ refuse de construire si un `#RRGGBB` traîne ailleurs dans le CSS, et le
 test `Charte visuelle` le revérifie.
 
 Deux exceptions, en JavaScript et assumées : `PALETTE`, les couleurs des
-joueurs, et les six teintes de famille de `PRESETS`. Ce sont des données,
+joueurs, et les sept teintes de famille de `PRESETS`. Ce sont des données,
 enregistrées avec la soirée, pas de l'habillage. `outils/generer-apercus.py`
-reprend les six teintes dans `FAMILLES` : changer l'une oblige à changer
+reprend les sept teintes dans `FAMILLES` : changer l'une oblige à changer
 l'autre, puis à régénérer les aperçus.
 
 `--or`, `--argent` et `--bronze` sont des aplats de médaille. Ne jamais
@@ -483,6 +494,23 @@ La largeur du contenu est `--mesure` (1180 px sur grand écran). Les
 de 1 100 px ne se remplit pas mieux qu'un champ de 700. *Joueurs* range
 ses fiches côte à côte, pour que tous les codes se voient sans défiler.
 
+### Le catalogue
+
+`11-catalogue.js`, près de 180 jeux. **On feuillette des images, on ne lit
+pas une liste** : une tuile, un nom, trois mots au plus dessous. Toucher
+ajoute, toucher encore retire, et on ne quitte pas l'écran entre les deux.
+
+- **Seulement des jeux où l'on se mesure.** Fred l'a demandé : ni solo, ni
+  coopératif. Un jeu à score chacun son tour ne suffit pas.
+- Les jeux vidéo portent `console` et se rangent par console ; `boite` est le
+  titre exact de l'archive RetroArch, à la lettre. Vérifier un titre neuf
+  dans l'arborescence du dépôt `libretro-thumbnails` avant de l'écrire.
+- Retirer un jeu d'un doigt est refusé dès que quelqu'un s'y intéresse
+  (`retirable`), et ajouter un jeu déjà proposé retient la proposition avec
+  ses inscrits.
+- La recherche comprend le nom, la console et les petits noms
+  (`SYNONYMES`). Elle ne redessine que `#cat-resultats`, pas la page.
+
 ### Tactile
 
 Cibles à 46 px minimum (`--tap`), `touch-action: manipulation`, retour
@@ -506,6 +534,14 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
   `epreuveOuverte`, `choixPreset`, `mancheActive`, `ongletRang`,
   `jeuDeploye` sont des variables de module, jamais sérialisées ni
   exportées.
+- **Les images vivent à part de la soirée** (`09-images.js`,
+  `tourneo-images`). Un jeu n'en porte qu'une référence, `@` et douze
+  caractères : `image` pour la jaquette, `ecran` pour la capture. Ne jamais
+  remettre une image entière dans `E` : elle partirait dans chaque
+  annulation et vers chaque téléphone, à chaque point. Le relais les reçoit
+  à part (`refs`, `images`), dit lesquelles lui manquent, et les sert sous
+  `/api/image/`. `vueDe()` et `balise()` sont les seuls à savoir où les
+  prendre.
 - **« En jeu » n'ouvre qu'un jeu à la fois.** `jeuActif()` choisit la
   partie lancée, sinon celle qui prend les déclarations, sinon la
   prochaine ; `jeuDeploye` l'emporte quand Fred en touche un autre. Les
@@ -554,10 +590,11 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 324 vérifications, sortie non nulle si échec
-python3 tests/relais.py          # 64 vérifications du relais, à la maison et en ligne
+node tests/moteur.mjs            # 360 vérifications, sortie non nulle si échec
+python3 tests/relais.py          # 75 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
-python3 outils/generer-apercus.py  # régénère les 29 aperçus (cairosvg + Pillow)
+python3 outils/generer-apercus.py  # régénère les 60 aperçus (cairosvg + Pillow)
+python3 outils/jaquettes.py --essai  # la liste des jaquettes connues, sans rien télécharger
 ```
 
 **Boucle obligatoire : modifier `src/` → build → tests.** Ne jamais
@@ -613,8 +650,8 @@ n'a de toute façon pas besoin.
 - **La ligue cumule par nom**, seul identifiant stable entre deux
   soirées. Une faute de frappe crée un joueur fantôme. Documenté dans
   l'interface, à ne pas « corriger » par des identifiants.
-- Le fichier construit pèse ~660 ko dont 237 ko d'images — 26 photos et
-  3 dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
+- Le fichier construit pèse ~1 060 ko dont ~660 ko d'images — 51 photos et
+  des dessins. Normal. Les photos sortent en JPEG plutôt qu'en PNG pour
   cette raison ; c'est aussi pour ça qu'elles sont lissées avant
   l'encodage. Ne pas gonfler `COTE` sans regarder ce que ça coûte : les
-  aperçus s'affichent à 54 px dans un blason et à ~300 px en fond de tuile.
+  aperçus s'affichent à 54 px dans un blason et à ~214 px sur une tuile.

@@ -9,3 +9,6 @@ node_modules/
 assets/photos/perso/*
 !assets/photos/perso/LISEZMOI.md
 assets/apercus/perso/
+
+# Ce que rapporte outils/jaquettes.py : des jaquettes sous licence, chez Fred seulement.
+jaquettes/

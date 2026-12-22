@@ -38,6 +38,7 @@ function jeuDepuisNom(nom, identite){
       for (var i=0;i<g.manches;i++) jeu.manches.push({ id:id(), rangs:{} });
     });
   });
+  jeu.image = imageDuNom(jeu.nom); jeu.ecran = imageDuNom(jeu.nom, "e");
   return normaliserEpreuve(jeu);
 }
 
@@ -125,5 +126,5 @@ function suggestionsJeux(debut){
     out = out.concat((k ? libres : libres.slice(0, 1)).map(function(g){ return g.nom; }));
   });
   if (out.length === 1 && cleNom(out[0]) === k) return [];
-  return out.slice(0, 6);
+  return out.slice(0, 7);
 }

@@ -22,7 +22,7 @@ from PIL import Image, ImageFilter, ImageOps, ImageStat
 # cairosvg réclame la bibliothèque native Cairo, absente d'une installation
 # Python nue sous Windows. Elle ne sert qu'aux aperçus dessinés ; les visuels
 # personnels se composent avec Pillow seul. Sans elle, on ne refabrique donc
-# pas les 29 aperçus versionnés — ils sont déjà là, et ils sont justes.
+# pas les aperçus versionnés — ils sont déjà là, et ils sont justes.
 try:
     import cairosvg
 except Exception:
@@ -59,7 +59,7 @@ QUALITE_JPEG = 70
 PAPIER = "#FFFFFF"   # --surface
 TEXTE  = "#15181D"   # --texte
 
-# Famille de chaque pictogramme : encre + couche décorative. Les six encres
+# Famille de chaque pictogramme : encre + couche décorative. Les sept encres
 # sont celles de PRESETS dans src/js/09-donnees.js.
 FAMILLES = {
     "kart":("#DC4E41","vitesse"), "bolide":("#DC4E41","vitesse"),
@@ -71,9 +71,16 @@ FAMILLES = {
     "babyfoot":("#2E9E68","anneaux"), "cible":("#2E9E68","anneaux"),
     "bille":("#2E9E68","anneaux"), "poche":("#2E9E68","anneaux"),
     "disque":("#2E9E68","anneaux"), "blocs":("#2E9E68","anneaux"),
-    "hexagone":("#2F7FD1","grille"), "jetons":("#2F7FD1","grille"),
+    "hexagone":("#2F7FD1","grille"), "jetons":("#14899B","grille"),
     "de":("#2F7FD1","grille"), "question":("#2F7FD1","grille"),
     "note":("#C2418B","ondes"), "micro":("#C2418B","ondes"), "danse":("#C2418B","ondes"),
+    "voiturette":("#DC4E41","vitesse"), "planche":("#DC4E41","vitesse"), "rondelle":("#DC4E41","vitesse"), "panier":("#DC4E41","vitesse"), "volant":("#DC4E41","vitesse"), "vague":("#DC4E41","vitesse"),
+    "fusee":("#E0731A","rayons"), "feu":("#E0731A","rayons"), "eclair":("#E0731A","rayons"),
+    "dames":("#6D5BD0","etoiles"), "globe":("#6D5BD0","etoiles"), "navire":("#6D5BD0","etoiles"), "pyramide":("#6D5BD0","etoiles"),
+    "quilles":("#2E9E68","anneaux"), "petanque":("#2E9E68","anneaux"), "fer":("#2E9E68","anneaux"), "tour":("#2E9E68","anneaux"),
+    "train":("#2F7FD1","grille"), "lettres":("#2F7FD1","grille"), "maisons":("#2F7FD1","grille"), "carreaux":("#2F7FD1","grille"), "gemme":("#2F7FD1","grille"), "loupe":("#2F7FD1","grille"), "domino":("#2F7FD1","grille"),
+    "cartes":("#14899B","grille"), "pique":("#14899B","grille"), "coeur":("#14899B","grille"),
+    "sablier":("#C2418B","ondes"), "crayon":("#C2418B","ondes"), "loup":("#C2418B","ondes"), "guitare":("#C2418B","ondes"),
     "manette":("#E0731A","grille"), "pion":("#2F7FD1","grille"), "trophee":("#C9930E","rayons"),
 }
 

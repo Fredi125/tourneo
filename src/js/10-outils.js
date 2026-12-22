@@ -109,8 +109,8 @@ function podium(x, combien){
 }
 
 function blason(x, taille, classe){
-  var src = apercuDe(x);
-  if (src) return '<span class="blason '+(classe||'')+'"><img src="'+esc(src)+'" alt="" loading="lazy"></span>';
+  var im = balise(x);
+  if (im) return '<span class="blason '+(classe||'')+'">'+im+'</span>';
   return '<span class="blason '+(classe||'')+'" style="background:'+esc(x.teinte)+'22;color:'+esc(x.teinte)+'">'+
          svgIcone(x.icone, taille)+'</span>';
 }

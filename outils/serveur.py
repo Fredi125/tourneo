@@ -39,6 +39,10 @@ REPONSE = 8           # secondes laissées à l'écran principal pour trancher
 PRESENCE = 28         # un téléphone muet depuis plus longtemps n'est plus là
 LIMITE_HOTE = 12 * 1024 * 1024
 LIMITE_JOUEUR = 8 * 1024
+# Les images que Fred apporte : réduites par son navigateur avant d'arriver.
+IMAGE = re.compile(r"data:(image/(?:webp|jpeg|png));base64,([A-Za-z0-9+/]+={0,2})\Z")
+REF_IMAGE = re.compile(r"@[A-Za-z0-9]{8,24}\Z")
+IMAGE_MAX, IMAGES_MAX = 120 * 1024, 800
 GESTES_EN_ATTENTE = 200
 ECOUTES_MAX = 300     # au-delà, ce n'est plus une soirée d'amis
 
@@ -127,6 +131,17 @@ class Coffre:
     def garder(self, texte):
         self._ecrire(self.fichier, texte)
 
+    # Les images à part : la soirée se réécrit à chaque point, elles jamais.
+    def lire_images(self):
+        try:
+            o = json.loads((self.dossier / "images.json").read_text(encoding="utf-8"))
+            return {str(r): str(d) for r, d in o.items()} if isinstance(o, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def garder_images(self, images):
+        self._ecrire(self.dossier / "images.json", json.dumps(images, separators=(",", ":")))
+
 
 class Relais:
     """Ce que le relais retient. Un seul verrou pour tout."""
@@ -150,6 +165,7 @@ class Relais:
         self.invitation, self.code_court, self.prive = "", "", None
         self.file, self.v_file = [], 0
         self.portier, self.rates, self.codes_rates = threading.Lock(), [], []
+        self.images, self.images_sales = coffre.lire_images() if coffre else {}, False
         if coffre:
             self._reprendre_du_disque(coffre.lire())
 
@@ -168,13 +184,16 @@ class Relais:
                 if not self.coffre or not self.sale:
                     return
                 self.sale = False
+                images, self.images_sales = dict(self.images) if self.images_sales else None, False
                 texte = json.dumps({k: getattr(self, k) for k in (
                     "etat", "prive", "codes", "direct", "invitation", "code_court", "file", "v_etat", "v_file", "numero")},
                     ensure_ascii=False, separators=(",", ":"))
             try:
+                if images is not None:
+                    self.coffre.garder_images(images)
                 self.coffre.garder(texte)
             except OSError as e:
-                self.sale = True
+                self.sale, self.images_sales = True, self.images_sales or images is not None
                 print("La soirée n'a pas pu être enregistrée :", e, file=sys.stderr)
 
     def _bouge(self):
@@ -222,6 +241,9 @@ class Relais:
             if session != self.session:
                 return {"releve": True}
             self.hote_vu = time.monotonic()
+            # Avant l'état : un téléphone prévenu trop tôt demanderait une
+            # image qui n'est pas encore là.
+            manque = self._ranger_images(corps)
             if "etat" in corps:
                 self.etat = corps["etat"]
                 self.codes = {str(c): str(j) for c, j in (corps.get("codes") or {}).items()}
@@ -237,7 +259,31 @@ class Relais:
                     self.prive = corps["prive"]
                 self._purger(set(corps.get("faits") or []))
             self._bouge()
-            return {"ok": True, "v": self.v_etat}
+            return {"ok": True, "v": self.v_etat, "manque": manque}
+
+    def _ranger_images(self, corps):
+        """Prend les images qui arrivent, oublie celles dont plus personne ne
+        se sert, et dit lesquelles manquent."""
+        for ref, donnees in (corps.get("images") or {}).items():
+            if REF_IMAGE.match(ref) and isinstance(donnees, str) and len(donnees) <= IMAGE_MAX and IMAGE.match(donnees):
+                self.images[ref], self.images_sales = donnees, True
+        if not isinstance(corps.get("refs"), list):
+            return []
+        voulues = [r for r in corps["refs"] if isinstance(r, str) and REF_IMAGE.match(r)][:IMAGES_MAX]
+        gardees = {r: self.images[r] for r in voulues if r in self.images}
+        if len(gardees) != len(self.images):
+            self.images, self.images_sales = gardees, True
+        return [r for r in voulues if r not in gardees]
+
+    def image(self, ref):
+        """(genre, octets) d'une image. Qui connaît sa référence peut la voir :
+        elle est tirée au hasard et ne se trouve que dans la soirée."""
+        with self.verrou:
+            m = IMAGE.match(self.images.get("@" + ref, ""))
+        try:
+            return (m[1], base64.b64decode(m[2], validate=True)) if m else None
+        except ValueError:
+            return None
 
     def _purger(self, faits):
         """Retire ce que l'écran principal a traité, et ce que plus personne
@@ -517,7 +563,7 @@ def politique(html):
     script = re.search(r"<script>(.*?)</script>", html, re.S)
     empreinte = base64.b64encode(hashlib.sha256(script.group(1).encode("utf-8")).digest()).decode() if script else ""
     return ("default-src 'none'; script-src 'sha256-" + empreinte + "'; style-src 'unsafe-inline'; "
-            "img-src data: blob:; connect-src 'self'; manifest-src 'self'; "
+            "img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; "
             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
@@ -626,6 +672,12 @@ def fabrique_guichet(relais, port, adresses, domaine=None, cle=None, version="")
                 return
             if not self._nom_connu():
                 return self._texte(403, "Adresse inconnue.")
+            if url.path.startswith("/api/image/"):
+                i = relais.image(url.path[len("/api/image/"):])
+                if not i:
+                    return self._texte(404, "Plus d'image ici.")
+                # Une référence ne change jamais de contenu : une fois suffit.
+                return self._envoyer(200, i[1], i[0], [("Cache-Control", "private, max-age=31536000, immutable")])
             if en_ligne and url.path in ("/admin", "/admin/"):
                 return self._envoyer(302, b"", "text/plain", [("Location", "/#admin")])
             if en_ligne and url.path == "/api/version":

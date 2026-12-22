@@ -163,7 +163,7 @@ hr.sep{border:none;border-top:1px solid var(--ligne-douce);margin:16px 0}
 .btn.mini{padding:7px 12px;font-size:.79rem;border-radius:8px;min-height:38px}
 .btn[disabled]{opacity:.38;cursor:not-allowed}
 .btn[disabled]:active{transform:none}
-input[type=text],input[type=password],input[type=number],select,textarea{background:var(--fond);border:1px solid var(--ligne);
+input[type=text],input[type=search],input[type=password],input[type=number],select,textarea{background:var(--fond);border:1px solid var(--ligne);
   border-radius:9px;padding:11px 12px;width:100%;font-size:.92rem;min-height:var(--tap)}
 input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
 input[type=color]{background:none;border:1px solid var(--ligne);border-radius:9px;width:46px;height:44px;padding:3px;flex:0 0 auto}
@@ -386,16 +386,14 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .grille-jeux{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
   grid-auto-rows:1fr;gap:11px;margin-bottom:12px}
 .case-jeu{position:relative;display:flex}
-.tuile-jeu{background:var(--surface);border:1px solid var(--ligne-douce);border-radius:16px;padding:14px 13px 12px;
+.tuile-jeu{background:var(--surface);border:1px solid var(--ligne-douce);border-radius:16px;padding:0 13px 12px;
   text-align:left;width:100%;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;
   min-height:150px;transition:border-color .14s ease,transform .1s ease}
 .tuile-jeu:hover{border-color:var(--ligne)}
 .tuile-jeu:active{transform:scale(.985)}
-.tuile-jeu .halo{position:absolute;top:-36px;right:-36px;width:100px;height:100px;border-radius:50%;opacity:.13}
-/* L'illustration baigne la tuile, le texte reste lisible par-dessus. */
-.tuile-jeu .fond-jeu{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-  opacity:.34;mask-image:linear-gradient(to bottom,#000 0%,#000 34%,transparent 76%);
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 34%,transparent 76%)}
+/* L'image d'abord : c'est à elle qu'on reconnaît un jeu de loin. */
+.tuile-jeu .visuel{display:grid;place-items:center;margin:0 -13px 2px;aspect-ratio:4/3;overflow:hidden;color:var(--sur-encre)}
+.tuile-jeu .visuel img{width:100%;height:100%;object-fit:cover;display:block}
 .puce-icone img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
 .puce-icone{overflow:hidden;padding:0}
 .tuile-jeu > *{position:relative}
@@ -414,23 +412,43 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .podium-mini .pl.suit .q{color:var(--suit)}
 .podium-mini .creux{font-size:.77rem;color:var(--sourdine);line-height:1.4}
 .reglage-jeu{position:absolute;top:9px;right:9px;width:38px;height:38px;border-radius:10px;display:grid;
-  place-items:center;color:var(--sourdine);background:color-mix(in srgb,var(--surface) 82%,transparent);z-index:3;font-size:1rem}
+  place-items:center;color:var(--texte);background:color-mix(in srgb,var(--surface) 88%,transparent);z-index:3;font-size:1rem}
 .reglage-jeu:hover{color:var(--texte);background:var(--surface2)}
-.tuile-ajout{border-style:dashed;align-items:center;justify-content:center;text-align:center;color:var(--sourdine);gap:7px}
+.tuile-ajout{padding:14px 13px;border-style:dashed;align-items:center;justify-content:center;text-align:center;color:var(--sourdine);gap:7px}
 .tuile-ajout:hover{color:var(--texte);border-color:var(--encre-pale)}
 .tuile-ajout .plus{font-size:1.9rem;line-height:1;font-weight:300}
 
-.famille{margin-bottom:16px}
-.famille .etiq{display:block;margin-bottom:8px}
-.grille-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:8px}
-.preset{display:flex;align-items:center;gap:10px;background:var(--fond);border:1px solid var(--ligne-douce);
-  border-radius:11px;padding:10px 12px;text-align:left;min-height:58px;transition:border-color .12s,background .12s,transform .1s}
-.preset:hover{border-color:var(--ligne);background:var(--surface2)}
-.preset:active{transform:scale(.98)}
-.preset .t{flex:1;min-width:0}
-.preset .t b{display:block;font-size:.85rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.preset .t span{display:block;font-size:.69rem;color:var(--sourdine)}
-.preset[disabled]{opacity:.38}
+/* Le catalogue : des images côte à côte, un nom dessous. */
+.cat-barre{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:30;background:var(--fond);margin:0 -16px 14px;padding:4px 16px 10px;border-bottom:1px solid var(--ligne-douce)}
+.puces-cat{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:1px}
+.puces-cat::-webkit-scrollbar{display:none}
+.puces-cat.consoles{margin:0 0 14px}
+.puce-cat{flex:0 0 auto;min-height:var(--tap);padding:0 16px;border-radius:999px;border:1px solid var(--ligne);background:var(--surface);font-size:.86rem;font-weight:650}
+.puce-cat.actif{background:var(--encre);border-color:var(--encre);color:var(--sur-encre)}
+.etagere{margin-bottom:24px}
+.etagere h3{margin:0 0 10px;font-size:1.02rem;font-weight:800;letter-spacing:-.01em}
+.etagere > .rangee{min-height:34px}
+.etagere > .rangee .btn{margin-bottom:8px}
+.grille-cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 11px}
+.jeu-cat{display:flex;flex-direction:column;align-self:start;width:100%;padding:0;text-align:left;border-radius:14px;transition:transform .1s ease}
+.jeu-cat:active{transform:scale(.97)}
+.jeu-cat .v{display:block;position:relative;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--surface2);border:1px solid var(--ligne-douce)}
+.jeu-cat .v img{width:100%;height:100%;object-fit:cover;display:block}
+.jeu-cat b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:7px;font-size:.84rem;font-weight:700;line-height:1.22}
+.jeu-cat .m{display:block;margin-top:2px;font-size:.7rem;color:var(--sourdine)}
+.jeu-cat.pris .v{border-color:var(--encre);box-shadow:0 0 0 2px var(--encre)}
+.jeu-cat.pris .v img{opacity:.42}
+.jeu-cat.pris .m{color:var(--encre);font-weight:700}
+.jeu-cat .coche{position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--encre);color:var(--sur-encre);font-size:1.35rem;font-weight:800}
+.jeu-cat .ruban{position:absolute;left:0;right:0;bottom:0;padding:4px 6px;background:var(--encre);color:var(--sur-encre);font-size:.64rem;font-weight:700;text-align:center}
+.creer-jeu{width:100%}
+.cat-pied{position:sticky;bottom:calc(90px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-top:18px;padding:9px 9px 9px 18px;border-radius:999px;background:var(--surface);border:1px solid var(--ligne);box-shadow:0 8px 24px color-mix(in srgb,var(--texte) 16%,transparent);font-size:.9rem}
+.mes-images p{margin:11px 0 0}
+.barre-images{height:10px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:13px}
+.barre-images i{display:block;height:100%;background:var(--encre);transition:width .15s linear}
+.bandeau-jeu{height:clamp(110px,24vw,170px);margin:-15px -15px 14px;overflow:hidden;border-radius:var(--r) var(--r) 0 0}
+.bandeau-jeu img{width:100%;height:100%;object-fit:cover;display:block}
 
 .grille-icones{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:7px}
 .puce-icone{aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--ligne-douce);border-radius:11px;
@@ -466,6 +484,8 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 /* ============================ TV ============================ */
 #tv{position:fixed;inset:0;z-index:100;background:var(--fond);display:none;flex-direction:column;overflow:hidden}
 #tv.actif{display:flex}
+#tv > *{position:relative}
+#tv > #tv-decor{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.13;filter:blur(2px)}
 .tv-tete{display:flex;align-items:flex-start;gap:16px;padding:2.6vh 3.4vw 1.4vh;flex-wrap:wrap}
 .tv-tete h2{margin:0;font-size:clamp(1.2rem,3vw,2.3rem);font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .tv-tete .etiq{font-size:clamp(.6rem,.95vw,.82rem)}
@@ -697,6 +717,7 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-puce{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:8px 17px 8px 9px;border-radius:999px;
   border:2px solid var(--ligne);background:var(--surface);font-weight:700;font-size:.95rem;transition:transform .1s ease}
 .tel-puce.jeu{padding-left:17px;border-color:var(--encre-pale);color:var(--encre)}
+.tel-puce.jeu img{width:34px;height:34px;border-radius:50%;object-fit:cover;margin-left:-10px}
 .tel-puce:active{transform:scale(.96)}
 .tel-puce.actif{border-color:var(--encre);background:var(--encre);color:var(--sur-encre)}
 .tel-prix{display:flex;align-items:center;gap:15px;margin:14px 0 0;padding:16px;border:2px solid var(--or)}
@@ -867,7 +888,11 @@ body.accueil #telephone{max-width:1080px;padding-left:18px;padding-right:18px}
   /* Six tuiles de 150 px alignées, c'est un pense-bête ; quatre de 240,
      c'est le programme de la soirée. */
   .grille-jeux{grid-template-columns:repeat(auto-fill,minmax(214px,1fr))}
-  .grille-presets{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  .grille-cat{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 16px}
+  .tuile-jeu .visuel{aspect-ratio:1}
+  .cat-barre{top:70px;margin:0 0 18px;padding:4px 0 12px}
+  .cat-pied{bottom:14px}
+  .mes-images{max-width:780px}
 }
 
 @media (min-width:1180px){
