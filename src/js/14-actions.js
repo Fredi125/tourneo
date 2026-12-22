@@ -440,6 +440,7 @@ function traiterChangement(a, el){
 // Changer de rayon remonte au début de la liste, pas en haut de la page : la
 // barre de recherche reste sous le doigt.
 function hautDuCatalogue(){
+  montrerPuces();
   var b = document.querySelector(".cat-barre");
   if (b && b.getBoundingClientRect().top < 90) window.scrollTo(0, window.scrollY + document.getElementById("cat-resultats").getBoundingClientRect().top - b.getBoundingClientRect().bottom - 8);
 }

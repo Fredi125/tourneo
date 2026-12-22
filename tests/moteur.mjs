@@ -54,7 +54,7 @@ global.window = {
 };
 global.location = { hash: "", href: "http://local/t.html", protocol: "http:" };
 global.document = {
-  addEventListener() {}, getElementById: () => faux, querySelector: () => null,
+  addEventListener() {}, getElementById: () => faux, querySelector: () => null, querySelectorAll: () => [],
   documentElement: {}, body: { classList: { add() {} } },
   activeElement: null, createElement: () => faux,
 };
@@ -84,7 +84,7 @@ const EXPORTS = [
   "recevoirFile", "trancherHomonyme", "file:()=>file", "blocInvitation", "invitationOuverte", "LIGNE",
   "confirmerEnLigne", "declarerPasse", "pointsPasse", "proposer", "retirerProposition", "manqueApport", "enPreparation", "etatDepuis", "appliquerFile",
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
-  "catalogue", "chercherJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
+  "catalogue", "chercherJeux", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
   "reprendreImages", "CONSOLES", "VEDETTES", "SYNONYMES", "cleNom", "jeuDepuisNom", "retirable", "vueDe", "normaliserDefis:()=>0",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
@@ -522,6 +522,18 @@ groupe("Catalogue");
   egal("un petit nom suffit", cherche("smash")[0], "Super Smash Bros.");
   verifie("une console se cherche aussi", cherche("n64").includes("GoldenEye 007") && !cherche("n64").includes("Halo"));
   egal("les accents ne comptent pas", cherche("petanque"), ["Pétanque"]);
+
+  neuf();
+  verifie("« Poke » propose Poker", A.suggestionsJeux("Poke").includes("Poker"));
+  egal("et « Poker » au complet aussi", A.suggestionsJeux("Poker"), ["Poker"]);
+  A.proposer("j0", "Poker", false);
+  egal("même déjà proposé", A.suggestionsJeux("poker"), ["Poker"]);
+  verifie("sans rien écrire, on montre ce qui n'est pas encore pris", A.suggestionsJeux("").length === 7 && !A.suggestionsJeux("").includes("Poker"));
+  A.associer("Halo", "b", A.deposerVue("data:image/webp;base64,QUJD"));
+  verifie("les téléphones reçoivent les jaquettes du catalogue pendant qu'on propose", /^@/.test(A.etatPublic().jaquettes.halo));
+  A.getE().preparation = false;
+  verifie("et plus ensuite", !A.etatPublic().jaquettes);
+  A.retirerImages();
 
   const E = neuf();
   geste("ajouter-preset", { "data-nom": "Mario Kart 64" });

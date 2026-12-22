@@ -44,7 +44,11 @@ function auProgramme(cle){ return E.epreuves.filter(function(x){ return !x.defi 
 function retirable(x){
   return x.statut === "a_venir" && x.propose === null && !x.envies.length && !x.participants.length && !x.apporte.length;
 }
+// Le même catalogue sert à l'écran principal et au téléphone, qui n'écoutent
+// pas les mêmes boutons.
+function agir(quoi){ return (TELEPHONE ? 'data-tel="' : 'data-act="')+quoi+'"'; }
 function tuileCatalogue(o){
+  if (TELEPHONE) return telTuile(o);
   var g = o.g, x = auProgramme(o.cle), idee = !x && jeuNomme(g.nom), libre = !x || retirable(x);
   var details = [g.console ? CONSOLES[g.console].court : "", g.places === 2 ? "duel" : "", g.poids > 1 ? "compte double" : ""].filter(Boolean);
   return '<button class="jeu-cat'+(x ? ' pris' : '')+'" data-act="'+(x ? 'retirer-preset' : 'ajouter-preset')+'" data-nom="'+esc(g.nom)+'" data-depot="'+esc(g.nom)+'" '+
@@ -58,7 +62,7 @@ function etagere(titre, jeux, max, bouton){
     jeux.slice(0, max || jeux.length).map(tuileCatalogue).join("")+'</div></section>';
 }
 function puceCat(act, val, nom, actif){
-  return '<button class="puce-cat'+(actif ? ' actif' : '')+'" data-act="'+act+'" data-v="'+val+'" aria-pressed="'+actif+'">'+esc(nom)+'</button>';
+  return '<button class="puce-cat'+(actif ? ' actif' : '')+'" '+agir(act)+' data-v="'+val+'" aria-pressed="'+actif+'">'+esc(nom)+'</button>';
 }
 
 function resultatsCatalogue(){
@@ -66,6 +70,7 @@ function resultatsCatalogue(){
   if (t){
     var l = chercherJeux(t), connu = auProgramme(cleNom(t)) || l.some(function(o){ return o.cle === cleNom(t); });
     h = etagere(l.length ? pluriel(l.length, "jeu", "x") : "Pas au catalogue", l, 48);
+    if (TELEPHONE) return h + (connu ? '' : telAutreJeu(t));
     return h + (connu ? '' : '<button class="btn'+(l.length ? '' : ' primaire')+' creer-jeu" data-act="epreuve-ajoute">Créer &#171;&#160;'+esc(t)+'&#160;&#187;</button>');
   }
   if (rayonVu === "video"){
@@ -75,19 +80,33 @@ function resultatsCatalogue(){
       return etagere(CONSOLES[c].nom, dansLeRayon("video", c)); }).join("");
   }
   if (rayonVu) return etagere(rayonVu, dansLeRayon(rayonVu));
-  function tout(r){ return '<button class="btn mini lien" data-act="cat-rayon" data-v="'+r.id+'">Tout voir ('+dansLeRayon(r.id).length+')</button>'; }
+  function tout(r){ return '<button class="btn mini lien" '+agir("cat-rayon")+' data-v="'+r.id+'">Tout voir ('+dansLeRayon(r.id).length+')</button>'; }
   return rayons().map(function(r){
     var l = r.id === "video" ? VEDETTES.map(function(n){ return catalogue().filter(function(o){ return o.g.nom === n; })[0]; }) : dansLeRayon(r.id);
     return etagere(r.nom, l, r.id === "video" ? 12 : 6, dansLeRayon(r.id).length > 6 ? tout(r) : ''); }).join("");
 }
 
+function pucesRayons(){
+  return '<div class="puces-cat">'+puceCat("cat-rayon", "", "Tout", !rayonVu)+rayons().map(function(r){ return puceCat("cat-rayon", r.id, r.nom, rayonVu === r.id); }).join("")+'</div>';
+}
+// Un rendu venu d'ailleurs ne doit pas ramener la rangée au début sous le doigt.
+function rangeesPuces(){ return Array.prototype.slice.call(document.querySelectorAll(".puces-cat")); }
+function lirePuces(){ return rangeesPuces().map(function(r){ return r.scrollLeft; }); }
+function remettrePuces(l){ rangeesPuces().forEach(function(r, i){ if (l[i]) r.scrollLeft = l[i]; }); }
+// Quand on change de rayon, la puce choisie reste sous les yeux même au bout de la rangée.
+function montrerPuces(){
+  rangeesPuces().forEach(function(r){
+    var a = r.querySelector(".actif");
+    if (a) r.scrollLeft = Math.max(0, a.offsetLeft - r.offsetLeft - 70);
+  });
+}
 function catalogueJeux(){
   var n = E.epreuves.length;
   return entete("Le catalogue", "Choisissez vos jeux.")+
     '<div class="cat-barre"><div class="rangee" style="gap:9px">'+
       '<input type="search" id="nouvelle-epreuve" data-focus="nouvelle-epreuve" value="'+esc(chercheJeu)+'" placeholder="Chercher ou créer un jeu" aria-label="Chercher ou créer un jeu" autocomplete="off" enterkeyhint="search">'+
       '<button class="btn" data-act="images-ouvrir" aria-expanded="'+imagesOuvertes+'" style="flex:0 0 auto">Mes images</button></div>'+
-      '<div class="puces-cat">'+puceCat("cat-rayon", "", "Tout", !rayonVu)+rayons().map(function(r){ return puceCat("cat-rayon", r.id, r.nom, rayonVu === r.id); }).join("")+'</div></div>'+
+      pucesRayons()+'</div>'+
     (imagesOuvertes || importEnCours ? blocImages() : '')+
     '<div id="cat-resultats">'+resultatsCatalogue()+'</div>'+
     '<div class="cat-pied"><span><b>'+n+'</b> '+(n > 1 ? 'jeux' : 'jeu')+' au programme</span><button class="btn primaire" data-act="fermer-preset">Terminé</button></div>';

@@ -118,13 +118,11 @@ function apportsDe(j){
 }
 
 /* Des idées à toucher plutôt qu'à taper : ce qui ressemble à ce qu'on écrit,
-   ou une par famille quand on n'a encore rien écrit. */
+   ou une par famille quand on n'a encore rien écrit. Un nom écrit au complet
+   reste affiché, et un jeu déjà proposé aussi : une idée qui disparaît se lit
+   « on ne connaît pas ce jeu ». */
 function suggestionsJeux(debut){
-  var k = cleNom(debut), out = [];
-  PRESETS.forEach(function(f){
-    var libres = f.jeux.filter(function(g){ return !jeuNomme(g.nom) && (!k || cleNom(g.nom).indexOf(k) !== -1); });
-    out = out.concat((k ? libres : libres.slice(0, 1)).map(function(g){ return g.nom; }));
-  });
-  if (out.length === 1 && cleNom(out[0]) === k) return [];
-  return out.slice(0, 7);
+  if (cleNom(debut)) return chercherJeux(debut).slice(0, 7).map(function(o){ return o.g.nom; });
+  return PRESETS.map(function(f){ return f.jeux.filter(function(g){ return !jeuNomme(g.nom); })[0]; })
+    .filter(Boolean).slice(0, 7).map(function(g){ return g.nom; });
 }

@@ -22,6 +22,7 @@ function rendre(){
     var c = document.getElementById(i); return c && c.value ? [i, c.value] : null;
   }).filter(Boolean);
 
+  var puces = lirePuces();
   document.getElementById("titre-appli").textContent = E.nom || "Tournoi maison";
   var finies = E.epreuves.length - epreuvesRestantes();
   document.getElementById("cadence").textContent =
@@ -41,6 +42,7 @@ function rendre(){
     document.getElementById("vue-"+v.id).classList.toggle("actif", E.onglet === v.id);
   });
 
+  remettrePuces(puces);
   brouillons.forEach(function(b){ var c = document.getElementById(b[0]); if (c) c.value = b[1]; });
 
   if (document.getElementById("tv").classList.contains("actif")) rendreTV();

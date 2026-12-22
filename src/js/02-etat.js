@@ -116,6 +116,7 @@ function etatDepuis(o){
     e.version = 4;
   }
   rangerImages(e);
+  if (!TELEPHONE) delete e.jaquettes;   // l'écran principal a les siennes, voir jaquettesPubliques()
   return e;
 }
 

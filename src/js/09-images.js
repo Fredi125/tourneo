@@ -50,7 +50,20 @@ function deposerVue(donnees){
   lireImages().vues[ref] = donnees;
   return ref;
 }
-function imageDuNom(nom, genre){ return SPECTATEUR ? "" : (lireImages().noms[cleNom(nom)] || {})[genre || "b"] || ""; }
+function imageDuNom(nom, genre){
+  var k = cleNom(nom);
+  if (TELEPHONE) return genre === "e" ? "" : (E.jaquettes || {})[k] || "";
+  return MIROIR ? "" : (lireImages().noms[k] || {})[genre || "b"] || "";
+}
+/* Tant qu'on propose des jeux, chacun parcourt le catalogue sur son téléphone :
+   il lui faut les références de toutes les jaquettes, pas seulement celles du
+   programme. Ensuite, elles ne feraient qu'alourdir chaque nouvelle. */
+function jaquettesPubliques(){
+  if (!enPreparation()) return null;
+  var noms = lireImages().noms, out = {};
+  Object.keys(noms).forEach(function(k){ if (noms[k].b) out[k] = noms[k].b; });
+  return out;
+}
 
 /* Une image donnée à un jeu vaut pour ce jeu partout : au programme, dans les
    idées de la gang, et la prochaine fois qu'on le choisira. */
@@ -270,7 +283,7 @@ function retirerImages(){
 var imagesConfiees = {};
 function paquetImages(){
   var im = lireImages(), refs = refsDesJeux();
-  if (LIGNE) refsDe(im.noms).forEach(function(r){ if (refs.indexOf(r) === -1) refs.push(r); });
+  if (HOTE) refsDe(im.noms).forEach(function(r){ if (refs.indexOf(r) === -1) refs.push(r); });
   var envoi = {}, poids = 0, reste = false;
   refs.forEach(function(r){
     if (imagesConfiees[r] || !im.vues[r]) return;

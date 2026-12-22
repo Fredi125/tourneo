@@ -5,7 +5,8 @@
    la télé. Ici on tutoie : une page, une personne.
    ========================================================================== */
 var tel = { cible:"", moi:null, etat:"attente", e:-1, d:-1, envoi:null, message:"", bon:false,
-            vus:0, bravosAEnvoyer:{}, coupure:null, profil:false, enFile:false, jeu:"" };
+            vus:0, bravosAEnvoyer:{}, coupure:null, profil:false, enFile:false, jeu:"",
+            catalogue:false, choisi:"", defile:0 };   // le catalogue ouvert, le jeu touché dedans, où l'on était rendu
 
 /* --- Suivre la soirée ---------------------------------------------------- */
 function suivreSoiree(){
@@ -103,7 +104,7 @@ function applaudir(epId, bouton){
 
 /* --- Les écrans ----------------------------------------------------------- */
 function rendreTelephone(){
-  var racine = document.getElementById("telephone");
+  var racine = document.getElementById("telephone"), puces = lirePuces();
   var moi = tel.moi && trouverJoueur(tel.moi);
   document.body.classList.toggle("accueil", LIGNE && !ADMIN && !INVITATION && !CODE_JOUEUR);
   if (ADMIN) racine.innerHTML = vuePorte();
@@ -118,6 +119,7 @@ function rendreTelephone(){
     tel.etat === "coupe" ? CONSEIL_LIEN+" On réessaie tout seul."
                          : "On attend l'écran principal. Ta page s'ouvrira toute seule.");
   else racine.innerHTML = vueTelephone(moi);
+  remettrePuces(puces);
   var aFaire = CODE_JOUEUR && moi && (defisPour(moi.id).length || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
   document.title = (aFaire ? "\u25CF \u00C0 toi de choisir \u2014 " : "") + "Tourneo";
 }
@@ -127,6 +129,7 @@ function telPorte(titre, texte, suite){
 function aChoisi(x, j){ return roleDans(x, j) !== "absent" || !!x.paris[j]; }
 
 function vueTelephone(moi){
+  if (tel.catalogue && enPreparation()) return telCatalogue(moi);
   var ouverts  = E.epreuves.filter(function(x){ return x.statut === "declarations"; });
   var enJeu    = E.epreuves.filter(function(x){ return x.statut === "en_jeu"; });
   var aVenir   = E.epreuves.filter(function(x){ return x.statut === "a_venir"; });
@@ -350,14 +353,62 @@ function telPreparation(moi){
     return h + '<div class="carte tel-calme">Tu as proposé tes '+PROPOSITIONS_PAR_JOUEUR+' jeux. Retires-en un pour faire de la place.</div>';
   return h + '<section class="carte tel-carte"><label class="champ"><span class="nom">Quel jeu ?</span>'+
       '<input type="text" id="tel-jeu" maxlength="'+LONGUEUR_JEU+'" value="'+esc(tel.jeu)+'" placeholder="Écris-le, ou touche une idée" autocomplete="off" enterkeyhint="done"></label>'+
-    '<div class="tel-puces" id="tel-suggestions">'+telSuggestions()+'</div><div class="tel-grille" style="margin-top:15px">'+
+    '<div class="tel-puces" id="tel-suggestions">'+telSuggestions()+'</div>'+
+    '<button class="tel-choix tel-parcourir" data-tel="cat-ouvrir"><span class="trio-images">'+["Catan", "Rocket League", "Poker"].map(function(n){ return balise({ nom:n }); }).join("")+'</span>'+
+      '<span class="t"><b>Tout le catalogue</b><span>'+catalogue().length+' jeux à parcourir</span></span></button>'+
+    '<div class="tel-grille" style="margin-top:15px">'+
     telBouton({ type:"propose", val:"1", cle:"propose1", ton:"joue plein", titre:"Je le propose et je l'apporte" })+
     telBouton({ type:"propose", cle:"propose0", titre:"Je le propose", note:"Mais je ne l'ai pas" })+'</div></section>';
 }
 function telSuggestions(){
   return suggestionsJeux(tel.jeu).map(function(n){
-    var f = familleDuNom(n) || { icone:"manette" };
-    return '<button class="tel-puce jeu" data-tel="suggestion" data-val="'+esc(n)+'">'+balise({ nom:n, icone:f.icone })+esc(n)+'</button>'; }).join("");
+    var f = familleDuNom(n) || { icone:"manette" }, choisi = cleNom(n) === cleNom(tel.jeu), deja = jeuNomme(n);
+    return '<button class="tel-puce jeu'+(choisi ? ' actif' : '')+'" data-tel="suggestion" data-val="'+esc(n)+'" aria-pressed="'+choisi+'">'+
+      balise({ nom:n, icone:f.icone, image:imageDuNom(n) })+'<span>'+esc(n)+(deja ? '<small>'+(proposition(deja.id) ? "déjà proposé" : "au programme")+'</small>' : '')+'</span>'+(choisi ? ' &#10003;' : '')+'</button>'; }).join("");
+}
+/* Le catalogue au complet, sur toute la page. On touche un jeu, et les deux
+   mêmes boutons que d'habitude se présentent en bas, sous le pouce : proposer
+   trois jeux de suite ne demande jamais de revenir en arrière. */
+function telCatalogue(moi){
+  return '<div class="tel-cat"><div class="cat-barre"><div class="rangee" style="gap:9px">'+
+      '<button class="btn" data-tel="cat-fermer" aria-label="Revenir à ta page">&#8592;</button>'+
+      '<input type="search" id="tel-cherche" value="'+esc(chercheJeu)+'" maxlength="'+LONGUEUR_JEU+'" placeholder="Chercher un jeu" aria-label="Chercher un jeu" autocomplete="off" enterkeyhint="search"></div>'+pucesRayons()+'</div>'+
+    '<div id="cat-resultats">'+resultatsCatalogue()+'</div>'+(tel.choisi ? telChoisi(moi) : '')+
+    (tel.message ? '<div class="tel-message'+(tel.bon ? ' bon' : '')+'" role="alert">'+esc(tel.message)+'</div>' :
+      tel.envoi ? '<div class="tel-message bon" role="status">On l\'envoie&hellip;</div>' : '')+'</div>';
+}
+function telTuile(o){
+  var g = o.g, x = jeuNomme(g.nom), choisi = cleNom(tel.choisi) === o.cle, n = x ? x.envies.length : 0;
+  var mien = x && x.envies.indexOf(tel.moi) !== -1;
+  return '<button class="jeu-cat'+(choisi ? ' choisi' : '')+(mien ? ' pris' : '')+'" data-tel="cat-jeu" data-val="'+esc(g.nom)+'" aria-pressed="'+choisi+'"><span class="v">'+
+      balise({ nom:g.nom, image:imageDuNom(g.nom), icone:g.icone })+(mien ? '<span class="coche" aria-hidden="true">&#10003;</span>' : '')+
+      (x && !mien ? '<span class="ruban">'+(proposition(x.id) ? 'Proposé' : 'Au programme')+(n ? ' &middot; '+n : '')+'</span>' : '')+'</span>'+
+    '<b>'+esc(g.nom)+'</b><span class="m">'+esc(mien ? "tu joues" : [g.console ? CONSOLES[g.console].court : "", g.places === 2 ? "duel" : ""].filter(Boolean).join(" · ") || o.f.rayon)+'</span></button>';
+}
+function telAutreJeu(t){
+  return '<button class="tel-choix" data-tel="cat-jeu" data-val="'+esc(t)+'"><span class="t"><b>&#171;&#160;'+esc(t)+'&#160;&#187;</b><span>Pas au catalogue ? Propose-le quand même.</span></span></button>';
+}
+function telChoisi(moi){
+  var x = jeuNomme(tel.choisi), f = familleDuNom(tel.choisi) || { icone:"manette" }, mien = x && x.envies.indexOf(moi.id) !== -1, refus = refusProposer(moi.id, tel.choisi), dit;
+  dit = mien ? "Tu es dans la liste." : x ? (x.envies.length ? pluriel(x.envies.length, "intéressé") : "Personne encore") : "";
+  return '<div class="tel-choisi" role="region" aria-label="'+esc(tel.choisi)+'"><div class="rangee" style="gap:12px">'+
+      balise({ nom:tel.choisi, image:imageDuNom(tel.choisi), icone:f.icone })+'<span class="t"><b>'+esc(x ? x.nom : tel.choisi)+'</b>'+(dit ? '<span>'+esc(dit)+'</span>' : '')+'</span>'+
+      '<button class="btn" data-tel="cat-jeu" data-val="" aria-label="Fermer">&#10005;</button></div>'+
+    (mien ? '' : refus ? '<p class="tel-aide">'+esc(refus)+'</p>' : '<div class="tel-grille">'+
+      telBouton({ type:"propose", val:"1", cle:"propose1", ton:"joue plein", titre:(x ? "Je veux jouer" : "Je le propose")+" et je l'apporte" })+
+      telBouton({ type:"propose", cle:"propose0", titre:x ? "Je veux jouer" : "Je le propose", note:"Mais je ne l'ai pas" })+'</div>')+'</div>';
+}
+// Le bouton Retour du téléphone doit ramener à la page, pas quitter Tourneo.
+function ouvrirCatalogueTel(){
+  tel.defile = window.scrollY; tel.catalogue = true; tel.choisi = ""; tel.message = "";
+  rayonVu = consoleVue = ""; chercheJeu = tel.jeu;
+  try { history.pushState({ catalogue:1 }, ""); } catch(e){}
+  rendreTelephone(); window.scrollTo(0, 0); montrerPuces();
+}
+function fermerCatalogueTel(){
+  if (!tel.catalogue) return;
+  tel.catalogue = false; tel.choisi = ""; chercheJeu = "";
+  rendreTelephone(); window.scrollTo(0, tel.defile);
 }
 function telJeuPropose(x, moi){
   var veut = x.envies.indexOf(moi.id) !== -1, apporte = x.apporte.indexOf(moi.id) !== -1, n = x.envies.length;
@@ -374,11 +425,11 @@ function telJeuPropose(x, moi){
       (seul ? '<button class="btn lien" data-tel="propose-retire" data-ep="'+esc(x.id)+'" data-cle="retire'+esc(x.id)+'">Retirer</button>' : "")+'</div></div>';
 }
 function clicProposer(apporte){
-  var champ = document.getElementById("tel-jeu"), nom = texteCourt(champ ? champ.value : tel.jeu, LONGUEUR_JEU);
+  var champ = document.getElementById("tel-jeu"), nom = texteCourt(champ ? champ.value : tel.catalogue ? tel.choisi : tel.jeu, LONGUEUR_JEU);
   var refus = refusProposer(tel.moi, nom), deja = jeuNomme(nom);
   if (champ) champ.blur();
   if (refus){ annoncer(refus); rendreDoux(); return; }
-  tel.jeu = "";
+  tel.jeu = tel.choisi = "";
   if (champ) champ.value = "";
   demander("propose", { val:nom, p:apporte ? "1" : "" }, "propose"+(apporte ? 1 : 0),
     deja ? "« "+deja.nom+" » y était déjà : te voilà dans la liste." : "« "+nom+" » est proposé à tout le monde.");
@@ -443,6 +494,19 @@ function demarrerTelephone(){
     if (b.getAttribute("data-refus")){ annoncer(b.getAttribute("data-refus")); rendreDoux(); return; }
     if (type === "cible"){ tel.cible = tel.cible === o.p ? "" : o.p; rendreDoux(); return; }
     if (type === "bravo"){ applaudir(o.ep, b); return; }
+    if (type === "cat-ouvrir"){ ouvrirCatalogueTel(); return; }
+    if (type === "cat-fermer"){ if (history.state && history.state.catalogue) history.back(); else fermerCatalogueTel(); return; }
+    if (type === "cat-rayon" || type === "cat-console"){
+      if (type === "cat-rayon"){ rayonVu = b.getAttribute("data-v"); consoleVue = ""; } else consoleVue = b.getAttribute("data-v");
+      chercheJeu = ""; rendreTelephone(); window.scrollTo(0, 0); montrerPuces();
+      return;
+    }
+    if (type === "cat-jeu"){
+      o = b.getAttribute("data-val"); tel.choisi = o && cleNom(o) !== cleNom(tel.choisi) ? o : ""; tel.message = "";
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      rendreTelephone();
+      return;
+    }
     if (type === "propose"){ clicProposer(!!b.getAttribute("data-val")); return; }
     if (type === "suggestion"){
       tel.jeu = b.getAttribute("data-val");
@@ -456,7 +520,13 @@ function demarrerTelephone(){
     demander(type, o, b.getAttribute("data-cle"));
   });
   // Les idées suivent la frappe, sans redessiner la page sous le clavier.
+  window.addEventListener("popstate", fermerCatalogueTel);
   document.addEventListener("input", function(evt){
+    if (evt.target.id === "tel-cherche"){
+      chercheJeu = evt.target.value;
+      document.getElementById("cat-resultats").innerHTML = resultatsCatalogue();
+      return;
+    }
     if (evt.target.id !== "tel-jeu") return;
     tel.jeu = evt.target.value;
     document.getElementById("tel-suggestions").innerHTML = telSuggestions();
@@ -471,7 +541,7 @@ function demarrerTelephone(){
     demander(champ, { val:v });
   });
   document.addEventListener("keydown", function(e){
-    if (e.key === "Enter" && e.target.getAttribute && (e.target.id === "inv-nom" || e.target.id === "tel-jeu" || e.target.getAttribute("data-tel-champ"))) e.target.blur();
+    if (e.key === "Enter" && e.target.getAttribute && (e.target.id === "inv-nom" || e.target.id === "tel-jeu" || e.target.id === "tel-cherche" || e.target.getAttribute("data-tel-champ"))) e.target.blur();
   });
   // Au réveil du téléphone, on n'attend pas qu'une vieille requête expire.
   document.addEventListener("visibilitychange", function(){

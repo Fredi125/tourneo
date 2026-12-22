@@ -67,6 +67,8 @@ function urlJoueur(jid){ return direct.adresse ? direct.adresse + "/#j=" + codeD
 function etatPublic(){
   var o = Object.assign({}, E);
   delete o.onglet;
+  var j = jaquettesPubliques();
+  if (j) o.jaquettes = j;
   return o;
 }
 function publier(prise){

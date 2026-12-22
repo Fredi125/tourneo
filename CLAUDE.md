@@ -519,7 +519,15 @@ ajoute, toucher encore retire, et on ne quitte pas l'écran entre les deux.
   (`retirable`), et ajouter un jeu déjà proposé retient la proposition avec
   ses inscrits.
 - La recherche comprend le nom, la console et les petits noms
-  (`SYNONYMES`). Elle ne redessine que `#cat-resultats`, pas la page.
+  (`SYNONYMES`). Elle ne redessine que `#cat-resultats`, pas la page. **Un nom
+  écrit au complet reste affiché**, un jeu déjà pris aussi : une idée qui
+  disparaît se lit « on ne connaît pas ce jeu ».
+- **Le même catalogue s'ouvre sur le téléphone** (`telCatalogue`), sur toute la
+  page, pendant la phase préparatoire. Fred l'a demandé : c'est la seule
+  entorse au « tout visible d'un coup ». Les deux boutons habituels se
+  présentent en bas quand on touche un jeu, et Retour ramène à sa page.
+  `etatPublic()` y joint alors les références de toutes les jaquettes
+  (`jaquettes`), et seulement pendant cette phase.
 
 ### Tactile
 
@@ -600,7 +608,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 369 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 375 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 75 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)
