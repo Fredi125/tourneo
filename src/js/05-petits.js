@@ -65,7 +65,7 @@ function reglePetit(x){
 
 /* Lancer : ceux qui voulaient jouer jouent, et c'est tout. */
 function lancerPetit(x){
-  var qui = x.envies.filter(trouverJoueur);
+  var qui = quiLance(x);
   if (x.statut !== "a_venir") return "La partie est déjà lancée.";
   if (qui.length < 2) return "Il faut au moins deux joueurs.";
   x.participants = qui; x.envies = [];

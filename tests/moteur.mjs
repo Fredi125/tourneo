@@ -89,7 +89,7 @@ const EXPORTS = [
   "lancerVote", "choixDuVote", "voter", "voixPour", "sansVoix", "meneurVote", "blocVote", "tvVote",
   "pasReglage", "limitePhotos", "avecAlbum", "album", "jourDe", "parDate", "telPhotos", "tvPhotos", "grillePhotos", "tel", "appareilPossible",
   "souvenirDe", "souvenirPret", "meilleurMoment", "blocSouvenirs", "telSouvenir",
-  "indexManche", "mancheAFaire", "manchesSansResultat", "misesPossibles", "couleurLibre", "aDecider", "telAppel", "telChoix", "telNote", "noter", "oublierNote", "reposerNotes", "notes:()=>notes", "estMarqueur", "confierResultats", 
+  "indexManche", "mancheAFaire", "manchesSansResultat", "misesPossibles", "couleurLibre", "aDecider", "telAppel", "telChoix", "telNote", "noter", "oublierNote", "reposerNotes", "notes:()=>notes", "estMarqueur", "confierResultats", "tableDe", "joueursLibres", "direPris", "quiLance", "rangerCodes", "tablesOuvertes", "tvTables", "veillerEncore", 
   "PETITS", "totaux", "horsCourse", "toucherPetit", "lancerPetit", "rouvrirPetit", "changerPetit", "verdictPetit", "direPetit", "tuilesRegles",
   "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
@@ -1125,6 +1125,27 @@ groupe("La personne de confiance");
   E.marqueur = ""; A.reposerNotes(); egal("plus de confiance, plus rien en attente", A.notes().length, 0);
   E.reglages.aveugleActif = true; E.marqueur = "j0"; verifie("noter ne montre aucun total", !/tel-pts/.test(A.telNote(x)));
   A.tel.etat = "attente"; A.tel.moi = null;
+}
+
+/* ── Deux tables à la fois ──────────────────────────────────────────── */
+groupe("Deux tables à la fois");
+{
+  const E = neuf(["Ariane", "Bruno", "Carmen", "David", "Ema"]), [c, d, j] = ["Catan", "Dards", "Jenga"].map((n) => A.jeuDepuisNom(n)); E.epreuves = [c, d, j]; Object.assign(c, { statut: "en_jeu", participants: ["j0", "j1"], affiliations: { j2: "j0" } });
+  egal("qui joue est pris, qui suit est libre", [A.tableDe("j0") === c, A.tableDe("j2"), A.joueursLibres().map((q) => q.id)], [true, null, ["j2", "j3", "j4"]]);
+  d.envies = ["j1", "j2", "j3"]; A.ouvrirDeclarations(d); egal("à l'ouverture, seuls les libres sont inscrits", d.participants, ["j2", "j3"]);
+  egal("la préparation retrouve tout le monde", (geste("statut", { "data-ep": d.id, "data-val": "a_venir" }), d.envies), ["j2", "j3", "j1"]); A.ouvrirDeclarations(d);
+  const t = A.telChoix(d, E.joueurs[1]); verifie("son téléphone dit où il est, et propose d'abord de suivre", /Tu joues déjà : Catan\./.test(t) && t.indexOf("Suis quelqu'un") > 0 && t.indexOf("Suis quelqu'un") < t.indexOf("Ou joue aux deux"));
+  egal("rien n'est interdit : il joue aux deux s'il y tient", [A.traiterGeste({ type: "joue", j: "j1", ep: d.id }), d.participants], [null, ["j2", "j3", "j1"]]);
+  verifie("la télé montre les deux tables, sans un point", /Ça joue/.test(A.tvTables()) && /On s'inscrit/.test(A.tvTables()) && !/pts|chiffre/.test(A.tvTables()) && A.panneauxDisponibles().some((p) => p.id === "tables"));
+  geste("lancer", { "data-ep": d.id }); j.envies = ["j0", "j3", "j4"]; egal("un petit jeu ne prend que les libres", A.quiLance(j), ["j4"]); egal("dit comme on le dirait", A.direPris(["j0", "j3"]), "Ariane joue déjà : Catan ; David joue déjà : Dards");
+  geste("envie", { "data-ep": j.id, "data-j": "j3" }); egal("sauf qui Fred touche exprès", A.quiLance(j), ["j4", "j3"]); geste("envie", { "data-ep": j.id, "data-j": "j3" }); egal("et qu'il retire de même", A.quiLance(j), ["j4"]);
+  d.manches.forEach((m) => ["j1", "j2", "j3"].forEach((q, i) => (m.rangs[q] = i + 1))); egal("tout est noté : libres, même sans clôturer", [A.tableDe("j3"), A.tableDe("j1") === c], [null, true]);
+  const f = A.normaliserEpreuve({ nom: "Défi", places: 2, envies: ["j0", "j3"], defi: { de: "j0", a: "j3" } }); E.epreuves.push(f); A.ouvrirDeclarations(f); egal("un défi attend ses deux joueurs", f.participants, ["j0", "j3"]);
+}
+{
+  const E = neuf(["Ariane", "Bruno"]), x = A.jeuDepuisNom("Dards"); E.epreuves = [x, A.jeuDepuisNom("Catan")]; const eveille = A.veillerEncore();
+  x.statut = "en_jeu"; const pendant = A.veillerEncore(); E.epreuves.forEach((q) => (q.statut = "terminee")); egal("l'écran reste allumé pendant la soirée seulement", [eveille, pendant, A.veillerEncore()], [false, true, false]);
+  global.window.innerWidth = 1920; global.window.innerHeight = 1080; egal("les codes se rangent selon leur nombre", [1, 5, 9, 13].map((n) => A.rangerCodes(n)), ["--c:1;--r:1", "--c:5;--r:1", "--c:5;--r:2", "--c:7;--r:2"]);
 }
 
 /* ── Trois détails ──────────────────────────────────────────────────── */

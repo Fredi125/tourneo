@@ -24,6 +24,9 @@ function panneauxDisponibles(){
   E.epreuves.forEach(function(x){
     if (x.defi && x.statut === "a_venir") p.push({ id:"defi-"+x.id, lib:"Défi relevé", ep:x });
   });
+  // Un duel a son panneau à lui ; deux tables, c'est ici qu'on s'y retrouve.
+  var tables = tablesOuvertes();
+  if (tables.length > 1 || tables.some(function(x){ return !aEstrades(x); })) p.push({ id:"tables", lib:"En ce moment" });
   if (choixDuVote().length) p.unshift({ id:"vote", lib:"On joue à quoi ?" });
   if (prixVisibles() && lesPrix().length) p.unshift({ id:"prix", lib:"Les prix de la soirée" });
   var codes = aRelier().length || invitationOuverte() && !E.epreuves.some(function(x){ return x.statut !== "a_venir"; }) ? [{ id:"codes", lib:"Scanne ton code" }] : [];
@@ -82,6 +85,7 @@ function rendreTV(choisi){
   else if (p.id.indexOf("defi-") === 0) corps.innerHTML = tvDefi(p.ep);
   else if (p.id === "vote")       corps.innerHTML = tvVote();
   else if (p.id === "prix")       corps.innerHTML = tvPrix(entre);
+  else if (p.id === "tables")     corps.innerHTML = tvTables();
   else if (p.id === "codes")      corps.innerHTML = tvCodes();
   else if (p.id === "classement") corps.innerHTML = tvClassement();
   else if (p.id === "derniere")   corps.innerHTML = tvDerniere(p.ep);
@@ -149,6 +153,27 @@ function tvEquipes(x){
       : (SERVEUR ? '<b>Encourage ton équipe</b> : plus tu tapes, plus la barre monte.' : '<b>Faites du bruit</b> pour votre équipe.'))+'</div>';
 }
 
+/* Qui joue à quoi, et qui est libre. Ni point ni rang : le panneau peut rester
+   sous le sceau. */
+function tablesOuvertes(){
+  return ["en_jeu", "declarations"].reduce(function(l, s){ return l.concat(E.epreuves.filter(function(x){ return x.statut === s; })); }, []);
+}
+function tvTables(){
+  var l = tablesOuvertes().slice(0, 4), ouvre = l.filter(function(x){ return x.statut === "declarations"; });
+  var libres = l.length > ouvre.length && E.epreuves.some(function(x){ return x.statut === "a_venir"; }) ? joueursLibres() : [];
+  function gens(q){ return q.map(function(j){ return '<span>'+jeton(j, true)+'<b>'+esc(nomDe(j))+'</b></span>'; }).join(""); }
+  return '<div class="tv-tables n'+l.length+'">'+l.map(function(x){
+    var qui = x.participants.filter(trouverJoueur), choix = x.statut === "declarations", nbM = x.manches.length;
+    return '<section class="tv-table'+(choix ? ' ouvre' : '')+(qui.length > 6 ? ' foule' : '')+'"><span class="v">'+balise(x)+'</span><div class="t">'+
+      '<span class="etat">'+(choix ? "On s'inscrit" : nbM > 1 && !toutNote(x) ? (x.petit ? "Partie " : "Manche ")+(mancheAFaire(x) + 1)+(x.petit ? "" : " sur "+nbM) : "Ça joue")+'</span>'+
+      '<b class="nm">'+esc(x.nom)+'</b>'+
+      (!qui.length ? '<span class="creux">Qui joue ?</span>' : enEquipes(x)
+        ? equipesPleines(x).map(function(q){ return '<div class="gens e'+q.k+'">'+gens(q.membres)+'</div>'; }).join('')
+        : '<div class="gens">'+gens(qui)+'</div>')+'</div></section>'; }).join("")+'</div>'+
+    '<div class="tv-consigne">'+(ouvre.length ? '<b>'+esc(enumerer(ouvre.map(function(x){ return x.nom; })))+'.</b> Choisis'+(SERVEUR ? ' sur ton téléphone' : '')+' : jouer, suivre quelqu\'un, ou passer.'
+      : libres.length > 1 ? '<b>Libres pour une autre partie :</b> '+esc(enumerer(libres.map(function(j){ return j.nom; })))+'.' : '&#160;')+'</div>';
+}
+
 function tvDefi(x){
   return '<div class="tv-duel">'+[x.defi.de, x.defi.a].map(function(q, i){
     var j = trouverJoueur(q);
@@ -169,14 +194,25 @@ function tvPrix(entre){
   }).join("")+'</div>';
 }
 
+/* Combien par rangée pour que les codes soient le plus gros possible, sans
+   qu'aucun ne dépasse : un code coupé ne se lit pas. La feuille de style mesure
+   la vraie place ; ici on choisit seulement la disposition. */
+function rangerCodes(n){
+  var L = window.innerWidth || 1920, H = (window.innerHeight || 1080) * .7, mieux = null;
+  for (var r = 1; r <= Math.max(1, n); r++){
+    var c = Math.ceil(n / r), t = Math.min(L * .92 / c, H / r - 48);
+    if (!mieux || t > mieux.t) mieux = { r:r, c:c, t:t };
+  }
+  return "--c:"+mieux.c+";--r:"+mieux.r;
+}
 function tvCodes(){
   var qui = aRelier().slice(0,12);
   var inviter = invitationOuverte();
-  return '<div class="tv-codes'+(qui.length + (inviter ? 1 : 0) <= 3 ? ' peu' : '')+'">'+qui.map(function(j){
-    return '<div class="tv-code">'+qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'<div class="nm">'+jeton(j.id)+esc(j.nom)+'</div></div>';
-  }).join("")+(inviter ? '<div class="tv-code nouveau">'+qrSVG(inviter, "Code d'invitation")+'<div class="nm">Pas encore inscrit ?</div>'+
+  return '<div class="tv-codes'+(inviter ? ' invite' : '')+'" style="'+rangerCodes(qui.length + (inviter ? 1 : 0))+'"><div>'+qui.map(function(j){
+    return '<div class="tv-code">'+qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'<div class="nm">'+jeton(j.id)+'<span class="tronque">'+esc(j.nom)+'</span></div></div>';
+  }).join("")+(inviter ? '<div class="tv-code nouveau">'+qrSVG(inviter, "Code d'invitation")+'<div class="nm">Pas inscrit ?</div>'+
       '<div class="tv-court">'+esc(location.host)+'<b>'+esc(lireInvitation().court || "")+'</b></div></div>' : '')+
-    '</div><div class="tv-consigne"><b>'+(qui.length ? "Ouvre l'appareil photo et vise ton nom." : "Ouvre l'appareil photo et inscris-toi.")+'</b> '+
+    '</div></div><div class="tv-consigne"><b>'+(qui.length ? "Ouvre l'appareil photo et vise ton nom." : "Ouvre l'appareil photo et inscris-toi.")+'</b> '+
     'Tu choisis tes parties et tu suis ton score sur ton téléphone.'+(LIGNE ? '' : ' Il faut être sur le Wi-Fi de la maison.')+'</div>';
 }
 
@@ -334,11 +370,13 @@ function ouvrirTV(){
   tv.classList.add("actif");
   iPanneau = 0;
   rendreTV(true);
+  majVeille(true);
   if (!MIROIR){ try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); } catch(e){} }
 }
 function fermerTV(){
   if (MIROIR) return;
   tv.classList.remove("actif");
   clearTimeout(minuterieTV);
+  majVeille(true);
   try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch(e){}
 }

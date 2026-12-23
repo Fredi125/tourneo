@@ -220,7 +220,7 @@ function traiterClic(a, b){
       break;
     case "envie":
       j = b.getAttribute("data-j");
-      declarerEnvie(e, j, e.envies.indexOf(j) === -1);
+      basculerEnvie(e, j);
       break;
     case "apport":
       j = b.getAttribute("data-j");
@@ -285,7 +285,7 @@ function traiterClic(a, b){
       }
       if (val === "en_jeu"){ rouvrirResultats(e); fermerPanneaux(); break; }
       if (val === "declarations" && e.statut === "a_venir"){ ouvrirDeclarations(e); fermerPanneaux(); break; }
-      if (val === "a_venir") e.envies = e.participants.slice();
+      if (val === "a_venir") e.envies = e.participants.concat(e.envies.filter(function(q){ return e.participants.indexOf(q) === -1; }));
       e.statut = val;
       fermerPanneaux();
       break;
@@ -296,7 +296,7 @@ function traiterClic(a, b){
         if (sans.length && !confirm("Ces joueurs n'ont ni partie, ni porteur, ni pari et marqueront 0 :\n\n" +
             sans.join(", ") + "\n\nLancer quand même ?")) return;
       }
-      e.statut = "en_jeu";
+      e.statut = "en_jeu"; e.envies = [];
       if (E.reglages.chronoActif && !e.debutA) e.debutA = Date.now();
       fermerPanneaux();
       break;

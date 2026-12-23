@@ -272,24 +272,27 @@ function telTeteJeu(x, droite){
 function telChoix(x, moi){
   var role = roleDans(x, moi.id), estrades = aEstrades(x), libres = placesLibres(x);
   var porteur = x.affiliations[moi.id], pari = x.paris[moi.id];
-  var suivi = partisansDe(x, moi.id).length;
+  var suivi = partisansDe(x, moi.id).length, ailleurs = tableDe(moi.id, x);
   var dit = role === "joue" && enEquipes(x) ? "Tu joues avec "+nomCamp(x, moi.id)+"." : role === "joue" ? "Tu joues"+(suivi ? ", et "+pluriel(suivi, "personne")+" "+(suivi>1?"comptent":"compte")+" sur toi." : ".")
           : role === "suit" ? (estrades ? "Tu encourages "+nomCamp(x, porteur)+"." : "Tu suis "+nomDe(porteur)+".")
           : role === "abstient" ? "Tu passes ton tour : "+pluriel(pointsPasse(x), "point")+" quand même."
           : pari ? "Tu mises sur "+nomDe(pari)+", sans plus."
-          : "Tu n'as pas encore choisi.";
+          : ailleurs ? "Tu joues déjà : "+ailleurs.nom+"." : "Tu n'as pas encore choisi.";
   var h = '<section class="carte tel-carte" id="decide-jeu-'+esc(x.id)+'">'+telTeteJeu(x)+
     '<p class="tel-dit'+(aChoisi(x, moi.id) ? "" : " a-faire")+'">'+esc(dit)+'</p>';
 
+  var jouer = "", ou = true;
   if (enEquipes(x)) h += telEquipes(x, moi, role);
   else if (role === "joue" || libres > 0)
-    h += telBouton({ type:"joue", ep:x.id, cle:"joue"+x.id, ton:"joue", actif:role==="joue", titre:"Je joue",
+    jouer = telBouton({ type:"joue", ep:x.id, cle:"joue"+x.id, ton:"joue", actif:role==="joue", titre:"Je joue",
       note: x.places ? (libres ? pluriel(libres, "place")+" "+(libres>1?"libres":"libre")+" sur "+x.places : "")
                      : (x.participants.length ? pluriel(x.participants.length, "inscrit") : "Sois le premier") });
+  // Déjà assis ailleurs : suivre quelqu'un d'abord, jouer aux deux ensuite.
+  if (ailleurs && role !== "joue") ou = false; else { h += jouer; jouer = ""; }
 
   var choix = role === "joue" || enEquipes(x) ? [] : porteursPossibles(x, moi.id);
   if (choix.length){
-    h += '<h3>'+(estrades ? (libres > 0 ? "Ou encourage quelqu'un" : "Qui encourages-tu ?") : "Ou suis quelqu'un")+'</h3>'+
+    h += '<h3>'+(estrades ? (libres > 0 ? (ou ? "Ou encourage" : "Encourage")+" quelqu'un" : "Qui encourages-tu ?") : (ou ? "Ou suis" : "Suis")+" quelqu'un")+'</h3>'+
       '<p class="tel-aide">'+(estrades || Number(E.reglages.tauxHeritage) === 100
         ? "Tu auras exactement ses points." : "Tu auras "+fmtTaux()+" de ses points.")+'</p><div class="tel-grille">'+
       choix.map(function(p){
@@ -308,6 +311,7 @@ function telChoix(x, moi){
           bloque:p.blocage ? p.blocage.texte : "", note:p.blocage ? "Tu as déjà ses points" : "" });
       }).join("")+'</div>';
   }
+  if (jouer) h += '<h3>Ou joue aux deux</h3><div class="tel-grille" style="margin-top:9px">'+jouer+'</div>';
   // Toujours en dernier : c'est permis, ce n'est pas l'invitation.
   if (E.reglages.abstentionActive || role === "abstient")
     h += '<h3>Pas cette fois ?</h3><div class="tel-grille" style="margin-top:9px">'+telBouton({ type:"passe", ep:x.id, cle:"passe"+x.id, ton:"passe", actif:role==="abstient",

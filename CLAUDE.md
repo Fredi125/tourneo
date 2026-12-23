@@ -580,6 +580,34 @@ les touche de son téléphone.
 - Une manche notée se défait d'un seul Annuler, au nom de la personne ; la
   clôture se défait à part. La confiance s'efface quand on archive la soirée.
 
+### Deux tables à la fois
+
+`05-tables.js`. Pendant qu'un Catan occupe quatre personnes, les autres ouvrent
+autre chose. `tableDe(j)` dit à quel jeu quelqu'un est assis.
+
+- **On signale, on n'interdit pas.** Qui joue déjà peut suivre, miser, passer, ou
+  jouer aux deux s'il y tient. Son téléphone le lui dit, et propose d'abord de suivre.
+- **Personne de pris n'est inscrit d'office**, ni dans un jeu qui ouvre, ni dans un
+  petit jeu qu'on lance (`quiLance`). Fred touche son nom pour l'y mettre quand
+  même. Un défi, lui, garde ses deux joueurs.
+- **Une partie où tout est noté ne retient plus personne**, même pas clôturée :
+  Fred ouvre souvent la suivante avant de fermer celle d'avant.
+- À la télé, `tvTables()` montre qui joue à quoi, et qui est libre. Aucun point.
+
+### Rester éveillé
+
+`14-veille.js`. L'ordinateur de Fred qui s'endort coupe tous les téléphones. La page
+demande donc de garder l'écran allumé, à partir du premier jeu ouvert et jusqu'aux
+prix, ou tant que la télé est affichée. Jamais avant ni après, et plus du tout quatre
+heures après le dernier geste. Un navigateur ne l'accorde qu'à une fenêtre visible ;
+s'il refuse, *En jeu* le dit. Ça n'empêche pas la veille d'un portable qu'on ferme.
+
+### Les codes à la télé
+
+Un code coupé ne se lit pas. `rangerCodes()` choisit le nombre de rangées, et la
+feuille de style mesure la vraie place (`cqw`, `cqh`) : ne jamais y remettre de taille
+fixe. À six joueurs, la télé en coupait déjà un.
+
 ### Le téléviseur pendant un duel
 
 `tvDuel()` passe en tête de la rotation, face à face, partisans et bravos
@@ -788,7 +816,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 554 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 568 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 113 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)

@@ -68,7 +68,7 @@ window.addEventListener("storage", function(e){
   if (e.key === CLE_IMAGES){ images = null; if (MIROIR) rendreTV(); return; }
   if (e.key !== CLE) return;
   charger();
-  if (MIROIR) rendreTV(); else rendre();
+  rendre();      // une fenêtre miroir n'y redessine que la télé
 });
 
 if (!Stockage.dispo && !TELEPHONE){

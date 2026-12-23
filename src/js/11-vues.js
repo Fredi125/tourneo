@@ -10,6 +10,7 @@ var VUES = [
 ];
 
 function rendre(){
+  majVeille(true);
   if (MIROIR){ rendreTV(); return; }
 
   var actif = document.activeElement;
@@ -156,7 +157,7 @@ function puces(x, action, qui){
   return '<div class="envies">'+E.joueurs.map(function(j){
     var oui = qui.indexOf(j.id) !== -1;
     return '<button class="puce-envie'+(oui?' actif':'')+'" data-act="'+action+'" data-ep="'+x.id+'" data-j="'+j.id+'" aria-pressed="'+oui+'">'+
-      jeton(j.id)+esc(j.nom)+(oui?' &#10003;':'')+'</button>'; }).join("")+'</div>';
+      jeton(j.id)+esc(j.nom)+(action === "envie" && x.statut === "a_venir" ? marquePris(j.id, x) : '')+(oui?' &#10003;':'')+'</button>'; }).join("")+'</div>';
 }
 function blocApport(x){
   return '<div class="etiq" style="margin-bottom:8px">Qui l\'apporte ?</div>'+puces(x, "apport", x.apporte);
@@ -480,7 +481,7 @@ function vueDeroulement(){
   var ouvert = jeuActif();
   var h = E.epreuves.length > 1
     ? '<div class="petit sourdine" style="margin:0 0 11px">Touchez un jeu replié pour l\'ouvrir.</div>' : '';
-  return blocDefisRecus() + blocVote() + h + E.epreuves.map(function(x){
+  return avisVeille() + blocDefisRecus() + blocVote() + h + E.epreuves.map(function(x){
     return x.id === ouvert ? carteJeu(x) : carteJeuRepliee(x);
   }).join("") + blocLancerDefi();
 }
@@ -634,6 +635,7 @@ function carteJeu(x){
   var res = calculerEpreuve(x), nbM = (x.manches||[]).length, h = teteJeu(x);
 
   if (x.statut === "a_venir"){
+    var pris = x.envies.filter(function(j){ return tableDe(j, x); });
     if (x.defi)
       return h + '<p style="margin:0 0 13px"><strong>'+esc(affiche(x))+'.</strong> Ouvrez les déclarations : le salon choisira son camp. '+
         '<span class="sourdine">Un défi vaut la moitié d\'un jeu.</span></p>'+
@@ -641,7 +643,7 @@ function carteJeu(x){
     return h + (E.joueurs.length ? '<div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div>'+puces(x, "envie", x.envies)+(vientDailleurs(x) ? blocApport(x) : '') : '')+
       '<p class="petit sourdine" style="margin:0 0 13px">'+(enEquipes(x) ? 'Répartis en '+x.equipes+' équipes à l\'ouverture ; vous pourrez les changer' : 'Ils seront inscrits d\'office à l\'ouverture')+
         (Number(x.places) && x.envies.length > Number(x.places) ? ', les '+x.places+' premiers seulement : ce jeu a '+x.places+' places' : '')+
-        '. Les camps et les paris se choisissent ensuite.</p>'+
+        '. Les camps et les paris se choisissent ensuite.'+(pris.length ? ' <strong>'+esc(direPris(pris, x))+'</strong>, donc pas d\'inscription d\'office.' : '')+'</p>'+
       '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="declarations">Ouvrir les déclarations</button></div>';
   }
 
@@ -743,6 +745,8 @@ function carteDeclaration(x, j){
   } else if (role === "abstient") etat = '<span class="pastille passe">passe son tour : +'+pointsPasse(x)+'</span>';
   else etat = '<span class="pastille absent">sans camp</span>';
   if (pari && E.reglages.parisActifs) etat += ' <span class="pastille parie">mise sur '+esc(nomDe(pari))+'</span>';
+
+  etat += marquePris(j.id, x);
 
   // On garde le bouton pour qui a déjà passé, même si Fred vient de l'interdire.
   var passe = E.reglages.abstentionActive || role === "abstient"

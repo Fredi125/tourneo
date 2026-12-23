@@ -3,10 +3,10 @@
    Trois gestes : qui joue, qui a perdu, terminé. Rien d'autre à lire.
    ========================================================================== */
 function cartePetit(x){
-  var h = teteJeu(x), T = PETITS[x.petit], res = calculerPetit(x), nbM = x.manches.length, n = x.envies.filter(trouverJoueur).length;
+  var h = teteJeu(x), T = PETITS[x.petit], res = calculerPetit(x), nbM = x.manches.length, qui = quiLance(x), n = qui.length, pris = x.envies.filter(function(j){ return trouverJoueur(j) && qui.indexOf(j) === -1; });
   if (x.statut === "a_venir")
-    return h + '<div class="etiq" style="margin-bottom:8px">Qui joue ?</div>'+puces(x, "envie", x.envies)+(vientDailleurs(x) ? blocApport(x) : '')+
-      '<p class="petit sourdine" style="margin:0 0 13px">Ceux qui ne jouent pas n\'y perdent rien.</p>'+
+    return h + '<div class="etiq" style="margin-bottom:8px">Qui joue ?</div>'+puces(x, "envie", qui)+(vientDailleurs(x) ? blocApport(x) : '')+
+      '<p class="petit sourdine" style="margin:0 0 13px">'+(pris.length ? esc(direPris(pris, x))+'. Touchez '+(pris.length > 1 ? 'leur nom pour les' : 'son nom pour l\'')+(pris.length > 1 ? ' inscrire' : 'inscrire')+' quand même.' : 'Ceux qui ne jouent pas n\'y perdent rien.')+'</p>'+
       '<button class="btn primaire" data-act="petit-lancer" data-ep="'+x.id+'"'+(n < 2 ? ' disabled' : '')+'>Lancer'+(n > 1 ? ' à '+n : '')+'</button></div>';
 
   var iM = indexManche(x), m = x.manches[iM];

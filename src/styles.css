@@ -817,13 +817,29 @@ a.btn{text-decoration:none}
 .tv-camp.devant .barre{background:color-mix(in srgb,var(--sur-encre) 22%,transparent)}
 .tv-camp.devant .barre i{background:var(--sur-encre)}
 .tv-consigne{flex:0 0 auto;padding:1.8vh 0 1vh;text-align:center;font-size:clamp(.9rem,1.6vw,1.4rem);line-height:1.4}
-.tv-codes{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:1.6vh 1.6vw;overflow:hidden}
-.tv-code{width:clamp(128px,min(15vw,30vh),270px);background:var(--surface);border:1px solid var(--ligne-douce);border-radius:16px;
+/* Le plus gros possible sans qu'aucun ne dépasse : --c et --r viennent de rangerCodes(). */
+.tv-codes{flex:1;min-height:0;container-type:size;--bas:clamp(38px,5.4vh,56px);--plus:0px} .tv-codes.invite{--plus:clamp(44px,6.6vh,70px)}
+.tv-codes > div{height:100%;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;align-items:flex-start;gap:12px}
+.tv-code{width:min(max(420px,42vh),(100cqw - 12px * (var(--c) - 1)) / var(--c) - 1px,(100cqh - var(--plus) - 12px * (var(--r) - 1)) / var(--r) - var(--bas) - 3px);background:var(--surface);border:1px solid var(--ligne-douce);border-radius:16px;
   overflow:hidden;box-shadow:var(--ombre-carte)}
-.tv-codes.peu .tv-code{width:clamp(180px,min(26vw,46vh),420px)}
-.tv-court{display:flex;flex-direction:column;align-items:center;padding:0 8px 12px;font-size:clamp(.7rem,1vw,.95rem);color:var(--sourdine)}
-.tv-court b{font-family:var(--mono);font-size:1.9em;letter-spacing:.14em;color:var(--encre)}
-.tv-code .nm{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px 11px;font-weight:700;font-size:clamp(.85rem,1.4vw,1.2rem)}
+.tv-code svg{display:block;width:100%;height:auto}
+.tv-court{height:var(--plus);display:flex;flex-direction:column;align-items:center;padding:0 6px;font-size:clamp(.62rem,1.5vh,.95rem);line-height:1.25;color:var(--sourdine);white-space:nowrap}
+.tv-court b{font-family:var(--mono);font-size:1.8em;letter-spacing:.14em;color:var(--encre)}
+.tv-code .nm{height:var(--bas);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px 6px;font-weight:700;font-size:clamp(.8rem,2vh,1.2rem);white-space:nowrap}
+
+/* Qui joue à quoi : une table seule en large, deux côte à côte, au-delà deux par deux. */
+.tv-tables{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:2vh 1.6vw} .tv-tables.n1{grid-template-columns:1fr}
+.tv-table{display:flex;gap:clamp(14px,2vw,38px);min-height:0;min-width:0;overflow:hidden;padding:clamp(12px,2.2vh,28px);border-radius:22px;background:var(--surface);border:1px solid var(--ligne-douce);box-shadow:var(--ombre-carte)}
+.tv-table .v{flex:0 0 auto;align-self:center;aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--surface2);width:min(17vw,30vh)} .tv-table .v img{display:block;width:100%;height:100%;object-fit:cover}
+.n1 > .tv-table .v{width:min(34vw,54vh)} .n2 > .tv-table{flex-direction:column;justify-content:center} .n2 > .tv-table .v{align-self:flex-start;width:min(26vw,32vh)} .n2 > .tv-table .t{flex:0 1 auto} .n2 > .tv-table.foule .v{width:min(18vw,22vh)}
+.tv-table .t{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:1.1vh;overflow:hidden} .n1 > .tv-table .t{justify-content:center}
+.tv-table .etat{align-self:flex-start;padding:.3em .9em;border-radius:999px;background:var(--teinte-suit);color:var(--suit);font-weight:750;font-size:clamp(.8rem,1.9vh,1.25rem)} .tv-table.ouvre .etat{background:var(--teinte-encre);color:var(--encre)}
+.tv-table .nm{font-weight:800;letter-spacing:-.03em;line-height:1.08;font-size:clamp(1.3rem,4.6vh,3.2rem)} .n1 > .tv-table .nm{font-size:clamp(1.8rem,7.4vh,5rem)}
+.tv-table .gens{display:flex;flex-wrap:wrap;gap:1.1vh 1.3vw;margin-top:.6vh} .tv-table .gens > span{display:flex;align-items:center;gap:.5em;min-width:0;font-size:clamp(.95rem,2.7vh,1.9rem);font-weight:700}
+.tv-table .gens .jeton{width:clamp(34px,6.4vh,70px);height:clamp(34px,6.4vh,70px);font-size:clamp(.8rem,2.3vh,1.5rem)} .tv-table.foule .gens > span{font-size:clamp(.85rem,2.1vh,1.4rem)} .tv-table.foule .gens .jeton{width:clamp(28px,4.6vh,50px);height:clamp(28px,4.6vh,50px);font-size:clamp(.7rem,1.7vh,1.1rem)}
+.n3 > .foule .v,.n4 > .foule .v{width:min(11vw,18vh)} .n3 > .foule .t,.n4 > .foule .t{gap:.6vh} .n3 > .foule .nm,.n4 > .foule .nm{font-size:clamp(1.1rem,3.4vh,2.3rem)} .n3 > .foule .gens,.n4 > .foule .gens{gap:.5vh 1vw} .n3 > .foule .gens .jeton,.n4 > .foule .gens .jeton{width:clamp(22px,3.6vh,40px);height:clamp(22px,3.6vh,40px);font-size:clamp(.6rem,1.4vh,.9rem)}
+.tv-table .gens[class*=" e"] b{color:var(--eq)} .tv-table .creux{color:var(--sourdine);font-size:clamp(.9rem,2.3vh,1.5rem)}
+.pastille.pris{font-size:.72rem;padding:2px 8px} .puce-envie .pris{margin-left:1px}
 
 /* ── Défis et prix ─────────────────────────────────────────────────────── */
 .defi-recu{border-color:var(--encre-pale);background:var(--teinte-encre)}

@@ -832,13 +832,29 @@ a.btn{text-decoration:none}
 .tv-camp.devant .barre{background:color-mix(in srgb,var(--sur-encre) 22%,transparent)}
 .tv-camp.devant .barre i{background:var(--sur-encre)}
 .tv-consigne{flex:0 0 auto;padding:1.8vh 0 1vh;text-align:center;font-size:clamp(.9rem,1.6vw,1.4rem);line-height:1.4}
-.tv-codes{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:1.6vh 1.6vw;overflow:hidden}
-.tv-code{width:clamp(128px,min(15vw,30vh),270px);background:var(--surface);border:1px solid var(--ligne-douce);border-radius:16px;
+/* Le plus gros possible sans qu'aucun ne dépasse : --c et --r viennent de rangerCodes(). */
+.tv-codes{flex:1;min-height:0;container-type:size;--bas:clamp(38px,5.4vh,56px);--plus:0px} .tv-codes.invite{--plus:clamp(44px,6.6vh,70px)}
+.tv-codes > div{height:100%;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;align-items:flex-start;gap:12px}
+.tv-code{width:min(max(420px,42vh),(100cqw - 12px * (var(--c) - 1)) / var(--c) - 1px,(100cqh - var(--plus) - 12px * (var(--r) - 1)) / var(--r) - var(--bas) - 3px);background:var(--surface);border:1px solid var(--ligne-douce);border-radius:16px;
   overflow:hidden;box-shadow:var(--ombre-carte)}
-.tv-codes.peu .tv-code{width:clamp(180px,min(26vw,46vh),420px)}
-.tv-court{display:flex;flex-direction:column;align-items:center;padding:0 8px 12px;font-size:clamp(.7rem,1vw,.95rem);color:var(--sourdine)}
-.tv-court b{font-family:var(--mono);font-size:1.9em;letter-spacing:.14em;color:var(--encre)}
-.tv-code .nm{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px 11px;font-weight:700;font-size:clamp(.85rem,1.4vw,1.2rem)}
+.tv-code svg{display:block;width:100%;height:auto}
+.tv-court{height:var(--plus);display:flex;flex-direction:column;align-items:center;padding:0 6px;font-size:clamp(.62rem,1.5vh,.95rem);line-height:1.25;color:var(--sourdine);white-space:nowrap}
+.tv-court b{font-family:var(--mono);font-size:1.8em;letter-spacing:.14em;color:var(--encre)}
+.tv-code .nm{height:var(--bas);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px 6px;font-weight:700;font-size:clamp(.8rem,2vh,1.2rem);white-space:nowrap}
+
+/* Qui joue à quoi : une table seule en large, deux côte à côte, au-delà deux par deux. */
+.tv-tables{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:2vh 1.6vw} .tv-tables.n1{grid-template-columns:1fr}
+.tv-table{display:flex;gap:clamp(14px,2vw,38px);min-height:0;min-width:0;overflow:hidden;padding:clamp(12px,2.2vh,28px);border-radius:22px;background:var(--surface);border:1px solid var(--ligne-douce);box-shadow:var(--ombre-carte)}
+.tv-table .v{flex:0 0 auto;align-self:center;aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--surface2);width:min(17vw,30vh)} .tv-table .v img{display:block;width:100%;height:100%;object-fit:cover}
+.n1 > .tv-table .v{width:min(34vw,54vh)} .n2 > .tv-table{flex-direction:column;justify-content:center} .n2 > .tv-table .v{align-self:flex-start;width:min(26vw,32vh)} .n2 > .tv-table .t{flex:0 1 auto} .n2 > .tv-table.foule .v{width:min(18vw,22vh)}
+.tv-table .t{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:1.1vh;overflow:hidden} .n1 > .tv-table .t{justify-content:center}
+.tv-table .etat{align-self:flex-start;padding:.3em .9em;border-radius:999px;background:var(--teinte-suit);color:var(--suit);font-weight:750;font-size:clamp(.8rem,1.9vh,1.25rem)} .tv-table.ouvre .etat{background:var(--teinte-encre);color:var(--encre)}
+.tv-table .nm{font-weight:800;letter-spacing:-.03em;line-height:1.08;font-size:clamp(1.3rem,4.6vh,3.2rem)} .n1 > .tv-table .nm{font-size:clamp(1.8rem,7.4vh,5rem)}
+.tv-table .gens{display:flex;flex-wrap:wrap;gap:1.1vh 1.3vw;margin-top:.6vh} .tv-table .gens > span{display:flex;align-items:center;gap:.5em;min-width:0;font-size:clamp(.95rem,2.7vh,1.9rem);font-weight:700}
+.tv-table .gens .jeton{width:clamp(34px,6.4vh,70px);height:clamp(34px,6.4vh,70px);font-size:clamp(.8rem,2.3vh,1.5rem)} .tv-table.foule .gens > span{font-size:clamp(.85rem,2.1vh,1.4rem)} .tv-table.foule .gens .jeton{width:clamp(28px,4.6vh,50px);height:clamp(28px,4.6vh,50px);font-size:clamp(.7rem,1.7vh,1.1rem)}
+.n3 > .foule .v,.n4 > .foule .v{width:min(11vw,18vh)} .n3 > .foule .t,.n4 > .foule .t{gap:.6vh} .n3 > .foule .nm,.n4 > .foule .nm{font-size:clamp(1.1rem,3.4vh,2.3rem)} .n3 > .foule .gens,.n4 > .foule .gens{gap:.5vh 1vw} .n3 > .foule .gens .jeton,.n4 > .foule .gens .jeton{width:clamp(22px,3.6vh,40px);height:clamp(22px,3.6vh,40px);font-size:clamp(.6rem,1.4vh,.9rem)}
+.tv-table .gens[class*=" e"] b{color:var(--eq)} .tv-table .creux{color:var(--sourdine);font-size:clamp(.9rem,2.3vh,1.5rem)}
+.pastille.pris{font-size:.72rem;padding:2px 8px} .puce-envie .pris{margin-left:1px}
 
 /* ── Défis et prix ─────────────────────────────────────────────────────── */
 .defi-recu{border-color:var(--encre-pale);background:var(--teinte-encre)}
@@ -2374,10 +2390,14 @@ function declarerEnvie(x, j, veut){
 // À l'ouverture, ceux qui voulaient jouer sont inscrits d'office, dans l'ordre
 // où ils l'ont dit et dans la limite des places. Ils peuvent changer d'avis.
 function ouvrirDeclarations(x){
-  var voulus = x.envies.filter(function(j){ return trouverJoueur(j); });
+  var veulent = x.envies.filter(function(j){ return trouverJoueur(j); });
+  // Qui joue déjà à une autre table choisira lui-même. Un défi, lui, attend ses
+  // deux joueurs, et personne d'autre.
+  var pris = x.defi ? [] : veulent.filter(function(j){ return tableDe(j, x); });
+  var voulus = veulent.filter(function(j){ return pris.indexOf(j) === -1; });
   if (Number(x.places) > 0) voulus = voulus.slice(0, Number(x.places));
   x.participants = voulus;
-  x.envies = []; x.abstentions = [];
+  x.envies = pris; x.abstentions = [];    // son envie tient encore si Fred revient à la préparation
   if (enEquipes(x)) former(x);
   var joue = function(j){ return voulus.indexOf(j) !== -1; };
   Object.keys(x.affiliations).forEach(function(a){ if (joue(a) || !joue(x.affiliations[a])) delete x.affiliations[a]; });
@@ -2692,7 +2712,7 @@ function reglePetit(x){
 
 /* Lancer : ceux qui voulaient jouer jouent, et c'est tout. */
 function lancerPetit(x){
-  var qui = x.envies.filter(trouverJoueur);
+  var qui = quiLance(x);
   if (x.statut !== "a_venir") return "La partie est déjà lancée.";
   if (qui.length < 2) return "Il faut au moins deux joueurs.";
   x.participants = qui; x.envies = [];
@@ -2973,6 +2993,48 @@ function noterResultat(x, quoi, p, val){
   if (estNote(x, m, p) !== (quoi === "note-retire")) return null;
   basculerNote(x, m, p, quoi === "note-egal");
   return null;
+}
+
+/* ==========================================================================
+   5 nonies. DEUX TABLES À LA FOIS
+   Pendant que quatre personnes jouent à Catan, les autres ouvrent autre chose.
+   Il suffit alors de savoir qui est pris. Rien n'est interdit : suivre ou
+   miser ailleurs rapporte comme d'habitude, et on joue aux deux si on y tient.
+   ========================================================================== */
+// Une partie dont tout est noté ne retient plus personne, même pas clôturée :
+// Fred ouvre souvent la suivante avant de fermer celle d'avant.
+function toutNote(x){ return x.manches.every(function(m){ return manchePleine(x, m); }); }
+function tableDe(j, sauf){
+  return E.epreuves.filter(function(x){
+    return x !== sauf && x.statut === "en_jeu" && x.participants.indexOf(j) !== -1 && !toutNote(x); })[0] || null;
+}
+function joueursLibres(){ return E.joueurs.filter(function(j){ return !tableDe(j.id); }); }
+// « Marie et Luc jouent déjà : Catan »
+function direPris(l, sauf){
+  var par = {}, ordre = [];
+  l.forEach(function(j){
+    var x = tableDe(j, sauf);
+    if (!x) return;
+    if (!par[x.id]){ par[x.id] = []; ordre.push(x); }
+    par[x.id].push(nomDe(j));
+  });
+  return ordre.map(function(x){ return enumerer(par[x.id])+(par[x.id].length > 1 ? " jouent" : " joue")+" déjà : "+x.nom; }).join(" ; ");
+}
+function marquePris(j, sauf){
+  var x = tableDe(j, sauf);
+  return x ? '<span class="pastille etat en_jeu pris">joue : '+esc(x.nom)+'</span>' : '';
+}
+
+/* Un petit jeu n'a pas d'inscriptions : vouloir y jouer, c'est y être. Qui est
+   ailleurs n'y est donc pas, sauf si Fred le touche exprès. */
+var quandMeme = {};      // { "jeu|joueur": true } — à l'écran seulement, jamais gardé
+function quiLance(x){
+  return x.envies.filter(function(j){ return trouverJoueur(j) && (!tableDe(j, x) || quandMeme[x.id+"|"+j]); });
+}
+function basculerEnvie(x, j){
+  var oui = (x.petit ? quiLance(x) : x.envies).indexOf(j) === -1;
+  if (oui && x.petit && tableDe(j, x)) quandMeme[x.id+"|"+j] = true; else delete quandMeme[x.id+"|"+j];
+  return declarerEnvie(x, j, oui);
 }
 
 /* ==========================================================================
@@ -4687,10 +4749,10 @@ function lienMarqueur(x){
    Trois gestes : qui joue, qui a perdu, terminé. Rien d'autre à lire.
    ========================================================================== */
 function cartePetit(x){
-  var h = teteJeu(x), T = PETITS[x.petit], res = calculerPetit(x), nbM = x.manches.length, n = x.envies.filter(trouverJoueur).length;
+  var h = teteJeu(x), T = PETITS[x.petit], res = calculerPetit(x), nbM = x.manches.length, qui = quiLance(x), n = qui.length, pris = x.envies.filter(function(j){ return trouverJoueur(j) && qui.indexOf(j) === -1; });
   if (x.statut === "a_venir")
-    return h + '<div class="etiq" style="margin-bottom:8px">Qui joue ?</div>'+puces(x, "envie", x.envies)+(vientDailleurs(x) ? blocApport(x) : '')+
-      '<p class="petit sourdine" style="margin:0 0 13px">Ceux qui ne jouent pas n\'y perdent rien.</p>'+
+    return h + '<div class="etiq" style="margin-bottom:8px">Qui joue ?</div>'+puces(x, "envie", qui)+(vientDailleurs(x) ? blocApport(x) : '')+
+      '<p class="petit sourdine" style="margin:0 0 13px">'+(pris.length ? esc(direPris(pris, x))+'. Touchez '+(pris.length > 1 ? 'leur nom pour les' : 'son nom pour l\'')+(pris.length > 1 ? ' inscrire' : 'inscrire')+' quand même.' : 'Ceux qui ne jouent pas n\'y perdent rien.')+'</p>'+
       '<button class="btn primaire" data-act="petit-lancer" data-ep="'+x.id+'"'+(n < 2 ? ' disabled' : '')+'>Lancer'+(n > 1 ? ' à '+n : '')+'</button></div>';
 
   var iM = indexManche(x), m = x.manches[iM];
@@ -4894,6 +4956,7 @@ var VUES = [
 ];
 
 function rendre(){
+  majVeille(true);
   if (MIROIR){ rendreTV(); return; }
 
   var actif = document.activeElement;
@@ -5040,7 +5103,7 @@ function puces(x, action, qui){
   return '<div class="envies">'+E.joueurs.map(function(j){
     var oui = qui.indexOf(j.id) !== -1;
     return '<button class="puce-envie'+(oui?' actif':'')+'" data-act="'+action+'" data-ep="'+x.id+'" data-j="'+j.id+'" aria-pressed="'+oui+'">'+
-      jeton(j.id)+esc(j.nom)+(oui?' &#10003;':'')+'</button>'; }).join("")+'</div>';
+      jeton(j.id)+esc(j.nom)+(action === "envie" && x.statut === "a_venir" ? marquePris(j.id, x) : '')+(oui?' &#10003;':'')+'</button>'; }).join("")+'</div>';
 }
 function blocApport(x){
   return '<div class="etiq" style="margin-bottom:8px">Qui l\'apporte ?</div>'+puces(x, "apport", x.apporte);
@@ -5364,7 +5427,7 @@ function vueDeroulement(){
   var ouvert = jeuActif();
   var h = E.epreuves.length > 1
     ? '<div class="petit sourdine" style="margin:0 0 11px">Touchez un jeu replié pour l\'ouvrir.</div>' : '';
-  return blocDefisRecus() + blocVote() + h + E.epreuves.map(function(x){
+  return avisVeille() + blocDefisRecus() + blocVote() + h + E.epreuves.map(function(x){
     return x.id === ouvert ? carteJeu(x) : carteJeuRepliee(x);
   }).join("") + blocLancerDefi();
 }
@@ -5518,6 +5581,7 @@ function carteJeu(x){
   var res = calculerEpreuve(x), nbM = (x.manches||[]).length, h = teteJeu(x);
 
   if (x.statut === "a_venir"){
+    var pris = x.envies.filter(function(j){ return tableDe(j, x); });
     if (x.defi)
       return h + '<p style="margin:0 0 13px"><strong>'+esc(affiche(x))+'.</strong> Ouvrez les déclarations : le salon choisira son camp. '+
         '<span class="sourdine">Un défi vaut la moitié d\'un jeu.</span></p>'+
@@ -5525,7 +5589,7 @@ function carteJeu(x){
     return h + (E.joueurs.length ? '<div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div>'+puces(x, "envie", x.envies)+(vientDailleurs(x) ? blocApport(x) : '') : '')+
       '<p class="petit sourdine" style="margin:0 0 13px">'+(enEquipes(x) ? 'Répartis en '+x.equipes+' équipes à l\'ouverture ; vous pourrez les changer' : 'Ils seront inscrits d\'office à l\'ouverture')+
         (Number(x.places) && x.envies.length > Number(x.places) ? ', les '+x.places+' premiers seulement : ce jeu a '+x.places+' places' : '')+
-        '. Les camps et les paris se choisissent ensuite.</p>'+
+        '. Les camps et les paris se choisissent ensuite.'+(pris.length ? ' <strong>'+esc(direPris(pris, x))+'</strong>, donc pas d\'inscription d\'office.' : '')+'</p>'+
       '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="declarations">Ouvrir les déclarations</button></div>';
   }
 
@@ -5627,6 +5691,8 @@ function carteDeclaration(x, j){
   } else if (role === "abstient") etat = '<span class="pastille passe">passe son tour : +'+pointsPasse(x)+'</span>';
   else etat = '<span class="pastille absent">sans camp</span>';
   if (pari && E.reglages.parisActifs) etat += ' <span class="pastille parie">mise sur '+esc(nomDe(pari))+'</span>';
+
+  etat += marquePris(j.id, x);
 
   // On garde le bouton pour qui a déjà passé, même si Fred vient de l'interdire.
   var passe = E.reglages.abstentionActive || role === "abstient"
@@ -5797,6 +5863,9 @@ function panneauxDisponibles(){
   E.epreuves.forEach(function(x){
     if (x.defi && x.statut === "a_venir") p.push({ id:"defi-"+x.id, lib:"Défi relevé", ep:x });
   });
+  // Un duel a son panneau à lui ; deux tables, c'est ici qu'on s'y retrouve.
+  var tables = tablesOuvertes();
+  if (tables.length > 1 || tables.some(function(x){ return !aEstrades(x); })) p.push({ id:"tables", lib:"En ce moment" });
   if (choixDuVote().length) p.unshift({ id:"vote", lib:"On joue à quoi ?" });
   if (prixVisibles() && lesPrix().length) p.unshift({ id:"prix", lib:"Les prix de la soirée" });
   var codes = aRelier().length || invitationOuverte() && !E.epreuves.some(function(x){ return x.statut !== "a_venir"; }) ? [{ id:"codes", lib:"Scanne ton code" }] : [];
@@ -5855,6 +5924,7 @@ function rendreTV(choisi){
   else if (p.id.indexOf("defi-") === 0) corps.innerHTML = tvDefi(p.ep);
   else if (p.id === "vote")       corps.innerHTML = tvVote();
   else if (p.id === "prix")       corps.innerHTML = tvPrix(entre);
+  else if (p.id === "tables")     corps.innerHTML = tvTables();
   else if (p.id === "codes")      corps.innerHTML = tvCodes();
   else if (p.id === "classement") corps.innerHTML = tvClassement();
   else if (p.id === "derniere")   corps.innerHTML = tvDerniere(p.ep);
@@ -5922,6 +5992,27 @@ function tvEquipes(x){
       : (SERVEUR ? '<b>Encourage ton équipe</b> : plus tu tapes, plus la barre monte.' : '<b>Faites du bruit</b> pour votre équipe.'))+'</div>';
 }
 
+/* Qui joue à quoi, et qui est libre. Ni point ni rang : le panneau peut rester
+   sous le sceau. */
+function tablesOuvertes(){
+  return ["en_jeu", "declarations"].reduce(function(l, s){ return l.concat(E.epreuves.filter(function(x){ return x.statut === s; })); }, []);
+}
+function tvTables(){
+  var l = tablesOuvertes().slice(0, 4), ouvre = l.filter(function(x){ return x.statut === "declarations"; });
+  var libres = l.length > ouvre.length && E.epreuves.some(function(x){ return x.statut === "a_venir"; }) ? joueursLibres() : [];
+  function gens(q){ return q.map(function(j){ return '<span>'+jeton(j, true)+'<b>'+esc(nomDe(j))+'</b></span>'; }).join(""); }
+  return '<div class="tv-tables n'+l.length+'">'+l.map(function(x){
+    var qui = x.participants.filter(trouverJoueur), choix = x.statut === "declarations", nbM = x.manches.length;
+    return '<section class="tv-table'+(choix ? ' ouvre' : '')+(qui.length > 6 ? ' foule' : '')+'"><span class="v">'+balise(x)+'</span><div class="t">'+
+      '<span class="etat">'+(choix ? "On s'inscrit" : nbM > 1 && !toutNote(x) ? (x.petit ? "Partie " : "Manche ")+(mancheAFaire(x) + 1)+(x.petit ? "" : " sur "+nbM) : "Ça joue")+'</span>'+
+      '<b class="nm">'+esc(x.nom)+'</b>'+
+      (!qui.length ? '<span class="creux">Qui joue ?</span>' : enEquipes(x)
+        ? equipesPleines(x).map(function(q){ return '<div class="gens e'+q.k+'">'+gens(q.membres)+'</div>'; }).join('')
+        : '<div class="gens">'+gens(qui)+'</div>')+'</div></section>'; }).join("")+'</div>'+
+    '<div class="tv-consigne">'+(ouvre.length ? '<b>'+esc(enumerer(ouvre.map(function(x){ return x.nom; })))+'.</b> Choisis'+(SERVEUR ? ' sur ton téléphone' : '')+' : jouer, suivre quelqu\'un, ou passer.'
+      : libres.length > 1 ? '<b>Libres pour une autre partie :</b> '+esc(enumerer(libres.map(function(j){ return j.nom; })))+'.' : '&#160;')+'</div>';
+}
+
 function tvDefi(x){
   return '<div class="tv-duel">'+[x.defi.de, x.defi.a].map(function(q, i){
     var j = trouverJoueur(q);
@@ -5942,14 +6033,25 @@ function tvPrix(entre){
   }).join("")+'</div>';
 }
 
+/* Combien par rangée pour que les codes soient le plus gros possible, sans
+   qu'aucun ne dépasse : un code coupé ne se lit pas. La feuille de style mesure
+   la vraie place ; ici on choisit seulement la disposition. */
+function rangerCodes(n){
+  var L = window.innerWidth || 1920, H = (window.innerHeight || 1080) * .7, mieux = null;
+  for (var r = 1; r <= Math.max(1, n); r++){
+    var c = Math.ceil(n / r), t = Math.min(L * .92 / c, H / r - 48);
+    if (!mieux || t > mieux.t) mieux = { r:r, c:c, t:t };
+  }
+  return "--c:"+mieux.c+";--r:"+mieux.r;
+}
 function tvCodes(){
   var qui = aRelier().slice(0,12);
   var inviter = invitationOuverte();
-  return '<div class="tv-codes'+(qui.length + (inviter ? 1 : 0) <= 3 ? ' peu' : '')+'">'+qui.map(function(j){
-    return '<div class="tv-code">'+qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'<div class="nm">'+jeton(j.id)+esc(j.nom)+'</div></div>';
-  }).join("")+(inviter ? '<div class="tv-code nouveau">'+qrSVG(inviter, "Code d'invitation")+'<div class="nm">Pas encore inscrit ?</div>'+
+  return '<div class="tv-codes'+(inviter ? ' invite' : '')+'" style="'+rangerCodes(qui.length + (inviter ? 1 : 0))+'"><div>'+qui.map(function(j){
+    return '<div class="tv-code">'+qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'<div class="nm">'+jeton(j.id)+'<span class="tronque">'+esc(j.nom)+'</span></div></div>';
+  }).join("")+(inviter ? '<div class="tv-code nouveau">'+qrSVG(inviter, "Code d'invitation")+'<div class="nm">Pas inscrit ?</div>'+
       '<div class="tv-court">'+esc(location.host)+'<b>'+esc(lireInvitation().court || "")+'</b></div></div>' : '')+
-    '</div><div class="tv-consigne"><b>'+(qui.length ? "Ouvre l'appareil photo et vise ton nom." : "Ouvre l'appareil photo et inscris-toi.")+'</b> '+
+    '</div></div><div class="tv-consigne"><b>'+(qui.length ? "Ouvre l'appareil photo et vise ton nom." : "Ouvre l'appareil photo et inscris-toi.")+'</b> '+
     'Tu choisis tes parties et tu suis ton score sur ton téléphone.'+(LIGNE ? '' : ' Il faut être sur le Wi-Fi de la maison.')+'</div>';
 }
 
@@ -6107,12 +6209,14 @@ function ouvrirTV(){
   tv.classList.add("actif");
   iPanneau = 0;
   rendreTV(true);
+  majVeille(true);
   if (!MIROIR){ try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); } catch(e){} }
 }
 function fermerTV(){
   if (MIROIR) return;
   tv.classList.remove("actif");
   clearTimeout(minuterieTV);
+  majVeille(true);
   try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch(e){}
 }
 
@@ -7019,7 +7123,7 @@ function traiterClic(a, b){
       break;
     case "envie":
       j = b.getAttribute("data-j");
-      declarerEnvie(e, j, e.envies.indexOf(j) === -1);
+      basculerEnvie(e, j);
       break;
     case "apport":
       j = b.getAttribute("data-j");
@@ -7084,7 +7188,7 @@ function traiterClic(a, b){
       }
       if (val === "en_jeu"){ rouvrirResultats(e); fermerPanneaux(); break; }
       if (val === "declarations" && e.statut === "a_venir"){ ouvrirDeclarations(e); fermerPanneaux(); break; }
-      if (val === "a_venir") e.envies = e.participants.slice();
+      if (val === "a_venir") e.envies = e.participants.concat(e.envies.filter(function(q){ return e.participants.indexOf(q) === -1; }));
       e.statut = val;
       fermerPanneaux();
       break;
@@ -7095,7 +7199,7 @@ function traiterClic(a, b){
         if (sans.length && !confirm("Ces joueurs n'ont ni partie, ni porteur, ni pari et marqueront 0 :\n\n" +
             sans.join(", ") + "\n\nLancer quand même ?")) return;
       }
-      e.statut = "en_jeu";
+      e.statut = "en_jeu"; e.envies = [];
       if (E.reglages.chronoActif && !e.debutA) e.debutA = Date.now();
       fermerPanneaux();
       break;
@@ -8978,24 +9082,27 @@ function telTeteJeu(x, droite){
 function telChoix(x, moi){
   var role = roleDans(x, moi.id), estrades = aEstrades(x), libres = placesLibres(x);
   var porteur = x.affiliations[moi.id], pari = x.paris[moi.id];
-  var suivi = partisansDe(x, moi.id).length;
+  var suivi = partisansDe(x, moi.id).length, ailleurs = tableDe(moi.id, x);
   var dit = role === "joue" && enEquipes(x) ? "Tu joues avec "+nomCamp(x, moi.id)+"." : role === "joue" ? "Tu joues"+(suivi ? ", et "+pluriel(suivi, "personne")+" "+(suivi>1?"comptent":"compte")+" sur toi." : ".")
           : role === "suit" ? (estrades ? "Tu encourages "+nomCamp(x, porteur)+"." : "Tu suis "+nomDe(porteur)+".")
           : role === "abstient" ? "Tu passes ton tour : "+pluriel(pointsPasse(x), "point")+" quand même."
           : pari ? "Tu mises sur "+nomDe(pari)+", sans plus."
-          : "Tu n'as pas encore choisi.";
+          : ailleurs ? "Tu joues déjà : "+ailleurs.nom+"." : "Tu n'as pas encore choisi.";
   var h = '<section class="carte tel-carte" id="decide-jeu-'+esc(x.id)+'">'+telTeteJeu(x)+
     '<p class="tel-dit'+(aChoisi(x, moi.id) ? "" : " a-faire")+'">'+esc(dit)+'</p>';
 
+  var jouer = "", ou = true;
   if (enEquipes(x)) h += telEquipes(x, moi, role);
   else if (role === "joue" || libres > 0)
-    h += telBouton({ type:"joue", ep:x.id, cle:"joue"+x.id, ton:"joue", actif:role==="joue", titre:"Je joue",
+    jouer = telBouton({ type:"joue", ep:x.id, cle:"joue"+x.id, ton:"joue", actif:role==="joue", titre:"Je joue",
       note: x.places ? (libres ? pluriel(libres, "place")+" "+(libres>1?"libres":"libre")+" sur "+x.places : "")
                      : (x.participants.length ? pluriel(x.participants.length, "inscrit") : "Sois le premier") });
+  // Déjà assis ailleurs : suivre quelqu'un d'abord, jouer aux deux ensuite.
+  if (ailleurs && role !== "joue") ou = false; else { h += jouer; jouer = ""; }
 
   var choix = role === "joue" || enEquipes(x) ? [] : porteursPossibles(x, moi.id);
   if (choix.length){
-    h += '<h3>'+(estrades ? (libres > 0 ? "Ou encourage quelqu'un" : "Qui encourages-tu ?") : "Ou suis quelqu'un")+'</h3>'+
+    h += '<h3>'+(estrades ? (libres > 0 ? (ou ? "Ou encourage" : "Encourage")+" quelqu'un" : "Qui encourages-tu ?") : (ou ? "Ou suis" : "Suis")+" quelqu'un")+'</h3>'+
       '<p class="tel-aide">'+(estrades || Number(E.reglages.tauxHeritage) === 100
         ? "Tu auras exactement ses points." : "Tu auras "+fmtTaux()+" de ses points.")+'</p><div class="tel-grille">'+
       choix.map(function(p){
@@ -9014,6 +9121,7 @@ function telChoix(x, moi){
           bloque:p.blocage ? p.blocage.texte : "", note:p.blocage ? "Tu as déjà ses points" : "" });
       }).join("")+'</div>';
   }
+  if (jouer) h += '<h3>Ou joue aux deux</h3><div class="tel-grille" style="margin-top:9px">'+jouer+'</div>';
   // Toujours en dernier : c'est permis, ce n'est pas l'invitation.
   if (E.reglages.abstentionActive || role === "abstient")
     h += '<h3>Pas cette fois ?</h3><div class="tel-grille" style="margin-top:9px">'+telBouton({ type:"passe", ep:x.id, cle:"passe"+x.id, ton:"passe", actif:role==="abstient",
@@ -9371,6 +9479,55 @@ function demarrerTelephone(){
 }
 
 /* ==========================================================================
+   13 nonies. RESTER ÉVEILLÉ
+   Tout passe par l'écran principal : qu'il s'endorme pendant un long Catan, et
+   plus un téléphone ne peut choisir ni noter. On demande donc au navigateur de
+   garder l'écran allumé, le temps de la soirée et pas une heure de plus.
+   ========================================================================== */
+var veille = { verrou:null, demande:false, refus:false, minuterie:null, vu:Date.now() };
+var VEILLE_MAX = 4 * 3600 * 1000;    // sans un geste depuis : tout le monde est couché
+
+function veillerEncore(){
+  if (typeof E === "undefined" || Date.now() - veille.vu > VEILLE_MAX) return false;
+  if (document.getElementById("tv").classList.contains("actif")) return true;
+  return soireeCommencee() && !prixVisibles() && epreuvesRestantes() > 0;
+}
+// `geste` : la soirée vient de bouger, ce n'est pas la télé qui tourne seule.
+function majVeille(geste){
+  if (TELEPHONE || !document.visibilityState) return;
+  if (geste) veille.vu = Date.now();
+  var veut = veillerEncore();
+  clearTimeout(veille.minuterie);
+  if (veut) veille.minuterie = setTimeout(majVeille, VEILLE_MAX + 1000);
+  if (!veut){
+    if (veille.verrou){ var v = veille.verrou; veille.verrou = null; v.release().catch(function(){}); }
+    return;
+  }
+  if (veille.verrou || veille.demande || document.visibilityState !== "visible") return;
+  if (!navigator.wakeLock){ noterRefus(true); return; }
+  veille.demande = true;
+  navigator.wakeLock.request("screen").then(function(verrou){
+    veille.demande = false; veille.verrou = verrou;
+    // Une fenêtre cachée le perd ; on le reprend en y revenant.
+    verrou.addEventListener("release", function(){ if (veille.verrou === verrou) veille.verrou = null; });
+    noterRefus(false);
+    if (!veillerEncore()) majVeille();
+  }).catch(function(){ veille.demande = false; noterRefus(document.visibilityState === "visible"); });
+}
+function noterRefus(refus){
+  if (veille.refus === refus) return;
+  veille.refus = refus;
+  if (!MIROIR) rendreDoux();
+}
+// Seulement si ça compte : sans téléphones, une veille ne fait rien perdre.
+function avisVeille(){
+  return !HOTE || !veille.refus || !veillerEncore() ? "" :
+    '<div class="avis"><strong>Cet ordinateur peut s\'endormir</strong>, et les téléphones avec lui. Réglez sa mise en veille à « Jamais » pour la soirée.</div>';
+}
+if (!TELEPHONE && typeof document !== "undefined" && document.addEventListener)
+  document.addEventListener("visibilitychange", function(){ majVeille(); });
+
+/* ==========================================================================
    14. DÉMARRAGE
    ========================================================================== */
 if (TELEPHONE){
@@ -9440,7 +9597,7 @@ window.addEventListener("storage", function(e){
   if (e.key === CLE_IMAGES){ images = null; if (MIROIR) rendreTV(); return; }
   if (e.key !== CLE) return;
   charger();
-  if (MIROIR) rendreTV(); else rendre();
+  rendre();      // une fenêtre miroir n'y redessine que la télé
 });
 
 if (!Stockage.dispo && !TELEPHONE){
