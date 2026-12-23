@@ -99,7 +99,7 @@ function tuilesRegles(ouvert){
 
   h += tuile("parie"+(R.parisActifs ? "" : " eteint"), "Deviner",
     '<div class="echange">'+svgIcone("cible", 40)+'<b class="chiffre">'+(R.parisActifs ? "+"+fmtPas(R.gainPari) : "&#8212;")+'</b></div>',
-    R.parisActifs ? "Trouver le gagnant" : "Pas de paris",
+    R.parisActifs ? "Le gagnant, sauf soi et qui on suit" : "Pas de paris",
     inter("parisActifs", "Les paris", R.parisActifs)+(R.parisActifs ? pas("pari", "Bon pronostic", "+"+fmtPas(R.gainPari)) : ""));
 
   if (ouvert || R.plafondActif) h += tuile("equipe"+(R.plafondActif ? "" : " eteint"), "Équipes",

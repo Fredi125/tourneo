@@ -199,6 +199,16 @@ Un jeu contient une ou plusieurs manches, chacune avec ses rangs.
 `cumul` vaut `"somme"` (la durée est récompensée) ou `"moyenne"`
 (le poids du jeu reste constant, la chance est lissée).
 
+- **Un jeu s'ouvre sur la manche à jouer** (`mancheAFaire`) : celle qu'on a
+  commencée, sinon la suivante. Il s'est ouvert sur la dernière, et une soirée
+  simulée y a perdu deux courses sur trois sans un mot.
+- **Tout résultat s'écrit par `mancheSaisie()`**, qui retient où l'on est : sinon
+  le premier nom touché ferait déjà changer de manche.
+- Tant qu'il en reste une vide, *Passer à la manche N* est le geste principal, et
+  clôturer se demande. Les petits jeux n'en ont qu'une et en ajoutent.
+- Remettre un jeu à zéro passe par `manchesNeuves()` : il garde son nombre de
+  manches, donc ce qu'il vaut.
+
 ### Affiliation
 
 - Héritage à 100 % par défaut, paramétrable.
@@ -391,8 +401,12 @@ vraiment jouées et avec son poids, **toujours arrondie vers le bas**
 
 ### Paris
 
-N'importe qui mise sur le vainqueur d'un jeu, sauf sur soi-même. Bon
-pronostic = 3 points, **non pondérés** par le poids du jeu. Le gain
+N'importe qui mise sur le vainqueur d'un jeu, sauf sur soi-même et sur la
+personne qu'on suit (`blocagePari`) : la suivre, c'est déjà miser sur elle. Avec
+le pari en plus, suivre toujours la meilleure sans jamais jouer gagnait 67 % des
+soirées simulées, et la meilleure 18 % ; sans lui, 0 et 73. **Ne pas le
+rétablir.** Suivre quelqu'un sur qui on avait misé efface la mise ; un pari déjà
+joué garde ses points. Bon pronostic = 3 points, **non pondérés** par le poids du jeu. Le gain
 s'ajoute par-dessus le rôle : un affilié qui parie juste touche les deux.
 
 ### Qui a gagné un jeu
@@ -537,7 +551,11 @@ principal peut le faire pour quelqu'un qui n'a pas de téléphone.
 `14-telephone.js`, dans `#telephone`. Lue debout, à bout de bras, par
 quelqu'un qui n'a rien lu avant. **Une décision par bouton, tout visible
 d'un coup** : pas de panneau à déplier, pas de « valider », pas de menu.
-Boutons de 60 px. Un choix impossible reste affiché et dit pourquoi quand
+Boutons de 60 px. La page fait plusieurs écrans de haut : ce qui attend une
+réponse passe par `aDecider()`, et un bandeau reste en haut tant que la question
+n'est pas à l'écran. Une nouvelle sorte de question s'ajoute là, avec son
+`id="decide-…"`. On ne fait jamais défiler la page à la place de quelqu'un.
+Un choix impossible reste affiché et dit pourquoi quand
 on le touche. Ici on **tutoie** — une page, une personne — alors que
 l'écran principal vouvoie le groupe.
 
@@ -604,6 +622,8 @@ que si la page est signée `data-serveur="ligne"`.
   et un aperçu. L'aperçu est l'application elle-même, dessinée sur une soirée
   inventée : pas d'image à refaire quand l'interface change. Il est `inert`, et
   ne dit jamais rien de la vraie soirée, pas même son nom.
+- **La couleur proposée à l'inscription n'est réservée à personne** : on n'envoie
+  que celle qu'on a choisie, et `couleurLibre()` donne les autres à l'arrivée.
 - **Un nom déjà pris attend la réponse de Fred** : même personne, ou
   quelqu'un d'autre. Ne jamais relier d'office, n'importe qui pourrait
   prendre la place d'un autre.
@@ -747,7 +767,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 488 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 519 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 113 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)

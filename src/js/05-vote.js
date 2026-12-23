@@ -100,7 +100,7 @@ function telVote(moi){
   var l = choixDuVote();
   if (!l.length || tel.enFile || tel.etat === "absent") return "";
   var mien = E.vote.voix[moi.id];
-  return entete("À toi", "On joue à quoi ?")+'<div class="tel-grille">'+l.map(function(x){
+  return entete("À toi", "On joue à quoi ?")+'<div class="tel-grille" id="decide-vote">'+l.map(function(x){
     var n = voixPour(x.id).length, cle = "vote"+x.id;
     return '<button class="tel-choix voter'+(mien === x.id ? ' actif' : '')+(tel.envoi === cle ? ' envoi' : '')+'" data-tel="vote" data-ep="'+esc(x.id)+'" data-cle="'+esc(cle)+'" aria-pressed="'+(mien === x.id)+'">'+
       balise(x)+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+(n ? pluriel(n, "vote") : "Pas encore de vote")+'</span></span>'+(mien === x.id ? '<span class="coche" aria-hidden="true">&#10003;</span>' : '')+'</button>'; }).join("")+'</div>';

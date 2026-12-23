@@ -49,7 +49,8 @@ function pointsRestants(){
 
 function horsCourse(cl){
   var out = {};
-  if (!cl.length) return out;
+  // La soirée finie, tout le monde l'est : ce n'est plus une nouvelle.
+  if (!cl.length || !epreuvesRestantes() || E.prixRemis) return out;
   // Le meneur peut aussi perdre des points : on compte l'écart qui reste à
   // faire, pas seulement ce qu'on peut gagner.
   var reste = E.epreuves.filter(function(ep){ return ep.statut !== "terminee"; })

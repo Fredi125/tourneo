@@ -174,7 +174,7 @@ function telPhotos(){
 }
 function ouvrirAlbumTel(){
   album.defile = window.scrollY; tel.album = true; tel.message = "";
-  empiler(function(){ tel.album = false; rendreTelephone(); window.scrollTo(0, album.defile); });
+  empiler(function(){ tel.album = false; rendreTelephone(); window.scrollTo(0, album.defile); retourVersChoix(); });
   rendreTelephone(); window.scrollTo(0, 0);
 }
 function telAlbum(){

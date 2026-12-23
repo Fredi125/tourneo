@@ -57,7 +57,7 @@ dans les réglages du jeu, ou glissez-la sur sa tuile. Tout reste chez vous :
 
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
-node tests/moteur.mjs       # 488 vérifications de régression
+node tests/moteur.mjs       # 519 vérifications de régression
 python3 tests/relais.py     # 113 vérifications du relais
 ```
 

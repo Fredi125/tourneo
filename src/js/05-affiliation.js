@@ -74,8 +74,14 @@ function porteursPossibles(ep, affId){
 function misesPossibles(ep, jid){
   return ep.participants
     .filter(function(p){ return p !== jid; })
-    .map(function(p){ return { id:p, nom:nomDe(p) }; })
+    .map(function(p){ return { id:p, nom:nomDe(p), blocage:blocagePari(ep, jid, p) }; })
     .sort(function(a,b){ return a.nom.localeCompare(b.nom,"fr"); });
+}
+/* Suivre quelqu'un, c'est déjà miser sur sa victoire. Le pari en plus faisait de
+   qui suit la meilleure, sans jamais jouer, le vainqueur de deux soirées sur
+   trois : il touchait ses points à elle, et trois de plus à chaque victoire. */
+function blocagePari(x, j, p){
+  return x.affiliations[j] !== p ? null : { court:"déjà suivi", texte:"Suivre "+nomDe(p)+", c'est déjà miser sur sa victoire. Le pari va à quelqu'un d'autre." };
 }
 
 function roleDans(ep, jid){
@@ -185,6 +191,7 @@ function declarerSuit(x, j, p){
   retirerDeLaPartie(x, j);
   revenir(x, j);
   x.affiliations[j] = p;
+  if (x.paris[j] === p) delete x.paris[j];      // le dernier choix l'emporte, voir blocagePari()
   return null;
 }
 // p vide : on retire la mise.
@@ -195,6 +202,8 @@ function declarerPari(x, j, p){
   if (!E.reglages.parisActifs || aEstrades(x)) return "Pas de pari sur ce jeu.";
   if (p === j) return "On ne parie pas sur soi-même.";
   if (x.participants.indexOf(p) === -1) return nomDe(p)+" ne joue pas à ce jeu.";
+  var blocage = blocagePari(x, j, p);
+  if (blocage) return blocage.texte;
   revenir(x, j);
   x.paris[j] = p;
   return null;

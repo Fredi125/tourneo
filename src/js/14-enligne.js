@@ -147,7 +147,7 @@ function faitDansLaFile(g){ file.traites[g.n] = 1; file.faits.push(g.n); }
    voit tout de suite la page qu'il aura, sans attendre l'écran principal. */
 function poserInscription(g, j, identite){
   if (!j){
-    j = { id:identite || id(), nom:g.nom, couleur:g.couleur || PALETTE[E.joueurs.length % PALETTE.length], cri:"" };
+    j = { id:identite || id(), nom:g.nom, couleur:g.couleur || couleurLibre(), cri:"" };
     E.joueurs.push(j);
   }
   // Une demande relue ne défait pas une photo changée depuis.
@@ -313,15 +313,14 @@ function appliquerFile(demandes){
 /* ==========================================================================
    LA PAGE D'INVITATION — sur le téléphone de quelqu'un qu'on attend
    ========================================================================== */
-var inv = { etat:"attente", nom:"", couleur:"", portrait:"", envies:{}, envoi:false, message:"", autre:false };
+var inv = { etat:"attente", nom:"", couleur:"", couleurChoisie:false, portrait:"", envies:{}, envoi:false, message:"", autre:false };
 
 function ouvrirInvitation(){
   appel("/api/invite/programme?i=" + INVITATION).then(function(r){
     inv.etat = r.ferme ? "ferme" : "ok";
     if (r.etat){
       adopter(r.etat); appliquerFile(r.file);
-      var prises = E.joueurs.map(function(j){ return String(j.couleur).toUpperCase(); });
-      inv.couleur = PALETTE.filter(function(c){ return prises.indexOf(c.toUpperCase()) === -1; })[0] || PALETTE[0];
+      if (!inv.couleurChoisie) inv.couleur = couleurLibre();
     }
     rendreDoux();
   }).catch(function(){
@@ -371,7 +370,7 @@ function clicInvitation(b){
   if (quoi === "accueil"){ history.replaceState(null, "", "/"); location.reload(); return; }
   if (quoi === "admin"){ location.hash = "#admin"; return; }
   if (quoi === "autre") inv.autre = true;
-  if (quoi === "couleur") inv.couleur = v;
+  if (quoi === "couleur"){ inv.couleur = v; inv.couleurChoisie = true; }
   if (quoi === "portrait") inv.portrait = v;
   if (quoi === "portrait-selfie" || quoi === "portrait-photo"){
     demanderPhoto(quoi === "portrait-selfie", function(d){
@@ -386,7 +385,10 @@ function clicInvitation(b){
     inv.nom = texteCourt(inv.nom, LONGUEUR_NOM);
     if (!inv.nom){ inv.message = "Il manque ton nom."; rendreTelephone(); document.getElementById("inv-nom").focus(); return; }
     inv.envoi = true;
-    appel("/api/invite/inscrire", { invitation:INVITATION, nom:inv.nom, couleur:inv.couleur,
+    appel("/api/invite/inscrire", { invitation:INVITATION, nom:inv.nom,
+      // Celle qu'on propose n'est réservée à personne : trois qui ouvrent le lien
+      // ensemble voient la même. On n'envoie que celle qu'on a choisie.
+      couleur:inv.couleurChoisie ? inv.couleur : "",
       portrait:portraitPropre(inv.portrait), image:inv.portrait.indexOf("data:") === 0 ? inv.portrait : "",
       envies:Object.keys(inv.envies).filter(function(k){ return inv.envies[k]; }) }).then(function(r){
       inv.envoi = false;

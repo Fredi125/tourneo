@@ -63,6 +63,13 @@ function barmeAutoPour(N){
 function mancheClassee(m){
   return Object.keys(m.rangs || {}).some(function(k){ return m.rangs[k] > 0; });
 }
+function manchePleine(x, m){ return mancheClassee(m) && x.participants.every(function(p){ return m.rangs[p] > 0 || !trouverJoueur(p); }); }
+function manchesSansResultat(x){
+  return x.manches.map(function(m, i){ return mancheClassee(m) ? -1 : i; }).filter(function(i){ return i !== -1; });
+}
+// Remettre un jeu à zéro lui garde son nombre de manches : c'est la moitié de
+// ce qu'il vaut. Un petit jeu, lui, en ajoute au fil des parties.
+function manchesNeuves(x){ return (x.petit ? [0] : x.manches).map(function(){ return { id:id(), rangs:{} }; }); }
 
 /**
  * Résultats complets d'une épreuve : points de chacun, rôle, pari.

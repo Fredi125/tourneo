@@ -89,6 +89,7 @@ const EXPORTS = [
   "lancerVote", "choixDuVote", "voter", "voixPour", "sansVoix", "meneurVote", "blocVote", "tvVote",
   "pasReglage", "limitePhotos", "avecAlbum", "album", "jourDe", "parDate", "telPhotos", "tvPhotos", "grillePhotos", "tel", "appareilPossible",
   "souvenirDe", "souvenirPret", "meilleurMoment", "blocSouvenirs", "telSouvenir",
+  "indexManche", "mancheAFaire", "manchesSansResultat", "misesPossibles", "couleurLibre", "aDecider", "telAppel", "telChoix", 
   "PETITS", "totaux", "horsCourse", "toucherPetit", "lancerPetit", "rouvrirPetit", "changerPetit", "verdictPetit", "direPetit", "tuilesRegles",
   "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
@@ -1026,6 +1027,71 @@ groupe("Le souvenir");
   verifie("aucun zéro parmi les chiffres", E.joueurs.every((j) => s[j.id].chiffres.every((k) => k[0] > 0) && s[j.id].chiffres.length <= 3));
   E.joueurs.push({ id: "j9", nom: "Zed", couleur: "#2F7FD1" }); egal("qui n'a rien joué en a un quand même", [A.souvenirDe("j9").titre, A.souvenirDe("j9").moment], ["Était de la partie", null]);
   E.reglages.aveugleActif = true; E.epreuves.push(A.jeuDepuisNom("Catan")); E.prixRemis = true; verifie("jamais sous le sceau", !A.souvenirPret());
+}
+
+/* ── La bonne manche ────────────────────────────────────────────────── */
+groupe("La bonne manche");
+{
+  const E = neuf(["Ariane", "Bruno", "Carmen"]), x = A.jeuDepuisNom("Mario Kart"); x.envies = ["j0", "j1", "j2"]; E.epreuves = [x, A.jeuDepuisNom("Jenga")];
+  const at = { "data-ep": x.id }, touche = (j) => geste("rang-suivant", { ...at, "data-j": j }), course = () => A.indexManche(x) + 1, notes = () => x.manches.map((m) => Object.keys(m.rangs).length);
+  A.ouvrirDeclarations(x); geste("lancer", at);
+  egal("un jeu s'ouvre sur sa première manche", course(), 1);
+  touche("j1"); egal("on y reste en notant", course(), 1); touche("j0");
+  verifie("pas encore finie : la suite s'offre sans insister", /class="btn" data-act="manche"[^>]*data-k="1">Passer à la manche 2/.test(A.carteJeu(x)));
+  touche("j2"); verifie("finie : la suite devient le geste principal, avant clôturer", /class="btn primaire" data-act="manche"[^>]*data-k="1">Passer à la manche 2/.test(A.carteJeu(x)) && !/primaire" data-act="statut"/.test(A.carteJeu(x)));
+  geste("manche", { ...at, "data-k": "1" }); touche("j0"); touche("j1");
+  geste("envie", { "data-ep": E.epreuves[1].id, "data-j": "j0" }); A.annuler(); const y = A.getE().epreuves[0];
+  egal("après Annuler, on revient à la manche commencée", [A.indexManche(y) + 1, y.manches.map((m) => Object.keys(m.rangs).length)], [2, [3, 2, 0]]);
+  geste("rang-suivant", { ...at, "data-j": "j2" });
+  const demande = [], ancien = global.confirm; global.confirm = (t) => { demande.push(t); return false; };
+  geste("manche", { ...at, "data-k": "0" }); geste("statut", { ...at, "data-val": "terminee" });
+  egal("clôturer avec une course oubliée se demande, et y mène", [y.statut, /manche 3 n'a aucun résultat/.test(demande.join()), A.indexManche(y) + 1], ["en_jeu", true, 3]);
+  global.confirm = (t) => { demande.push(t); return true; }; geste("statut", { ...at, "data-val": "terminee" }); egal("sans l'interdire", y.statut, "terminee");
+  geste("statut", { ...at, "data-val": "en_jeu" }); demande.length = 0; for (const j of ["j0", "j1", "j2"]) geste("rang-suivant", { ...at, "data-j": j }); geste("statut", { ...at, "data-val": "terminee" });
+  egal("tout est noté : aucune question", [demande.length, y.manches.map((m) => Object.keys(m.rangs).length)], [0, [3, 3, 3]]);
+  geste("statut", { ...at, "data-val": "en_jeu" }); geste("deverrouiller", at); egal("rouvrir les déclarations garde les trois courses", [y.manches.length, A.manchesSansResultat(y).length], [3, 3]);
+  y.statut = "terminee"; geste("archiver"); egal("les archiver aussi, un petit jeu repart à une", A.getE().epreuves.map((q) => q.manches.length), [3, 1]); A.ecrireArchives([]); global.confirm = ancien;
+}
+
+/* ── Suivre, c'est déjà miser ───────────────────────────────────────── */
+groupe("Suivre, c'est déjà miser");
+{
+  const E = neuf(["Ariane", "Bruno", "Carmen"]), x = A.jeuDepuisNom("Dards"); x.envies = ["j0", "j1"]; E.epreuves = [x]; A.ouvrirDeclarations(x); const dit = (g) => A.traiterGeste({ ep: x.id, ...g });
+  dit({ type: "suit", j: "j2", p: "j0" });
+  verifie("on ne parie pas sur qui on suit", /déjà miser/.test(dit({ type: "parie", j: "j2", p: "j0" }) || "") && !x.paris.j2);
+  egal("mais sur quelqu'un d'autre, oui", [dit({ type: "parie", j: "j2", p: "j1" }), x.paris.j2], [null, "j1"]);
+  egal("suivre qui on avait misé efface la mise", [dit({ type: "suit", j: "j2", p: "j1" }), x.paris.j2, x.affiliations.j2], [null, undefined, "j1"]);
+  const at = { "data-ep": x.id, "data-j": "j2" }; geste("declare-vide", at); geste("choisir-porteur", { ...at, "data-p": "j0" });
+  egal("à l'écran principal, « Suit » suit", [x.affiliations.j2, x.paris.j2], ["j0", undefined]);
+  geste("ouvrir-pari", at); verifie("et la mise sur lui s'y refuse", /data-act="pari-refus"[^>]*data-p="j0"/.test(A.carteJeu(x)) && /data-act="choisir-pari"[^>]*data-p="j1"/.test(A.carteJeu(x)));
+  geste("pari-refus", { ...at, "data-p": "j0" }); verifie("en disant pourquoi", !x.paris.j2 && /déjà miser/.test(A.carteJeu(x)));
+  geste("choisir-pari", { ...at, "data-p": "j1" }); egal("sur un autre, elle passe", x.paris.j2, "j1"); geste("choisir-porteur", { ...at, "data-p": "j1" });
+  verifie("le téléphone montre pourquoi", /data-refus="Suivre Bruno[^"]*"/.test(A.telChoix(x, E.joueurs[2])) && /Tu as déjà ses points/.test(A.telChoix(x, E.joueurs[2])));
+  x.statut = "terminee"; x.manches[0].rangs = { j0: 2, j1: 1 }; const r = A.calculerEpreuve(x).parJoueur;
+  egal("qui suit le gagnant l'égale, sans le dépasser", r.j2.pts, r.j1.pts);
+  x.paris.j2 = "j1"; egal("un pari déjà joué garde ses points", A.calculerEpreuve(x).parJoueur.j2.pts, r.j1.pts + 3);
+}
+
+/* ── À toi de choisir ───────────────────────────────────────────────── */
+groupe("À toi de choisir");
+{
+  const E = neuf(["Ariane", "Bruno"]), x = A.jeuDepuisNom("Dards"), moi = E.joueurs[0]; E.epreuves = [x, A.jeuDepuisNom("Catan"), A.jeuDepuisNom("Risk")]; A.tel.etat = "ok"; A.tel.moi = "j0";
+  egal("rien à décider, rien à dire", A.telAppel(moi), "");
+  geste("vote-lancer"); verifie("un vote appelle", /On joue à quoi/.test(A.telAppel(moi))); A.traiterGeste({ type: "vote", j: "j0", ep: x.id }); egal("plus après avoir voté", A.telAppel(moi), "");
+  A.ouvrirDeclarations(x); verifie("un jeu qui s'ouvre aussi", /Dards va commencer/.test(A.telAppel(moi))); A.tel.etat = "absent"; egal("pas quand l'écran principal est fermé", A.telAppel(moi), ""); A.tel.etat = "ok";
+  A.traiterGeste({ type: "passe", j: "j0", ep: x.id }); egal("passer son tour est une réponse", A.telAppel(moi), "");
+  A.tel.etat = "attente"; A.tel.moi = null;
+}
+
+/* ── Trois détails ──────────────────────────────────────────────────── */
+groupe("Trois détails");
+{
+  const E = neuf([]); for (const nom of ["Zoé", "Marc", "Ema"]) A.poserInscription({ nom, couleur: "" });
+  egal("inscrits ensemble, chacun sa couleur", new Set(E.joueurs.map((j) => j.couleur)).size, 3);
+  A.poserInscription({ nom: "Léa", couleur: E.joueurs[0].couleur }); egal("une couleur choisie à la main se respecte", E.joueurs[3].couleur, E.joueurs[0].couleur);
+  for (let i = 0; i < 12; i++) A.poserInscription({ nom: "N" + i, couleur: "" }); verifie("au-delà de douze, on recommence", E.joueurs.every((j) => A.PALETTE.includes(j.couleur)));
+  const F = neuf(["Ariane", "Bruno", "Carmen"]), x = A.jeuDepuisNom("Dards"); F.epreuves = [x, A.jeuDepuisNom("Jenga")]; Object.assign(x, { statut: "terminee", ordre: 1, participants: ["j0", "j1", "j2"], poids: 3 }); x.manches[0].rangs = { j0: 1, j1: 2, j2: 3 };
+  verifie("hors course tant qu'il reste à jouer", A.horsCourse(A.classement()).j2); F.epreuves.pop(); verifie("plus une fois la soirée finie", !Object.values(A.horsCourse(A.classement())).some(Boolean));
 }
 
 /* ── Sauvegardes ────────────────────────────────────────────────────── */

@@ -60,7 +60,8 @@ function rendreTV(choisi){
   var finies = E.epreuves.length - epreuvesRestantes();
   var aVenir = null;
   E.epreuves.forEach(function(e){ if (!aVenir && e.statut === "declarations") aVenir = e; });
-  if (!aVenir) E.epreuves.forEach(function(e){ if (!aVenir && e.statut === "a_venir") aVenir = e; });
+  // Pendant un vote, c'est justement ce qu'on ne sait pas encore.
+  if (!aVenir && !choixDuVote().length) E.epreuves.forEach(function(e){ if (!aVenir && e.statut === "a_venir") aVenir = e; });
 
   document.getElementById("tv-titre").textContent = p ? p.lib : (E.nom || "Classement");
   document.getElementById("tv-sous").textContent =

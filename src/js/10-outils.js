@@ -49,6 +49,11 @@ function ordinal(n){ return n + (n === 1 ? "er" : "e"); }
 function pluriel(n, mot, marque){ return n + " " + mot + (n > 1 ? (marque || "s") : ""); }
 // « d'Ariane », « de Bruno ». Le h reste au long : on ne devine pas s'il s'aspire.
 function deNom(nom){ return (/^[aeiouyàâäéèêëîïôöùûü]/i.test(nom) ? "d'" : "de ") + nom; }
+// La première que personne ne porte. Au-delà de douze, on recommence.
+function couleurLibre(){
+  var prises = E.joueurs.map(function(j){ return String(j.couleur).toUpperCase(); });
+  return PALETTE.filter(function(c){ return prises.indexOf(c.toUpperCase()) === -1; })[0] || PALETTE[E.joueurs.length % PALETTE.length];
+}
 // Ce qui vient d'un clavier de téléphone : une seule ligne, longueur bornée.
 var LONGUEUR_NOM = 24, LONGUEUR_CRI = 48;
 function texteCourt(v, max){
@@ -118,8 +123,23 @@ function blason(x, taille, classe){
 
 function indexManche(x){
   var i = mancheActive[x.id];
-  if (i === undefined || i < 0 || i >= x.manches.length) i = x.manches.length - 1;
-  return i;
+  return i === undefined || i < 0 || i >= x.manches.length ? mancheAFaire(x) : i;
+}
+// Celle qu'on vient de commencer si elle n'est pas finie, sinon la suivante. Un
+// jeu s'ouvre donc sur sa première manche, et un rechargement y ramène.
+function mancheAFaire(x){
+  var d = -1, vides = manchesSansResultat(x);
+  x.manches.forEach(function(m, i){ if (mancheClassee(m)) d = i; });
+  if (d >= 0 && !manchePleine(x, x.manches[d])) return d;
+  if (d + 1 < x.manches.length) return d + 1;
+  return vides.length ? vides[0] : x.manches.length - 1;
+}
+/* À appeler pour écrire un résultat. On reste ensuite sur cette manche-là :
+   sans ça, le premier nom touché ferait déjà passer à la suivante. */
+function mancheSaisie(x){
+  var i = indexManche(x);
+  mancheActive[x.id] = i;
+  return x.manches[i];
 }
 
 // Le jeu déployé dans « En jeu ». À défaut de choix explicite, celui qu'on

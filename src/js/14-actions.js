@@ -53,7 +53,7 @@ function traiterClic(a, b){
       champ = document.getElementById("nouveau-joueur");
       nom = (champ.value||"").trim();
       if (!nom){ champ.focus(); return; }
-      E.joueurs.push({ id:id(), nom:nom, couleur: PALETTE[E.joueurs.length % PALETTE.length] });
+      E.joueurs.push({ id:id(), nom:nom, couleur:couleurLibre() });
       champ.value = "";
       rendre();
       c2 = document.getElementById("nouveau-joueur"); if (c2) c2.focus();
@@ -210,6 +210,11 @@ function traiterClic(a, b){
       motifRefus = null;
       break;
     case "fermer-panneau": fermerPanneaux(); break;
+    case "pari-refus":
+      j = b.getAttribute("data-j");
+      nom = declarerPari(e, j, b.getAttribute("data-p"));
+      motifRefus = nom ? { ep:e.id, j:j, texte:nom } : null;
+      break;
     case "choisir-porteur":
     case "porteur-refus":
       j = b.getAttribute("data-j");
@@ -286,6 +291,13 @@ function traiterClic(a, b){
       // Clôturer avec un porteur sans rang condamne ses affiliés à zéro,
       // sans que personne le voie passer. On le dit, on laisse trancher.
       if (val === "terminee"){
+        // Une course oubliée ne se voit plus une fois le jeu replié.
+        sans = e.petit ? [] : manchesSansResultat(e);
+        if (sans.length && !confirm((sans.length > 1 ? "Les manches " + enumerer(sans.map(function(q){ return q + 1; })) + " n'ont aucun résultat"
+              : "La manche " + (sans[0] + 1) + " n'a aucun résultat") + ".\n\nClôturer quand même ? Rien ne sera compté pour " + (sans.length > 1 ? "elles" : "elle") + ".")){
+          mancheActive[e.id] = sans[0];       // autant y être
+          break;
+        }
         orphelins = porteursSansRang(e);
         if (orphelins.length && !confirm(
             "Ces porteurs n'ont aucun rang : leurs affiliés ne marqueront rien.\n\n" +
@@ -322,7 +334,7 @@ function traiterClic(a, b){
       break;
     case "deverrouiller":
       if (!confirm("Rouvrir les déclarations ? Les rangs déjà saisis seront effacés.")) return;
-      e.manches = [{ id:id(), rangs:{} }];
+      e.manches = manchesNeuves(e); delete mancheActive[e.id];
       e.statut = "declarations"; e.ordre = 0;
       e.debutA = 0; e.finA = 0;
       break;
@@ -344,21 +356,21 @@ function traiterClic(a, b){
       break;
     case "rang-suivant":
       j = b.getAttribute("data-j");
-      m = e.manches[indexManche(e)];
+      m = mancheSaisie(e);
       if (m.rangs[j]){ delete m.rangs[j]; reindexerRangs(m); }
       else m.rangs[j] = prochainRangLibre(m);
       break;
 
     case "rang-autres":
-      m = e.manches[indexManche(e)]; k = prochainRangLibre(m);
+      m = mancheSaisie(e); k = prochainRangLibre(m);
       e.participants.forEach(function(q){ if (!m.rangs[q]) m.rangs[q] = k; });
       break;
 
     /* équipes */
     case "ep-equipes": nom = changerEquipes(e, b.getAttribute("data-v")); if (nom) alert(nom); fermerPanneaux(); break;
     case "equipe-bouge": j = b.getAttribute("data-j"); changerDEquipe(e, j, (equipeDe(e, j) + 1) % e.equipes); break;
-    case "equipe-rang": classerEquipe(e, e.manches[indexManche(e)], Number(b.getAttribute("data-k"))); break;
-    case "equipe-egalite": m = e.manches[indexManche(e)]; e.participants.forEach(function(q){ m.rangs[q] = 1; }); break;
+    case "equipe-rang": classerEquipe(e, mancheSaisie(e), Number(b.getAttribute("data-k"))); break;
+    case "equipe-egalite": m = mancheSaisie(e); e.participants.forEach(function(q){ m.rangs[q] = 1; }); break;
 
     /* petits jeux */
     case "ep-petit": changerPetit(e, b.getAttribute("data-v")); fermerPanneaux(); break;
@@ -373,7 +385,7 @@ function traiterClic(a, b){
       if (E.reglages.chronoActif && !e.debutA) e.debutA = Date.now();
       fermerPanneaux();
       break;
-    case "petit-toucher": toucherPetit(e, e.manches[indexManche(e)], b.getAttribute("data-j")); break;
+    case "petit-toucher": toucherPetit(e, mancheSaisie(e), b.getAttribute("data-j")); break;
     case "petit-rouvrir":
       if (calculerEpreuve(e).classee && !confirm("Changer qui joue ? Le résultat déjà noté sera effacé.")) return;
       rouvrirPetit(e);
@@ -400,7 +412,7 @@ function traiterClic(a, b){
         x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.apporte = []; x.abstentions = [];
         if (x.propose) x.propose = "";     // l'idée est à la maison ; ses auteurs repartent à zéro
         x.affiliations = {}; x.paris = {}; x.camps = {};
-        x.manches = [{ id:id(), rangs:{} }]; x.rangFin = 0; x.debutA = 0; x.finA = 0;
+        x.manches = manchesNeuves(x); x.rangFin = 0; x.debutA = 0; x.finA = 0;
       });
       E.compteurFin = 0; E.aveugleLeve = false;
       mancheActive = {};
@@ -487,7 +499,7 @@ function traiterChangement(a, el){
       break;
     case "rang-select":
       j = el.getAttribute("data-j");
-      m = e.manches[indexManche(e)];
+      m = mancheSaisie(e);
       if (Number(el.value) > 0) m.rangs[j] = Number(el.value); else delete m.rangs[j];
       break;
     case "r-nom": E.nom = el.value.trim() || "Tournoi maison"; break;
