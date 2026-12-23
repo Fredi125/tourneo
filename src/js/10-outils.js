@@ -134,6 +134,14 @@ function mancheAFaire(x){
   if (d + 1 < x.manches.length) return d + 1;
   return vides.length ? vides[0] : x.manches.length - 1;
 }
+/* Après cette manche-ci. Tant qu'il en reste une à jouer, c'est elle le geste
+   principal, et non clôturer. */
+function suiteDesManches(x, iM){
+  var vides = x.statut === "en_jeu" && !x.petit ? manchesSansResultat(x) : [], apres = vides.filter(function(i){ return i > iM; })[0];
+  if (apres === undefined) apres = vides.filter(function(i){ return i !== iM; })[0];
+  if (!mancheClassee(x.manches[iM])) apres = undefined;
+  return { vides:vides, apres:apres, pleine:apres !== undefined && manchePleine(x, x.manches[iM]) };
+}
 /* À appeler pour écrire un résultat. On reste ensuite sur cette manche-là :
    sans ça, le premier nom touché ferait déjà passer à la suivante. */
 function mancheSaisie(x){

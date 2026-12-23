@@ -89,7 +89,7 @@ const EXPORTS = [
   "lancerVote", "choixDuVote", "voter", "voixPour", "sansVoix", "meneurVote", "blocVote", "tvVote",
   "pasReglage", "limitePhotos", "avecAlbum", "album", "jourDe", "parDate", "telPhotos", "tvPhotos", "grillePhotos", "tel", "appareilPossible",
   "souvenirDe", "souvenirPret", "meilleurMoment", "blocSouvenirs", "telSouvenir",
-  "indexManche", "mancheAFaire", "manchesSansResultat", "misesPossibles", "couleurLibre", "aDecider", "telAppel", "telChoix", 
+  "indexManche", "mancheAFaire", "manchesSansResultat", "misesPossibles", "couleurLibre", "aDecider", "telAppel", "telChoix", "telNote", "noter", "oublierNote", "reposerNotes", "notes:()=>notes", "estMarqueur", "confierResultats", 
   "PETITS", "totaux", "horsCourse", "toucherPetit", "lancerPetit", "rouvrirPetit", "changerPetit", "verdictPetit", "direPetit", "tuilesRegles",
   "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
@@ -1080,6 +1080,50 @@ groupe("À toi de choisir");
   geste("vote-lancer"); verifie("un vote appelle", /On joue à quoi/.test(A.telAppel(moi))); A.traiterGeste({ type: "vote", j: "j0", ep: x.id }); egal("plus après avoir voté", A.telAppel(moi), "");
   A.ouvrirDeclarations(x); verifie("un jeu qui s'ouvre aussi", /Dards va commencer/.test(A.telAppel(moi))); A.tel.etat = "absent"; egal("pas quand l'écran principal est fermé", A.telAppel(moi), ""); A.tel.etat = "ok";
   A.traiterGeste({ type: "passe", j: "j0", ep: x.id }); egal("passer son tour est une réponse", A.telAppel(moi), "");
+  A.tel.etat = "attente"; A.tel.moi = null;
+}
+
+/* ── La personne de confiance ───────────────────────────────────────── */
+groupe("La personne de confiance");
+{
+  const E = neuf(["Ariane", "Bruno", "Carmen", "David"]), x = A.jeuDepuisNom("Mario Kart"); Object.assign(x, { statut: "en_jeu", participants: ["j0", "j1", "j2"], affiliations: { j3: "j2" } }); E.epreuves = [x];
+  const m = x.manches, dit = (type, plus = {}) => A.traiterGeste({ type, j: "j1", ep: x.id, val: m[0].id, ...plus }), rangs = (k = 0) => A.getE().epreuves[0].manches[k].rangs;
+  verifie("sans confiance, on ne note rien", /ne te sont plus confiés/.test(dit("note", { p: "j0" }) || "") && !Object.keys(m[0].rangs).length);
+  geste("marqueur", { "data-j": "j1" }); egal("Fred confie les résultats à Bruno", [E.marqueur, A.estMarqueur("j1"), A.estMarqueur("j0")], ["j1", true, false]);
+  verifie("aux autres, toujours non", !!A.traiterGeste({ type: "note", j: "j0", ep: x.id, p: "j0", val: m[0].id }) && !!A.traiterGeste({ type: "note-fin", j: "j3", ep: x.id }));
+  egal("il touche dans l'ordre", [dit("note", { p: "j2" }), dit("note", { p: "j0" }), rangs()], [null, null, { j2: 1, j0: 2 }]);
+  egal("une demande partie deux fois ne défait rien", [dit("note", { p: "j0" }), rangs()], [null, { j2: 1, j0: 2 }]);
+  egal("à égalité avec le dernier", [dit("note-egal", { p: "j1" }), rangs()], [null, { j2: 1, j0: 2, j1: 2 }]);
+  egal("retirer resserre les rangs", [dit("note-retire", { p: "j2" }), dit("note-retire", { p: "j2" }), rangs()], [null, null, { j0: 1, j1: 1 }]);
+  verifie("ni un spectateur, ni une manche disparue", /ne joue pas/.test(dit("note", { p: "j3" })) && /n'existe plus/.test(dit("note", { p: "j2", val: "zzz" })) && !rangs().j3);
+  egal("une manche se note même si l'écran principal en regarde une autre", [geste("manche", { "data-ep": x.id, "data-k": "2" }), dit("note", { p: "j2", val: m[1].id }), rangs(1), rangs(2)], [undefined, null, { j2: 1 }, {}]);
+  verifie("une manche oubliée se dit avant de terminer", /Il manque/.test(dit("note-fin")) && x.statut === "en_jeu");
+  egal("puis il a le dernier mot", [dit("note-fin", { val: "1" }), x.statut, x.ordre, dit("note-fin")], [null, "terminee", 1, null]);
+  verifie("fini, plus rien ne bouge", /déjà terminé/.test(dit("note", { p: "j2" })));
+  egal("il corrige le dernier jeu, rien de plus ancien", [dit("note-corriger"), x.statut], [null, "en_jeu"]); dit("note-fin", { val: "1" });
+  const y = A.jeuDepuisNom("Dards"); Object.assign(y, { statut: "terminee", rangFin: 9 }); E.epreuves.push(y); verifie("un plus ancien se corrige à l'écran principal", /dernier jeu/.test(dit("note-corriger")) && x.statut === "terminee"); E.epreuves.pop();
+  dit("note-corriger"); A.annuler(); egal("chaque étape s'annule à part", A.getE().epreuves[0].statut, "terminee"); A.annuler(); A.annuler(); A.annuler(); A.annuler(); egal("jusqu'à la dernière manche notée, d'un coup", rangs(1), {}); egal("sans toucher à celle d'avant", rangs(), { j0: 1, j1: 1 });
+  A.confierResultats("personne"); egal("on ne confie rien à un inconnu", A.getE().marqueur, ""); egal("ni à la relecture", A.etatDepuis({ joueurs: [], marqueur: "j9" }).marqueur, "");
+}
+{
+  const E = neuf(["Ariane", "Bruno", "Carmen", "David"]), p = A.jeuDepuisNom("Jenga"), q = A.jeuDepuisNom("Pictionary"); q.manches.length = 1; E.marqueur = "j0"; E.epreuves = [p, q];
+  Object.assign(p, { statut: "en_jeu", participants: ["j0", "j1", "j2"] }); Object.assign(q, { statut: "en_jeu", participants: ["j0", "j1", "j2", "j3"], camps: { j0: 0, j1: 1, j2: 0, j3: 1 } });
+  const dit = (x, type, plus = {}) => A.traiterGeste({ type, j: "j0", ep: x.id, val: x.manches[x.manches.length - 1].id, ...plus });
+  dit(p, "note", { p: "j1" }); egal("Jenga : qui a fait tomber la tour", [p.manches[0].rangs, A.calculerEpreuve(p).parJoueur.j1.pts], [{ j0: 1, j1: 2, j2: 1 }, -2]);
+  egal("encore une partie, une seule à la fois", [dit(p, "note-partie"), dit(p, "note-partie"), p.manches.length], [null, null, 2]); verifie("ailleurs, le nombre de manches est à Fred", !!dit(q, "note-partie") && q.manches.length === 1);
+  dit(q, "note", { p: "j3" }); egal("Pictionary : l'équipe qui a gagné", q.manches[0].rangs, { j0: 2, j2: 2, j1: 1, j3: 1 }); dit(q, "note", { p: "j1" }); egal("touchée deux fois, elle a gagné quand même", q.manches[0].rangs.j1, 1);
+  dit(q, "note", { p: "j0" }); egal("c'était l'autre", [q.manches[0].rangs.j0, q.manches[0].rangs.j1], [1, 2]); dit(q, "note-autres"); egal("ou un match nul", new Set(Object.values(q.manches[0].rangs)).size, 1);
+  geste("joueur-retire", { "data-j": "j0" }); egal("qui s'en va ne note plus", A.getE().marqueur, "");
+}
+{
+  const E = neuf(["Ariane", "Bruno", "Carmen"]), x = A.jeuDepuisNom("Dards"); Object.assign(x, { statut: "en_jeu", participants: ["j0", "j1", "j2"] }); E.epreuves = [x]; E.marqueur = "j0"; A.tel.etat = "ok"; A.tel.moi = "j0";
+  verifie("le bandeau l'appelle", /Dards<\/b>À toi de noter/.test(A.telAppel(E.joueurs[0])) && A.telAppel(E.joueurs[1]) === ""); verifie("les noms sont sur sa page, pas sur celle des autres", /data-tel="note"[^>]*data-p="j1"/.test(A.vueTelephone(E.joueurs[0])) && !/data-tel="note/.test(A.vueTelephone(E.joueurs[1])));
+  A.reposerNotes(); const vus = () => (A.telNote(x).match(/data-p="j\d"/g) || []).join(), avant = vus();
+  A.noter("note", x, "j2"); A.noter("note", x, "j0"); egal("le téléphone classe tout de suite", x.manches[0].rangs, { j2: 1, j0: 2 }); egal("sans déplacer les noms sous le doigt", vus(), avant);
+  A.oublierNote(A.notes()[0]); egal("une demande perdue se retire, les autres restent", x.manches[0].rangs, { j0: 1 });
+  x.manches[0].rangs = { j1: 1 }; A.reposerNotes(); egal("un état qui arrive garde ce qui attend encore", x.manches[0].rangs, { j1: 1, j0: 2 });
+  E.marqueur = ""; A.reposerNotes(); egal("plus de confiance, plus rien en attente", A.notes().length, 0);
+  E.reglages.aveugleActif = true; E.marqueur = "j0"; verifie("noter ne montre aucun total", !/tel-pts/.test(A.telNote(x)));
   A.tel.etat = "attente"; A.tel.moi = null;
 }
 

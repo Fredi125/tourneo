@@ -10,6 +10,7 @@ function cartePetit(x){
       '<button class="btn primaire" data-act="petit-lancer" data-ep="'+x.id+'"'+(n < 2 ? ' disabled' : '')+'>Lancer'+(n > 1 ? ' à '+n : '')+'</button></div>';
 
   var iM = indexManche(x), m = x.manches[iM];
+  h += ligneMarqueur(x);
   if (nbM > 1) h += '<div class="manches">'+x.manches.map(function(mm, k){
     return '<button class="manche" data-act="manche" data-ep="'+x.id+'" data-k="'+k+'" aria-pressed="'+(k === iM)+'">Partie '+(k+1)+
       (mancheClassee(mm) ? ' <span class="ok">&#10003;</span>' : '')+'</button>'; }).join("")+
@@ -25,7 +26,7 @@ function cartePetit(x){
     ? '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="terminee"'+(res.classee ? '' : ' disabled')+'>Clôturer le jeu</button>'+
       '<button class="btn" data-act="manche-plus" data-ep="'+x.id+'"'+(mancheClassee(x.manches[nbM-1]) ? '' : ' disabled')+'>Encore une partie</button>'
     : '<button class="btn" data-act="statut" data-ep="'+x.id+'" data-val="en_jeu">Corriger les résultats</button>')+'</div>';
-  return h + '<div style="margin-top:9px"><button class="btn lien" data-act="petit-rouvrir" data-ep="'+x.id+'">Changer qui joue</button></div></div>';
+  return h + '<div style="margin-top:9px"><button class="btn lien" data-act="petit-rouvrir" data-ep="'+x.id+'">Changer qui joue</button>'+lienMarqueur(x)+'</div></div>';
 }
 
 // Trois façons de compter, côte à côte. C'est le seul réglage qu'il faut.

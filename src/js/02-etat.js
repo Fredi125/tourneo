@@ -93,6 +93,7 @@ function etatVierge(){
   return { version:6, nom:"Tournoi maison", reglages:reglagesDefaut(),
            joueurs:[], epreuves:[], defis:[], propositions:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
+           marqueur:"",        // qui note les résultats de son téléphone, voir 05-resultats.js
            vote:null,          // les jeux qu'on départage en ce moment, voir 05-vote.js
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
            preparation:true }; // chacun peut proposer des jeux, jusqu'à ce que Fred ferme ou qu'on commence
@@ -109,6 +110,7 @@ function etatDepuis(o){
   e.propositions = liste(o.propositions).map(normaliserEpreuve);
   e.defis = liste(o.defis);
   e.vote = normaliserVote(o.vote);
+  if (!e.joueurs.some(function(j){ return j.id === e.marqueur; })) e.marqueur = "";
   e.compteurFin = Number(o.compteurFin) || 0;
   // Avant la version 4, les règles par défaut limitaient le cercle d'équipe.
   // Une soirée qui ne les a jamais touchées, et qui n'a pas commencé, passe
@@ -190,6 +192,7 @@ var LIB_ACTION = {
   "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",
   "prop-retenir":"l'ajout d'un jeu", "prop-ecarter":"le retrait d'une proposition",
   "prop-bascule":"l'ouverture des propositions", "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne", "copie":"le retour à une copie",
+  "note":"la saisie", "note-partie":"l'ajout d'une partie", "note-fin":"la clôture", "note-corriger":"la réouverture du jeu", "marqueur":"le choix de qui note",
   "vote-lancer":"le vote", "vote-pour":"le vote", "vote-retenir":"le choix du jeu", "vote-autre":"le changement de jeu", "vote-fermer":"la fin du vote"
 };
 // Douze gestes suffisaient quand Fred était seul à toucher l'écran. Avec dix

@@ -613,16 +613,13 @@ function blocCloture(x, res, iM){
   // liste des affiliations et des paris. Seul le geste principal flotte —
   // effacer et rouvrir sont des corrections qu'on va chercher exprès.
   var pret = x.statut === "en_jeu" && res.classee;
-  // Tant qu'il reste une manche à jouer, c'est elle le geste principal.
-  var vides = x.statut === "en_jeu" ? manchesSansResultat(x) : [], apres = vides.filter(function(i){ return i > iM; })[0];
-  if (apres === undefined) apres = vides.filter(function(i){ return i !== iM; })[0];
-  var suivante = mancheClassee(x.manches[iM]) && apres !== undefined, pleine = suivante && manchePleine(x, x.manches[iM]);
+  var suite = suiteDesManches(x, iM), vides = suite.vides, apres = suite.apres;
   var liens = '<button class="btn lien" data-act="manche-vider" data-ep="'+x.id+'" data-k="'+iM+'">Effacer cette manche</button>'+
-              '<button class="btn lien" data-act="deverrouiller" data-ep="'+x.id+'">Rouvrir les déclarations</button>';
+              '<button class="btn lien" data-act="deverrouiller" data-ep="'+x.id+'">Rouvrir les déclarations</button>'+lienMarqueur(x);
 
   var h = '<div class="rangee actions-jeu'+(pret ? ' pret' : '')+'" style="gap:9px;margin-top:13px;flex-wrap:wrap">'+
     (x.statut === "en_jeu"
-      ? (suivante ? '<button class="btn'+(pleine ? ' primaire' : '')+'" data-act="manche" data-ep="'+x.id+'" data-k="'+apres+'">Passer à la manche '+(apres+1)+'</button>' : '')+
+      ? (apres !== undefined ? '<button class="btn'+(suite.pleine ? ' primaire' : '')+'" data-act="manche" data-ep="'+x.id+'" data-k="'+apres+'">Passer à la manche '+(apres+1)+'</button>' : '')+
         '<button class="btn'+(vides.length ? '' : ' primaire')+'" data-act="statut" data-ep="'+x.id+'" data-val="terminee"'+(res.classee?'':' disabled')+'>Clôturer le jeu</button>'
       : '<button class="btn" data-act="statut" data-ep="'+x.id+'" data-val="en_jeu">Corriger les résultats</button>')+
     (pret ? '' : liens)+'</div>';
@@ -671,7 +668,7 @@ function carteJeu(x){
   // Manches
   var iM = indexManche(x);
   var m = x.manches[iM];
-  h += blocManches(x, iM);
+  h += ligneMarqueur(x) + blocManches(x, iM);
 
   var parts = x.participants.slice().sort(function(a,b){
     var ra = m.rangs[a]||99, rb = m.rangs[b]||99;
@@ -840,7 +837,7 @@ function vueJoueurs(){
     return h + '<div class="carte"><div class="vide-etat"><strong>Personne autour de la table.</strong>Ajoutez au moins deux personnes pour commencer.'+
       '<div style="margin-top:18px"><button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocTelephones();
 
-  if (relie) h += blocTelephones();
+  if (relie) h += blocTelephones() + carteMarqueur();
   h += '<div class="fiches">'+E.joueurs.map(function(j){
     var la = estConnecte(j.id);
     return '<div class="carte fiche-joueur">'+

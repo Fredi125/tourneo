@@ -17,7 +17,7 @@ function carteEquipes(x){
   }
 
   var iM = indexManche(x), m = x.manches[iM];
-  h += blocManches(x, iM)+'<div class="question-petit">'+(pleines.length === 2 ? "Qui a gagné ?" : "Touchez dans l'ordre.")+'</div>'+
+  h += ligneMarqueur(x)+blocManches(x, iM)+'<div class="question-petit">'+(pleines.length === 2 ? "Qui a gagné ?" : "Touchez dans l'ordre.")+'</div>'+
     '<div class="equipes n'+pleines.length+'">'+pleines.map(function(q){
       var r = rangEquipe(x, m, q.k), v = res.parJoueur[q.membres[0]];
       return '<button class="equipe tuile e'+q.k+(r === 1 ? ' gagne' : '')+'" data-act="equipe-rang" data-ep="'+x.id+'" data-k="'+q.k+'" aria-pressed="'+(r > 0)+'">'+

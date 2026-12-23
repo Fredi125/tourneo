@@ -1,20 +1,6 @@
 /* ==========================================================================
    13. ACTIONS
    ========================================================================== */
-function reindexerRangs(m){
-  var cl = Object.keys(m.rangs).filter(function(j){ return m.rangs[j] > 0; })
-                 .sort(function(a,b){ return m.rangs[a] - m.rangs[b]; });
-  var neuf = {}, precedent = null, courant = 0;
-  cl.forEach(function(j){
-    if (m.rangs[j] !== precedent){ courant++; precedent = m.rangs[j]; }
-    neuf[j] = courant;
-  });
-  m.rangs = neuf;
-}
-function prochainRangLibre(m){
-  var pris = Object.keys(m.rangs).map(function(k){ return m.rangs[k]; }).filter(function(r){ return r>0; });
-  return pris.length ? Math.max.apply(null, pris) + 1 : 1;
-}
 function fermerPanneaux(){ panneauOuvert = null; motifRefus = null; }
 
 document.addEventListener("click", function(evt){
@@ -35,7 +21,7 @@ document.addEventListener("click", function(evt){
 
 function traiterClic(a, b){
   var e = b.getAttribute("data-ep") ? jeuOuPropose(b.getAttribute("data-ep")) : null;
-  var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch, val, orphelins;
+  var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch, val;
 
   switch(a){
     case "exemple": chargerExemple(); return;
@@ -79,6 +65,7 @@ function traiterClic(a, b){
       j = trouverJoueur(b.getAttribute("data-j"));
       if (!j || !confirm("Retirer " + j.nom + " du tournoi ? Ses résultats seront effacés.")) return;
       E.joueurs = E.joueurs.filter(function(x){ return x.id !== j.id; });
+      if (E.marqueur === j.id) E.marqueur = "";
       E.defis = E.defis.filter(function(d){ return d.de !== j.id && d.a !== j.id; });
       // Un défi pas encore joué n'a plus de sens à une seule personne.
       E.epreuves = E.epreuves.filter(function(x){
@@ -288,37 +275,18 @@ function traiterClic(a, b){
     /* déroulement */
     case "statut":
       val = b.getAttribute("data-val");
-      // Clôturer avec un porteur sans rang condamne ses affiliés à zéro,
-      // sans que personne le voie passer. On le dit, on laisse trancher.
+      // Ce qui manque se dit avant de clôturer ; on laisse trancher.
       if (val === "terminee"){
-        // Une course oubliée ne se voit plus une fois le jeu replié.
-        sans = e.petit ? [] : manchesSansResultat(e);
-        if (sans.length && !confirm((sans.length > 1 ? "Les manches " + enumerer(sans.map(function(q){ return q + 1; })) + " n'ont aucun résultat"
-              : "La manche " + (sans[0] + 1) + " n'a aucun résultat") + ".\n\nClôturer quand même ? Rien ne sera compté pour " + (sans.length > 1 ? "elles" : "elle") + ".")){
-          mancheActive[e.id] = sans[0];       // autant y être
-          break;
-        }
-        orphelins = porteursSansRang(e);
-        if (orphelins.length && !confirm(
-            "Ces porteurs n'ont aucun rang : leurs affiliés ne marqueront rien.\n\n" +
-            orphelins.map(function(o){
-              return nomDe(o.porteur) + " porte " +
-                     o.affilies.map(function(x){ return nomDe(x); }).join(", ");
-            }).join("\n") +
-            "\n\nClôturer quand même ?")) return;
+        nom = direManchesVides(e);
+        if (nom && !confirm(nom)){ mancheActive[e.id] = manchesSansResultat(e)[0]; break; }   // autant y être
+        nom = direOrphelins(e);
+        if (nom && !confirm(nom)) return;
+        cloturer(e); fermerPanneaux(); break;
       }
+      if (val === "en_jeu"){ rouvrirResultats(e); fermerPanneaux(); break; }
       if (val === "declarations" && e.statut === "a_venir"){ ouvrirDeclarations(e); fermerPanneaux(); break; }
       if (val === "a_venir") e.envies = e.participants.slice();
       e.statut = val;
-      if (e.statut === "terminee"){
-        E.compteurFin = (E.compteurFin||0) + 1;
-        e.rangFin = E.compteurFin;
-        // Corriger un vieux résultat le refait passer en dernier pour la
-        // télé, mais ne réécrit pas l'histoire de la soirée.
-        if (!e.ordre) e.ordre = E.compteurFin;
-        if (E.reglages.chronoActif && e.debutA && !e.finA) e.finA = Date.now();
-      }
-      if (e.statut === "en_jeu" && E.reglages.chronoActif) e.finA = 0;
       fermerPanneaux();
       break;
     case "lancer":
@@ -356,21 +324,20 @@ function traiterClic(a, b){
       break;
     case "rang-suivant":
       j = b.getAttribute("data-j");
-      m = mancheSaisie(e);
-      if (m.rangs[j]){ delete m.rangs[j]; reindexerRangs(m); }
-      else m.rangs[j] = prochainRangLibre(m);
+      basculerNote(e, mancheSaisie(e), j);
       break;
 
     case "rang-autres":
-      m = mancheSaisie(e); k = prochainRangLibre(m);
-      e.participants.forEach(function(q){ if (!m.rangs[q]) m.rangs[q] = k; });
+      classerLesAutres(e, mancheSaisie(e));
       break;
+    case "marqueur-qui": panneauOuvert = panneauOuvert && panneauOuvert.type === "marqueur" ? null : { type:"marqueur", ep:e.id }; break;
+    case "marqueur": confierResultats(b.getAttribute("data-j")); fermerPanneaux(); break;
 
     /* équipes */
     case "ep-equipes": nom = changerEquipes(e, b.getAttribute("data-v")); if (nom) alert(nom); fermerPanneaux(); break;
     case "equipe-bouge": j = b.getAttribute("data-j"); changerDEquipe(e, j, (equipeDe(e, j) + 1) % e.equipes); break;
     case "equipe-rang": classerEquipe(e, mancheSaisie(e), Number(b.getAttribute("data-k"))); break;
-    case "equipe-egalite": m = mancheSaisie(e); e.participants.forEach(function(q){ m.rangs[q] = 1; }); break;
+    case "equipe-egalite": matchNul(e, mancheSaisie(e)); break;
 
     /* petits jeux */
     case "ep-petit": changerPetit(e, b.getAttribute("data-v")); fermerPanneaux(); break;
@@ -414,7 +381,7 @@ function traiterClic(a, b){
         x.affiliations = {}; x.paris = {}; x.camps = {};
         x.manches = manchesNeuves(x); x.rangFin = 0; x.debutA = 0; x.finA = 0;
       });
-      E.compteurFin = 0; E.aveugleLeve = false;
+      E.compteurFin = 0; E.aveugleLeve = false; E.marqueur = "";   // la confiance se redonne à chaque soirée
       mancheActive = {};
       ongletRang = "ligue";
       break;

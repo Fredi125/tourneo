@@ -45,10 +45,14 @@ function suivreSoiree(){
 function adopter(o){
   var avant = E.epreuves.filter(function(x){ return x.statut === "declarations"; }).map(function(x){ return x.id; });
   var connu = tel.moi !== null, defisAvant = connu ? defisPour(tel.moi).map(function(d){ return d.id; }) : [];
+  var notait = estMarqueur(tel.moi);
   E = etatDepuis(o);
+  reposerNotes();
+  var confie = connu && !notait && estMarqueur(tel.moi);
+  if (confie) annoncer("L'organisateur te confie les résultats.", true);
   var nouveau = connu && E.epreuves.some(function(x){ return x.statut === "declarations" && avant.indexOf(x.id) === -1; }) ||
     (connu && defisPour(tel.moi).some(function(d){ return defisAvant.indexOf(d.id) === -1; }));
-  if (nouveau && navigator.vibrate){ try { navigator.vibrate([90,60,90]); } catch(e){} }
+  if ((nouveau || confie) && navigator.vibrate){ try { navigator.vibrate([90,60,90]); } catch(e){} }
 }
 
 function defisPour(j){ return defisEnAttente().filter(function(d){ return d.a === j; }); }
@@ -58,7 +62,9 @@ function defisPour(j){ return defisEnAttente().filter(function(d){ return d.a ==
 // couleur, c'est deux gestes d'affilée, et les deux comptent.
 var filDemandes = [];
 function demander(type, donnees, cle, succes, echec){
-  if (filDemandes.length < 6) filDemandes.push({ type:type, donnees:donnees, cle:cle || type, succes:succes, echec:echec });
+  // Assez pour noter douze arrivées d'affilée sur un réseau lent.
+  if (filDemandes.length < 40) filDemandes.push({ type:type, donnees:donnees, cle:cle || type, succes:succes, echec:echec });
+  else if (echec) echec();
   if (!tel.envoi) demandeSuivante();
 }
 function demandeSuivante(){
@@ -70,12 +76,14 @@ function demandeSuivante(){
   appel("/api/joueur/geste", Object.assign({ code:CODE_JOUEUR, type:type }, donnees)).then(function(r){
     tel.envoi = null;
     if (!r.ok){ if (d.echec) d.echec(); annoncer(r.texte || "Ça n'a pas passé. Réessaie."); }
+    else if (typeof d.succes === "function") d.succes();
     else if (d.succes) annoncer(d.succes, true);
     rendreDoux();
     demandeSuivante();
   }).catch(function(){
+    var perdues = [d].concat(filDemandes);
     tel.envoi = null; filDemandes = [];
-    if (d.echec) d.echec();
+    perdues.forEach(function(q){ if (q.echec) q.echec(); });
     annoncer("Le lien est coupé. " + CONSEIL_LIEN);
     rendreDoux();
   });
@@ -127,7 +135,7 @@ function rendreTelephone(){
   remettrePuces(puces);
   majAppel();
   var aFaire = CODE_JOUEUR && aDecider(moi).length;
-  document.title = (aFaire ? "\u25CF \u00C0 toi de choisir \u2014 " : "") + "Tourneo";
+  document.title = (aFaire ? "\u25CF "+agirSur(aDecider(moi))+" \u2014 " : "") + "Tourneo";
 }
 /* --- À toi -------------------------------------------------------------------
    Ce qui attend une réponse de cette personne. La page fait plusieurs écrans de
@@ -139,12 +147,15 @@ function aDecider(moi){
   var l = defisPour(moi.id).map(function(d){ return { id:"defi-"+d.id, dit:nomDe(d.de)+" te défie" }; });
   if (choixDuVote().length && !E.vote.voix[moi.id]) l.push({ id:"vote", dit:"On joue à quoi ?" });
   E.epreuves.forEach(function(x){ if (x.statut === "declarations" && !aChoisi(x, moi.id)) l.push({ id:"jeu-"+x.id, dit:x.nom+" va commencer" }); });
+  // Ses propres choix d'abord : ils se ferment, les résultats attendent.
+  if (!l.length && estMarqueur(moi.id)) E.epreuves.forEach(function(x){ if (x.statut === "en_jeu") l.push({ id:"note-"+x.id, dit:x.nom, note:true }); });
   return l;
 }
+function agirSur(l){ return l[0].note ? "À toi de noter" : "À toi de choisir"; }
 function telAppel(moi){
   // Sans l'écran principal, le choix ne passerait pas : on n'appelle pas pour rien.
   var l = tel.etat === "ok" ? aDecider(moi) : [];
-  return !l.length ? "" : '<button class="tel-appel" data-tel="appel" data-ids="'+esc(l.map(function(o){ return o.id; }).join(" "))+'"><span><b>'+esc(l.length > 1 ? l.length+" choix t'attendent" : l[0].dit)+'</b>À toi de choisir</span><i aria-hidden="true">&#8594;</i></button>';
+  return !l.length ? "" : '<button class="tel-appel" data-tel="appel" data-ids="'+esc(l.map(function(o){ return o.id; }).join(" "))+'"><span><b>'+esc(l.length > 1 ? l.length+(l[0].note ? " parties en cours" : " choix t'attendent") : l[0].dit)+'</b>'+agirSur(l)+'</span><i aria-hidden="true">&#8594;</i></button>';
 }
 function majAppel(){
   var b = document.querySelector(".tel-appel");
@@ -187,6 +198,9 @@ function vueTelephone(moi){
   else if (LIGNE) h += telAvantSoiree(moi, enJeu.length + ouverts.length + finis.length);
   else if (tel.etat === "absent")
     h += '<div class="avis grave" role="status">L\'écran principal est fermé. Tu peux regarder, tes choix devront attendre.</div>';
+  // Au-dessus de tout : le score et le podium changent de hauteur à mesure
+  // qu'on note, et feraient glisser les noms sous le doigt.
+  h += telMarqueur(moi, enJeu);
   h += telScore(moi) + telSouvenir(moi) + telMesPrix(moi) + defisPour(moi.id).map(telDefiRecu).join("");
 
   h += telVote(moi);
@@ -582,6 +596,7 @@ function demarrerTelephone(){
       return;
     }
     if (type === "appel"){ allerAuChoix(); return; }
+    if (/^note/.test(type)){ clicNote(b); return; }
     if (type === "souvenir"){ ouvrirSouvenir(tel.moi); return; }
     if (/^(photo|album)-/.test(type)){ clicAlbum(type); return; }
     if (type === "cat-ouvrir"){ ouvrirCatalogueTel(); return; }

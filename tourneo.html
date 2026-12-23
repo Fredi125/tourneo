@@ -890,6 +890,21 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-choix{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 15px;border-radius:15px;text-align:left;
   background:var(--surface);border:2px solid var(--ligne);transition:background .12s ease,transform .1s ease,border-color .12s ease}
 .tel-choix:active{transform:scale(.98)}
+/* Noter les résultats : un rang qui se lit à bout de bras, une liste qui ne bouge pas. */
+.tel-note{border-color:var(--encre-pale);box-shadow:inset 0 3px 0 var(--encre),var(--ombre-carte)} .tel-note h3{margin:4px 0 11px;font-size:1.22rem;font-weight:800;letter-spacing:-.03em}
+.tel-choix.note{gap:10px;padding-left:9px} .tel-choix.note .badge-rang{font-size:1.45rem}
+.tel-choix.note.mis{border-color:var(--encre);background:var(--teinte-encre)}
+.tel-choix.note.mis[class*=" e"]{border-color:var(--eq);background:color-mix(in srgb,var(--eq) 10%,var(--surface))} .tel-choix.note.mis[class*=" e"] .badge-rang{color:var(--eq)}
+.tel-choix.note.gagnant.mis{border-color:var(--joue);background:var(--teinte-joue)} .tel-choix.note.gagnant.mis .badge-rang{color:var(--joue)}
+.tel-choix.note.perdant.mis{border-color:var(--alerte);background:var(--teinte-alerte)} .tel-choix.note.perdant.mis .badge-rang{color:var(--alerte)}
+.tel-note .tel-jeu{margin-bottom:13px} .tel-note .manches{align-items:center;margin-bottom:15px} .tel-note .manches > span{margin-right:3px;color:var(--sourdine);font-weight:650;font-size:.92rem}
+.tel-note .manche{flex:0 0 52px;display:flex;align-items:center;justify-content:center;gap:4px;padding:0;font-size:1.02rem} .tel-note .btn.lien{min-height:var(--tap);margin-top:4px} .tel-note .tel-deux,.tel-note .tel-grille + .btn{margin-top:11px}
+.tel-note .btn.mini{min-height:var(--tap);font-size:.88rem} .tel-note .tel-deux .btn{flex:1 1 130px} .tel-note .btn.actif{background:var(--encre);border-color:var(--encre);color:var(--sur-encre)}
+.tel-suite{display:flex;gap:9px;margin-top:14px} .tel-suite .btn{flex:1 1 0;min-height:60px;font-size:1.02rem;padding-inline:8px} .tel-note .manche{min-height:var(--tap)}
+.pastille.note{background:var(--teinte-encre);color:var(--encre);border-color:var(--encre-pale)}
+.tel-role .btn{display:block;width:100%;min-height:var(--tap);margin-top:9px;background:var(--surface)}
+.qui-note{margin-bottom:13px;padding:9px 12px;border-radius:11px;background:var(--teinte-encre);font-size:.9rem} .qui-note .rangee{gap:10px} .qui-note .rangee > span:not(.jeton){flex:1;min-width:0}
+.qui-note .qui-note-choix{margin:9px 0 0} .jeton.moi-seul{background:var(--encre);color:var(--sur-encre)}
 .tel-choix.voter{padding:8px 15px 8px 8px} .tel-choix.voter img{width:64px;height:64px;border-radius:11px;object-fit:cover} .tel-choix.voter.actif{background:var(--encre);border-color:var(--encre)}
 .tel-choix .jeton{width:38px;height:38px;font-size:.9rem}
 .tel-choix.e0,.tel-choix.e1,.tel-choix.e2,.tel-choix.e3{border-color:color-mix(in srgb,var(--eq) 45%,var(--surface))} .tel-choix[class*=" e"] b{color:var(--eq)}
@@ -1567,6 +1582,7 @@ function etatVierge(){
   return { version:6, nom:"Tournoi maison", reglages:reglagesDefaut(),
            joueurs:[], epreuves:[], defis:[], propositions:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
+           marqueur:"",        // qui note les résultats de son téléphone, voir 05-resultats.js
            vote:null,          // les jeux qu'on départage en ce moment, voir 05-vote.js
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
            preparation:true }; // chacun peut proposer des jeux, jusqu'à ce que Fred ferme ou qu'on commence
@@ -1583,6 +1599,7 @@ function etatDepuis(o){
   e.propositions = liste(o.propositions).map(normaliserEpreuve);
   e.defis = liste(o.defis);
   e.vote = normaliserVote(o.vote);
+  if (!e.joueurs.some(function(j){ return j.id === e.marqueur; })) e.marqueur = "";
   e.compteurFin = Number(o.compteurFin) || 0;
   // Avant la version 4, les règles par défaut limitaient le cercle d'équipe.
   // Une soirée qui ne les a jamais touchées, et qui n'a pas commencé, passe
@@ -1664,6 +1681,7 @@ var LIB_ACTION = {
   "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",
   "prop-retenir":"l'ajout d'un jeu", "prop-ecarter":"le retrait d'une proposition",
   "prop-bascule":"l'ouverture des propositions", "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne", "copie":"le retour à une copie",
+  "note":"la saisie", "note-partie":"l'ajout d'une partie", "note-fin":"la clôture", "note-corriger":"la réouverture du jeu", "marqueur":"le choix de qui note",
   "vote-lancer":"le vote", "vote-pour":"le vote", "vote-retenir":"le choix du jeu", "vote-autre":"le changement de jeu", "vote-fermer":"la fin du vote"
 };
 // Douze gestes suffisaient quand Fred était seul à toucher l'écran. Avec dix
@@ -2836,6 +2854,125 @@ function suggestionsJeux(debut){
   if (cleNom(debut)) return chercherJeux(debut).slice(0, 7).map(function(o){ return o.g.nom; });
   return PRESETS.map(function(f){ return f.jeux.filter(function(g){ return !jeuNomme(g.nom); })[0]; })
     .filter(Boolean).slice(0, 7).map(function(g){ return g.nom; });
+}
+
+/* ==========================================================================
+   5 octies. NOTER LES RÉSULTATS
+   À l'écran principal, ou au téléphone de la personne à qui Fred les confie
+   (`E.marqueur`). Les deux passent par ici : une seule façon de classer. Le
+   téléphone demande, l'écran principal applique ; il n'écrit jamais lui-même.
+   ========================================================================== */
+function reindexerRangs(m){
+  var cl = Object.keys(m.rangs).filter(function(j){ return m.rangs[j] > 0; })
+                 .sort(function(a,b){ return m.rangs[a] - m.rangs[b]; });
+  var neuf = {}, precedent = null, courant = 0;
+  cl.forEach(function(j){
+    if (m.rangs[j] !== precedent){ courant++; precedent = m.rangs[j]; }
+    neuf[j] = courant;
+  });
+  m.rangs = neuf;
+}
+function prochainRangLibre(m){
+  var pris = Object.keys(m.rangs).map(function(k){ return m.rangs[k]; }).filter(function(r){ return r>0; });
+  return pris.length ? Math.max.apply(null, pris) + 1 : 1;
+}
+function classerLesAutres(x, m){
+  var k = prochainRangLibre(m);
+  x.participants.forEach(function(q){ if (!m.rangs[q]) m.rangs[q] = k; });
+}
+function matchNul(x, m){ x.participants.forEach(function(q){ m.rangs[q] = 1; }); }
+
+/* Quelqu'un est-il déjà noté dans cette manche ? À deux équipes, seule la
+   gagnante l'est : l'autre porte un 2 que personne n'a touché. */
+function estNote(x, m, p){
+  if (x.petit) return estTouche(x, m, p);
+  if (!enEquipes(x)) return m.rangs[p] > 0;
+  var r = rangEquipe(x, m, equipeDe(x, p));
+  return equipesPleines(x).length === 2 ? r === 1 && !memeRang(x, m) : r > 0;
+}
+// Comme un bouton : noter qui ne l'est pas, ou effacer qui l'est.
+function basculerNote(x, m, p, egal){
+  if (x.petit) toucherPetit(x, m, p);
+  else if (enEquipes(x)) classerEquipe(x, m, equipeDe(x, p));
+  else if (m.rangs[p]){ delete m.rangs[p]; reindexerRangs(m); }
+  else m.rangs[p] = Math.max(1, prochainRangLibre(m) - (egal ? 1 : 0));
+}
+
+/* --- Clôturer -------------------------------------------------------------- */
+// Une course oubliée ne se voit plus une fois le jeu replié.
+function direManchesVides(x){
+  var l = x.petit ? [] : manchesSansResultat(x), n = l.length;
+  return !n ? "" : (n > 1 ? "Les manches "+enumerer(l.map(function(q){ return q + 1; }))+" n'ont aucun résultat" : "La manche "+(l[0] + 1)+" n'a aucun résultat")+
+    ".\n\nClôturer quand même ? Rien ne sera compté pour "+(n > 1 ? "elles" : "elle")+".";
+}
+// Clôturer avec un porteur sans rang condamne ses affiliés à zéro, sans que
+// personne le voie passer.
+function direOrphelins(x){
+  var l = porteursSansRang(x);
+  return !l.length ? "" : "Ces porteurs n'ont aucun rang : leurs affiliés ne marqueront rien.\n\n"+
+    l.map(function(o){ return nomDe(o.porteur)+" porte "+o.affilies.map(nomDe).join(", "); }).join("\n")+"\n\nClôturer quand même ?";
+}
+function cloturer(x){
+  x.statut = "terminee";
+  E.compteurFin = (E.compteurFin||0) + 1;
+  x.rangFin = E.compteurFin;
+  // Corriger un vieux résultat le refait passer en dernier pour la
+  // télé, mais ne réécrit pas l'histoire de la soirée.
+  if (!x.ordre) x.ordre = E.compteurFin;
+  if (E.reglages.chronoActif && x.debutA && !x.finA) x.finA = Date.now();
+}
+function rouvrirResultats(x){ x.statut = "en_jeu"; if (E.reglages.chronoActif) x.finA = 0; }
+function dernierClos(){
+  return E.epreuves.filter(function(x){ return x.statut === "terminee"; }).sort(function(a, b){ return (b.rangFin||0) - (a.rangFin||0); })[0] || null;
+}
+
+/* --- La personne de confiance ----------------------------------------------- */
+function marqueur(){ return trouverJoueur(E.marqueur) || null; }
+function estMarqueur(j){ return !!j && E.marqueur === j && !!trouverJoueur(j); }
+function confierResultats(j){ E.marqueur = j && trouverJoueur(j) ? j : ""; }
+
+/* Une demande du téléphone qui note. Elle dit ce qu'elle veut — noté, ou pas —
+   et sur quelle manche, par son étiquette : partie deux fois ou en retard d'un
+   geste, elle ne défait rien et ne se trompe pas de manche. C'est aussi ce que
+   le téléphone pose sur sa propre copie en attendant la réponse.
+   Retourne null, ou le motif du refus. */
+var NOTES = ["note", "note-egal", "note-retire", "note-autres", "note-vider", "note-partie", "note-fin", "note-corriger"];
+function noterResultat(x, quoi, p, val){
+  var k, m;
+  if (quoi === "note-corriger"){
+    if (x.statut === "en_jeu") return null;
+    if (x !== dernierClos()) return "Seul le dernier jeu terminé se corrige d'ici. Vois avec l'organisateur.";
+    rouvrirResultats(x);
+    return null;
+  }
+  if (x.statut === "terminee") return quoi === "note-fin" ? null : "Ce jeu est déjà terminé.";
+  if (x.statut !== "en_jeu") return "Cette partie n'est pas commencée.";
+  if (quoi === "note-fin"){
+    if (!calculerEpreuve(x).classee) return "Note d'abord un résultat.";
+    // Le téléphone a déjà demandé, sauf si quelque chose a changé entre-temps.
+    if (val !== "1" && (direManchesVides(x) || direOrphelins(x))) return "Il manque un résultat. Regarde, puis réessaie.";
+    cloturer(x);
+    return null;
+  }
+  if (quoi === "note-partie"){
+    if (!x.petit) return "Ce jeu a un nombre de manches fixe.";
+    if (!mancheClassee(x.manches[x.manches.length - 1])) return null;    // elle attend déjà
+    x.manches.push({ id:id(), rangs:{} });
+    return null;
+  }
+  k = x.manches.map(function(q){ return q.id; }).indexOf(val);
+  if (k === -1) return "Cette manche n'existe plus.";
+  m = x.manches[k];
+  if (quoi === "note-vider"){ m.rangs = {}; return null; }
+  if (quoi === "note-autres"){
+    if (x.petit) return "Touche plutôt "+(x.petit === "gagnant" ? "qui a gagné." : "qui a perdu.");
+    if (enEquipes(x)) matchNul(x, m); else classerLesAutres(x, m);
+    return null;
+  }
+  if (x.participants.indexOf(p) === -1 || !trouverJoueur(p)) return "Cette personne ne joue pas cette partie.";
+  if (estNote(x, m, p) !== (quoi === "note-retire")) return null;
+  basculerNote(x, m, p, quoi === "note-egal");
+  return null;
 }
 
 /* ==========================================================================
@@ -4292,6 +4429,14 @@ function mancheAFaire(x){
   if (d + 1 < x.manches.length) return d + 1;
   return vides.length ? vides[0] : x.manches.length - 1;
 }
+/* Après cette manche-ci. Tant qu'il en reste une à jouer, c'est elle le geste
+   principal, et non clôturer. */
+function suiteDesManches(x, iM){
+  var vides = x.statut === "en_jeu" && !x.petit ? manchesSansResultat(x) : [], apres = vides.filter(function(i){ return i > iM; })[0];
+  if (apres === undefined) apres = vides.filter(function(i){ return i !== iM; })[0];
+  if (!mancheClassee(x.manches[iM])) apres = undefined;
+  return { vides:vides, apres:apres, pleine:apres !== undefined && manchePleine(x, x.manches[iM]) };
+}
 /* À appeler pour écrire un résultat. On reste ensuite sur cette manche-là :
    sans ça, le premier nom touché ferait déjà passer à la suivante. */
 function mancheSaisie(x){
@@ -4480,7 +4625,7 @@ function carteEquipes(x){
   }
 
   var iM = indexManche(x), m = x.manches[iM];
-  h += blocManches(x, iM)+'<div class="question-petit">'+(pleines.length === 2 ? "Qui a gagné ?" : "Touchez dans l'ordre.")+'</div>'+
+  h += ligneMarqueur(x)+blocManches(x, iM)+'<div class="question-petit">'+(pleines.length === 2 ? "Qui a gagné ?" : "Touchez dans l'ordre.")+'</div>'+
     '<div class="equipes n'+pleines.length+'">'+pleines.map(function(q){
       var r = rangEquipe(x, m, q.k), v = res.parJoueur[q.membres[0]];
       return '<button class="equipe tuile e'+q.k+(r === 1 ? ' gagne' : '')+'" data-act="equipe-rang" data-ep="'+x.id+'" data-k="'+q.k+'" aria-pressed="'+(r > 0)+'">'+
@@ -4498,6 +4643,46 @@ function choixEquipes(x){
 }
 
 /* ==========================================================================
+   10 quinquies. QUI NOTE LES RÉSULTATS, À L'ÉCRAN PRINCIPAL
+   Fred touche une centaine de boutons dans une soirée. Il peut confier ceux
+   des résultats à une personne, qui les touche de son téléphone. Rien ne lui
+   est retiré : ses propres boutons marchent toujours.
+   ========================================================================== */
+function relieAuxTelephones(){ return HOTE && !!direct.adresse; }
+
+function choixMarqueur(ep){
+  var m = marqueur();
+  function puce(j, dedans){
+    var oui = j === (m ? m.id : "");
+    return '<button class="puce-envie'+(oui ? ' actif' : '')+'" data-act="marqueur"'+(ep ? ' data-ep="'+ep+'"' : '')+' data-j="'+j+'" aria-pressed="'+oui+'">'+dedans+(oui ? ' &#10003;' : '')+'</button>';
+  }
+  return '<div class="envies qui-note-choix">'+puce("", '<span class="jeton moi-seul">'+svgIcone("trophee", 17)+'</span>Vous')+
+    E.joueurs.map(function(j){ return puce(j.id, jeton(j.id)+esc(j.nom)); }).join("")+'</div>';
+}
+// Dans l'onglet Joueurs, pour y penser avant que ça commence.
+function carteMarqueur(){
+  var m = marqueur();
+  if (!relieAuxTelephones() || !E.joueurs.length) return "";
+  return '<div class="carte mince" id="qui-note"><div class="etiq" style="margin-bottom:9px">Qui note les résultats ?</div>'+choixMarqueur()+
+    '<p class="petit sourdine" style="margin:0">'+(!m ? "Confiez-les à quelqu'un : ça se fait de son téléphone, et vos boutons marchent encore."
+      : estConnecte(m.id) ? esc(m.nom)+" les note de son téléphone. Vos boutons marchent encore."
+      : "Le téléphone "+esc(deNom(m.nom))+" n'est pas encore relié.")+'</p></div>';
+}
+// Dans un jeu en cours : qui s'en occupe, en haut, pour ne pas le faire à deux.
+function ligneMarqueur(x){
+  var m = marqueur(), ouvert = panneauOuvert && panneauOuvert.type === "marqueur" && panneauOuvert.ep === x.id;
+  if (x.statut !== "en_jeu" || !relieAuxTelephones() || !m && !ouvert) return "";
+  return '<div class="qui-note">'+(m ? '<div class="rangee">'+jeton(m.id)+'<span><b>'+esc(m.nom)+'</b> note les résultats'+(estConnecte(m.id) ? '' : ', mais son téléphone n\'est pas relié')+'.</span>'+
+    '<button class="btn lien" data-act="marqueur-qui" data-ep="'+x.id+'" aria-expanded="'+!!ouvert+'">Changer</button></div>' : '<div class="etiq">Qui note les résultats ?</div>')+
+    (ouvert ? choixMarqueur(x.id) : '')+'</div>';
+}
+// Et l'invitation à le faire, au moment où ça pèse.
+function lienMarqueur(x){
+  return x.statut !== "en_jeu" || !relieAuxTelephones() || marqueur() ? "" :
+    '<button class="btn lien" data-act="marqueur-qui" data-ep="'+x.id+'">Confier les résultats</button>';
+}
+
+/* ==========================================================================
    10 ter. UN PETIT JEU, À L'ÉCRAN PRINCIPAL
    Trois gestes : qui joue, qui a perdu, terminé. Rien d'autre à lire.
    ========================================================================== */
@@ -4509,6 +4694,7 @@ function cartePetit(x){
       '<button class="btn primaire" data-act="petit-lancer" data-ep="'+x.id+'"'+(n < 2 ? ' disabled' : '')+'>Lancer'+(n > 1 ? ' à '+n : '')+'</button></div>';
 
   var iM = indexManche(x), m = x.manches[iM];
+  h += ligneMarqueur(x);
   if (nbM > 1) h += '<div class="manches">'+x.manches.map(function(mm, k){
     return '<button class="manche" data-act="manche" data-ep="'+x.id+'" data-k="'+k+'" aria-pressed="'+(k === iM)+'">Partie '+(k+1)+
       (mancheClassee(mm) ? ' <span class="ok">&#10003;</span>' : '')+'</button>'; }).join("")+
@@ -4524,7 +4710,7 @@ function cartePetit(x){
     ? '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="terminee"'+(res.classee ? '' : ' disabled')+'>Clôturer le jeu</button>'+
       '<button class="btn" data-act="manche-plus" data-ep="'+x.id+'"'+(mancheClassee(x.manches[nbM-1]) ? '' : ' disabled')+'>Encore une partie</button>'
     : '<button class="btn" data-act="statut" data-ep="'+x.id+'" data-val="en_jeu">Corriger les résultats</button>')+'</div>';
-  return h + '<div style="margin-top:9px"><button class="btn lien" data-act="petit-rouvrir" data-ep="'+x.id+'">Changer qui joue</button></div></div>';
+  return h + '<div style="margin-top:9px"><button class="btn lien" data-act="petit-rouvrir" data-ep="'+x.id+'">Changer qui joue</button>'+lienMarqueur(x)+'</div></div>';
 }
 
 // Trois façons de compter, côte à côte. C'est le seul réglage qu'il faut.
@@ -5311,16 +5497,13 @@ function blocCloture(x, res, iM){
   // liste des affiliations et des paris. Seul le geste principal flotte —
   // effacer et rouvrir sont des corrections qu'on va chercher exprès.
   var pret = x.statut === "en_jeu" && res.classee;
-  // Tant qu'il reste une manche à jouer, c'est elle le geste principal.
-  var vides = x.statut === "en_jeu" ? manchesSansResultat(x) : [], apres = vides.filter(function(i){ return i > iM; })[0];
-  if (apres === undefined) apres = vides.filter(function(i){ return i !== iM; })[0];
-  var suivante = mancheClassee(x.manches[iM]) && apres !== undefined, pleine = suivante && manchePleine(x, x.manches[iM]);
+  var suite = suiteDesManches(x, iM), vides = suite.vides, apres = suite.apres;
   var liens = '<button class="btn lien" data-act="manche-vider" data-ep="'+x.id+'" data-k="'+iM+'">Effacer cette manche</button>'+
-              '<button class="btn lien" data-act="deverrouiller" data-ep="'+x.id+'">Rouvrir les déclarations</button>';
+              '<button class="btn lien" data-act="deverrouiller" data-ep="'+x.id+'">Rouvrir les déclarations</button>'+lienMarqueur(x);
 
   var h = '<div class="rangee actions-jeu'+(pret ? ' pret' : '')+'" style="gap:9px;margin-top:13px;flex-wrap:wrap">'+
     (x.statut === "en_jeu"
-      ? (suivante ? '<button class="btn'+(pleine ? ' primaire' : '')+'" data-act="manche" data-ep="'+x.id+'" data-k="'+apres+'">Passer à la manche '+(apres+1)+'</button>' : '')+
+      ? (apres !== undefined ? '<button class="btn'+(suite.pleine ? ' primaire' : '')+'" data-act="manche" data-ep="'+x.id+'" data-k="'+apres+'">Passer à la manche '+(apres+1)+'</button>' : '')+
         '<button class="btn'+(vides.length ? '' : ' primaire')+'" data-act="statut" data-ep="'+x.id+'" data-val="terminee"'+(res.classee?'':' disabled')+'>Clôturer le jeu</button>'
       : '<button class="btn" data-act="statut" data-ep="'+x.id+'" data-val="en_jeu">Corriger les résultats</button>')+
     (pret ? '' : liens)+'</div>';
@@ -5369,7 +5552,7 @@ function carteJeu(x){
   // Manches
   var iM = indexManche(x);
   var m = x.manches[iM];
-  h += blocManches(x, iM);
+  h += ligneMarqueur(x) + blocManches(x, iM);
 
   var parts = x.participants.slice().sort(function(a,b){
     var ra = m.rangs[a]||99, rb = m.rangs[b]||99;
@@ -5538,7 +5721,7 @@ function vueJoueurs(){
     return h + '<div class="carte"><div class="vide-etat"><strong>Personne autour de la table.</strong>Ajoutez au moins deux personnes pour commencer.'+
       '<div style="margin-top:18px"><button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocTelephones();
 
-  if (relie) h += blocTelephones();
+  if (relie) h += blocTelephones() + carteMarqueur();
   h += '<div class="fiches">'+E.joueurs.map(function(j){
     var la = estConnecte(j.id);
     return '<div class="carte fiche-joueur">'+
@@ -6617,20 +6800,6 @@ document.addEventListener("input", function(e){
 /* ==========================================================================
    13. ACTIONS
    ========================================================================== */
-function reindexerRangs(m){
-  var cl = Object.keys(m.rangs).filter(function(j){ return m.rangs[j] > 0; })
-                 .sort(function(a,b){ return m.rangs[a] - m.rangs[b]; });
-  var neuf = {}, precedent = null, courant = 0;
-  cl.forEach(function(j){
-    if (m.rangs[j] !== precedent){ courant++; precedent = m.rangs[j]; }
-    neuf[j] = courant;
-  });
-  m.rangs = neuf;
-}
-function prochainRangLibre(m){
-  var pris = Object.keys(m.rangs).map(function(k){ return m.rangs[k]; }).filter(function(r){ return r>0; });
-  return pris.length ? Math.max.apply(null, pris) + 1 : 1;
-}
 function fermerPanneaux(){ panneauOuvert = null; motifRefus = null; }
 
 document.addEventListener("click", function(evt){
@@ -6651,7 +6820,7 @@ document.addEventListener("click", function(evt){
 
 function traiterClic(a, b){
   var e = b.getAttribute("data-ep") ? jeuOuPropose(b.getAttribute("data-ep")) : null;
-  var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch, val, orphelins;
+  var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch, val;
 
   switch(a){
     case "exemple": chargerExemple(); return;
@@ -6695,6 +6864,7 @@ function traiterClic(a, b){
       j = trouverJoueur(b.getAttribute("data-j"));
       if (!j || !confirm("Retirer " + j.nom + " du tournoi ? Ses résultats seront effacés.")) return;
       E.joueurs = E.joueurs.filter(function(x){ return x.id !== j.id; });
+      if (E.marqueur === j.id) E.marqueur = "";
       E.defis = E.defis.filter(function(d){ return d.de !== j.id && d.a !== j.id; });
       // Un défi pas encore joué n'a plus de sens à une seule personne.
       E.epreuves = E.epreuves.filter(function(x){
@@ -6904,37 +7074,18 @@ function traiterClic(a, b){
     /* déroulement */
     case "statut":
       val = b.getAttribute("data-val");
-      // Clôturer avec un porteur sans rang condamne ses affiliés à zéro,
-      // sans que personne le voie passer. On le dit, on laisse trancher.
+      // Ce qui manque se dit avant de clôturer ; on laisse trancher.
       if (val === "terminee"){
-        // Une course oubliée ne se voit plus une fois le jeu replié.
-        sans = e.petit ? [] : manchesSansResultat(e);
-        if (sans.length && !confirm((sans.length > 1 ? "Les manches " + enumerer(sans.map(function(q){ return q + 1; })) + " n'ont aucun résultat"
-              : "La manche " + (sans[0] + 1) + " n'a aucun résultat") + ".\n\nClôturer quand même ? Rien ne sera compté pour " + (sans.length > 1 ? "elles" : "elle") + ".")){
-          mancheActive[e.id] = sans[0];       // autant y être
-          break;
-        }
-        orphelins = porteursSansRang(e);
-        if (orphelins.length && !confirm(
-            "Ces porteurs n'ont aucun rang : leurs affiliés ne marqueront rien.\n\n" +
-            orphelins.map(function(o){
-              return nomDe(o.porteur) + " porte " +
-                     o.affilies.map(function(x){ return nomDe(x); }).join(", ");
-            }).join("\n") +
-            "\n\nClôturer quand même ?")) return;
+        nom = direManchesVides(e);
+        if (nom && !confirm(nom)){ mancheActive[e.id] = manchesSansResultat(e)[0]; break; }   // autant y être
+        nom = direOrphelins(e);
+        if (nom && !confirm(nom)) return;
+        cloturer(e); fermerPanneaux(); break;
       }
+      if (val === "en_jeu"){ rouvrirResultats(e); fermerPanneaux(); break; }
       if (val === "declarations" && e.statut === "a_venir"){ ouvrirDeclarations(e); fermerPanneaux(); break; }
       if (val === "a_venir") e.envies = e.participants.slice();
       e.statut = val;
-      if (e.statut === "terminee"){
-        E.compteurFin = (E.compteurFin||0) + 1;
-        e.rangFin = E.compteurFin;
-        // Corriger un vieux résultat le refait passer en dernier pour la
-        // télé, mais ne réécrit pas l'histoire de la soirée.
-        if (!e.ordre) e.ordre = E.compteurFin;
-        if (E.reglages.chronoActif && e.debutA && !e.finA) e.finA = Date.now();
-      }
-      if (e.statut === "en_jeu" && E.reglages.chronoActif) e.finA = 0;
       fermerPanneaux();
       break;
     case "lancer":
@@ -6972,21 +7123,20 @@ function traiterClic(a, b){
       break;
     case "rang-suivant":
       j = b.getAttribute("data-j");
-      m = mancheSaisie(e);
-      if (m.rangs[j]){ delete m.rangs[j]; reindexerRangs(m); }
-      else m.rangs[j] = prochainRangLibre(m);
+      basculerNote(e, mancheSaisie(e), j);
       break;
 
     case "rang-autres":
-      m = mancheSaisie(e); k = prochainRangLibre(m);
-      e.participants.forEach(function(q){ if (!m.rangs[q]) m.rangs[q] = k; });
+      classerLesAutres(e, mancheSaisie(e));
       break;
+    case "marqueur-qui": panneauOuvert = panneauOuvert && panneauOuvert.type === "marqueur" ? null : { type:"marqueur", ep:e.id }; break;
+    case "marqueur": confierResultats(b.getAttribute("data-j")); fermerPanneaux(); break;
 
     /* équipes */
     case "ep-equipes": nom = changerEquipes(e, b.getAttribute("data-v")); if (nom) alert(nom); fermerPanneaux(); break;
     case "equipe-bouge": j = b.getAttribute("data-j"); changerDEquipe(e, j, (equipeDe(e, j) + 1) % e.equipes); break;
     case "equipe-rang": classerEquipe(e, mancheSaisie(e), Number(b.getAttribute("data-k"))); break;
-    case "equipe-egalite": m = mancheSaisie(e); e.participants.forEach(function(q){ m.rangs[q] = 1; }); break;
+    case "equipe-egalite": matchNul(e, mancheSaisie(e)); break;
 
     /* petits jeux */
     case "ep-petit": changerPetit(e, b.getAttribute("data-v")); fermerPanneaux(); break;
@@ -7030,7 +7180,7 @@ function traiterClic(a, b){
         x.affiliations = {}; x.paris = {}; x.camps = {};
         x.manches = manchesNeuves(x); x.rangFin = 0; x.debutA = 0; x.finA = 0;
       });
-      E.compteurFin = 0; E.aveugleLeve = false;
+      E.compteurFin = 0; E.aveugleLeve = false; E.marqueur = "";   // la confiance se redonne à chaque soirée
       mancheActive = {};
       ongletRang = "ligue";
       break;
@@ -8039,6 +8189,114 @@ function clicInvitation(b){
 }
 
 /* ==========================================================================
+   13 octies. NOTER LES RÉSULTATS, AU TÉLÉPHONE
+   Chez la personne à qui Fred les confie, et elle seule. Un nom touché se
+   classe tout de suite à l'écran ; la demande part derrière. On ne fait
+   attendre personne qui note huit arrivées de suite, un verre à la main.
+   ========================================================================== */
+var notes = [], manchesSures = {}, egaliteAvec = "";   // ce qui attend sa réponse, ce que l'écran principal a confirmé, le jeu où l'on note une égalité
+
+// Un état arrive : ce qui n'est pas encore confirmé se repose par-dessus.
+function reposerNotes(){
+  manchesSures = {};
+  if (!estMarqueur(tel.moi)){ notes = []; return; }
+  E.epreuves.forEach(function(x){ if (x.statut === "en_jeu") manchesSures[x.id] = JSON.stringify(x.manches); });
+  notes.forEach(function(n){ var x = ep(n.ep); if (x) noterResultat(x, n.type, n.p, n.val); });
+}
+// Une demande refusée ou perdue : on revient à ce qui est sûr, puis au reste.
+function oublierNote(n){
+  notes = notes.filter(function(q){ return q !== n; });
+  var x = ep(n.ep);
+  if (!x || !manchesSures[x.id]) return;
+  x.manches = JSON.parse(manchesSures[x.id]);
+  notes.forEach(function(q){ if (q.ep === x.id) noterResultat(x, q.type, q.p, q.val); });
+}
+function noter(type, x, p){
+  var n = { ep:x.id, type:type, p:p || "", val:x.manches[indexManche(x)].id };
+  mancheSaisie(x);                  // on reste sur cette manche
+  egaliteAvec = "";
+  if (noterResultat(x, n.type, n.p, n.val)) return;
+  notes.push(n);
+  tel.message = "";
+  demander(type, { ep:n.ep, p:n.p, val:n.val }, "note", function(){ notes = notes.filter(function(q){ return q !== n; }); }, function(){ oublierNote(n); });
+  // Tout de suite, sans attendre que le doigt se lève : la touche suivante
+  // tomberait sinon sur le bouton d'avant.
+  if (TELEPHONE) rendreTelephone();
+}
+function clicNote(b){
+  var type = b.getAttribute("data-tel"), x = ep(b.getAttribute("data-ep")), manque;
+  if (!x) return;
+  if (type === "note-manche"){ mancheActive[x.id] = Number(b.getAttribute("data-k")); egaliteAvec = ""; rendreTelephone(); return; }
+  if (type === "note-egalite"){ egaliteAvec = egaliteAvec === x.id ? "" : x.id; rendreTelephone(); return; }
+  if (type === "note-partie" || type === "note-corriger"){
+    delete mancheActive[x.id];      // la nouvelle partie s'ouvrira d'elle-même
+    demander(type, { ep:x.id }, type+x.id);
+    return;
+  }
+  if (type === "note-fin"){
+    manque = [direManchesVides(x), direOrphelins(x)].filter(Boolean);
+    if (manque[0] && !confirm(manque[0]) || manque[1] && !confirm(manque[1])){
+      if (direManchesVides(x)){ mancheActive[x.id] = manchesSansResultat(x)[0]; rendreTelephone(); }
+      return;
+    }
+    demander(type, { ep:x.id, val:manque.length ? "1" : "" }, type+x.id, x.nom+" : c'est noté.");
+    return;
+  }
+  noter(type, x, b.getAttribute("data-p"));
+}
+
+/* La liste garde son ordre pendant qu'on touche : un nom qui bougerait sous
+   le doigt ferait classer quelqu'un d'autre. */
+function telNote(x){
+  var iM = indexManche(x), m = x.manches[iM], nbM = x.manches.length, gens = x.participants.filter(trouverJoueur);
+  var suite = suiteDesManches(x, iM), classee = mancheClassee(m), egal = egaliteAvec === x.id && classee, h;
+  function bouton(type, classe, dedans, plus){
+    return '<button class="'+classe+(tel.envoi === type+x.id ? ' envoi' : '')+'" data-tel="'+type+'" data-ep="'+esc(x.id)+'" data-cle="'+type+esc(x.id)+'"'+(plus || "")+'>'+dedans+'</button>';
+  }
+  function nom(p, titre, tete, classe, marque){
+    var note = estNote(x, m, p);
+    return bouton(note ? "note-retire" : egal ? "note-egal" : "note", "tel-choix note "+classe+(note ? " mis" : ""),
+      '<span class="badge-rang'+(marque ? '' : ' creux')+'">'+(marque || "&#8212;")+'</span>'+tete+'<span class="t"><b>'+esc(titre)+'</b></span>', ' data-p="'+esc(p)+'" aria-pressed="'+note+'"');
+  }
+  function liste(l){ return '<div class="tel-grille">'+l.join("")+'</div>'; }
+  h = '<section class="carte tel-carte tel-note" id="decide-note-'+esc(x.id)+'">'+telTeteJeu(x, '<span class="pastille note">à noter</span>');
+  if (nbM > 1) h += '<div class="manches"><span aria-hidden="true">'+(x.petit ? "Partie" : "Manche")+'</span>'+x.manches.map(function(q, k){
+    return '<button class="manche" data-tel="note-manche" data-ep="'+esc(x.id)+'" data-k="'+k+'" aria-pressed="'+(k === iM)+'" aria-label="'+(x.petit ? "Partie " : "Manche ")+(k + 1)+(mancheClassee(q) ? ", notée" : "")+'">'+(k + 1)+(mancheClassee(q) ? ' <span class="ok">&#10003;</span>' : '')+'</button>'; }).join("")+'</div>';
+
+  if (x.petit) h += '<h3>'+PETITS[x.petit].question+'</h3>'+liste(gens.map(function(p){
+    return nom(p, nomDe(p), jeton(p), x.petit, estTouche(x, m, p) ? marqueRang(x) : ""); }));
+  else if (enEquipes(x)){
+    h += '<h3>'+(equipesPleines(x).length === 2 ? "Qui a gagné ?" : "Touche dans l'ordre.")+'</h3>'+liste(equipesPleines(x).map(function(q){
+      return nom(q.membres[0], q.titre, "", "e"+q.k, rangEquipe(x, m, q.k)); }));
+    if (!classee) h += bouton("note-autres", "btn mini", "Match nul");
+  } else {
+    var reste = gens.filter(function(p){ return !m.rangs[p]; }), dernier = prochainRangLibre(m) - 1;
+    var avec = enumerer(gens.filter(function(p){ return dernier && m.rangs[p] === dernier; }).map(nomDe));
+    h += '<h3>Touche dans l\'ordre d\'arrivée.</h3>'+liste(gens.map(function(p){
+      return nom(p, nomDe(p), jeton(p), "", m.rangs[p] || 0); }));
+    if (classee && reste.length) h += '<div class="tel-deux">'+bouton("note-egalite", "btn mini"+(egal ? " actif" : ""), (egal ? "Touche qui est à égalité avec " : "Égalité avec ")+esc(avec), ' aria-pressed="'+egal+'"')+
+      (reste.length > 1 ? bouton("note-autres", "btn mini", "Les "+reste.length+" autres sont ex æquo") : "")+'</div>';
+  }
+
+  // Le geste suivant en plein, l'autre à côté : passer à la suite, ou finir.
+  var fini = calculerEpreuve(x).classee, refus = fini ? "" : ' data-refus="Note d\'abord un résultat."';
+  h += '<div class="tel-suite">'+
+    (x.petit ? bouton("note-partie", "btn", "Encore une partie", mancheClassee(x.manches[nbM - 1]) ? "" : ' data-refus="Note d\'abord cette partie."')
+      : suite.apres === undefined ? "" : '<button class="btn'+(suite.pleine ? ' primaire' : '')+'" data-tel="note-manche" data-ep="'+esc(x.id)+'" data-k="'+suite.apres+'">Manche '+(suite.apres + 1)+' &#8594;</button>')+
+    bouton("note-fin", "btn"+(fini && !suite.vides.length ? " primaire" : ""), "Terminer", refus)+'</div>';
+  return h + (classee ? bouton("note-vider", "btn lien", x.petit ? "Effacer cette partie" : "Effacer cette manche") : "")+'</section>';
+}
+// Pendant une partie, de quoi la noter. Entre deux : où ça va se passer, et de
+// quoi réparer la dernière.
+function telMarqueur(moi, enJeu){
+  var x = dernierClos();
+  if (!estMarqueur(moi.id)) return "";
+  if (enJeu.length) return enJeu.map(telNote).join("");
+  return '<div class="avis info tel-role"><strong>Tu notes les résultats.</strong> '+(x ? '<button class="btn" data-tel="note-corriger" data-ep="'+esc(x.id)+'">Corriger '+esc(x.nom)+'</button>'
+    : 'Dès qu\'une partie commence, ça se passe ici.')+'</div>';
+}
+
+/* ==========================================================================
    13 bis. LE LIEN AVEC LES TÉLÉPHONES — côté écran principal
    Ne s'éveille que si la page est servie par outils/serveur.py. L'écran
    principal reste seul arbitre : il publie l'état, reçoit des demandes, les
@@ -8226,12 +8484,14 @@ function traiterGeste(g){
   var j = trouverJoueur(g.j);
   if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
   var davance = g.type === "envie" || g.type === "apporte";
-  var surJeu = davance || ["joue","suit","parie","passe","vide"].indexOf(g.type) !== -1;
+  var note = NOTES.indexOf(g.type) !== -1, surJeu = note || davance || ["joue","suit","parie","passe","vide"].indexOf(g.type) !== -1;
   var x = !surJeu ? null : davance ? jeuOuPropose(String(g.ep)) : ep(String(g.ep));
+  if (note && !estMarqueur(j.id)) return "Les résultats ne te sont plus confiés. Vois avec l'organisateur.";
   if (surJeu && !x) return "Ce jeu n'est plus au programme.";
 
   var avant = instantane(), auteur = j.nom, refus = null, v;
-  switch(g.type){
+  if (note) refus = noterResultat(x, g.type, String(g.p || ""), String(g.val || ""));
+  else switch(g.type){
     case "vote":  refus = voter(j.id, String(g.ep)); break;
     case "envie": refus = declarerEnvie(x, j.id, !!g.val); break;
     case "joue":  refus = declarerJoue(x, j.id, g.p); break;
@@ -8259,7 +8519,9 @@ function traiterGeste(g){
       break;
     default: return "Geste inconnu.";
   }
-  memoriser(avant, ACTION_GESTE[g.type], auteur, j.id + "|" + (surJeu ? x.id : g.type));
+  // Une manche notée se défait d'un coup ; la clôture, elle, se défait à part.
+  memoriser(avant, ACTION_GESTE[g.type] || (LIB_ACTION[g.type] ? g.type : "note"), auteur,
+            j.id + "|" + (note ? x.id + "|" + (LIB_ACTION[g.type] && g.type !== "note" ? g.type : g.val) : surJeu ? x.id : g.type));
   return refus;
 }
 
@@ -8489,10 +8751,14 @@ function suivreSoiree(){
 function adopter(o){
   var avant = E.epreuves.filter(function(x){ return x.statut === "declarations"; }).map(function(x){ return x.id; });
   var connu = tel.moi !== null, defisAvant = connu ? defisPour(tel.moi).map(function(d){ return d.id; }) : [];
+  var notait = estMarqueur(tel.moi);
   E = etatDepuis(o);
+  reposerNotes();
+  var confie = connu && !notait && estMarqueur(tel.moi);
+  if (confie) annoncer("L'organisateur te confie les résultats.", true);
   var nouveau = connu && E.epreuves.some(function(x){ return x.statut === "declarations" && avant.indexOf(x.id) === -1; }) ||
     (connu && defisPour(tel.moi).some(function(d){ return defisAvant.indexOf(d.id) === -1; }));
-  if (nouveau && navigator.vibrate){ try { navigator.vibrate([90,60,90]); } catch(e){} }
+  if ((nouveau || confie) && navigator.vibrate){ try { navigator.vibrate([90,60,90]); } catch(e){} }
 }
 
 function defisPour(j){ return defisEnAttente().filter(function(d){ return d.a === j; }); }
@@ -8502,7 +8768,9 @@ function defisPour(j){ return defisEnAttente().filter(function(d){ return d.a ==
 // couleur, c'est deux gestes d'affilée, et les deux comptent.
 var filDemandes = [];
 function demander(type, donnees, cle, succes, echec){
-  if (filDemandes.length < 6) filDemandes.push({ type:type, donnees:donnees, cle:cle || type, succes:succes, echec:echec });
+  // Assez pour noter douze arrivées d'affilée sur un réseau lent.
+  if (filDemandes.length < 40) filDemandes.push({ type:type, donnees:donnees, cle:cle || type, succes:succes, echec:echec });
+  else if (echec) echec();
   if (!tel.envoi) demandeSuivante();
 }
 function demandeSuivante(){
@@ -8514,12 +8782,14 @@ function demandeSuivante(){
   appel("/api/joueur/geste", Object.assign({ code:CODE_JOUEUR, type:type }, donnees)).then(function(r){
     tel.envoi = null;
     if (!r.ok){ if (d.echec) d.echec(); annoncer(r.texte || "Ça n'a pas passé. Réessaie."); }
+    else if (typeof d.succes === "function") d.succes();
     else if (d.succes) annoncer(d.succes, true);
     rendreDoux();
     demandeSuivante();
   }).catch(function(){
+    var perdues = [d].concat(filDemandes);
     tel.envoi = null; filDemandes = [];
-    if (d.echec) d.echec();
+    perdues.forEach(function(q){ if (q.echec) q.echec(); });
     annoncer("Le lien est coupé. " + CONSEIL_LIEN);
     rendreDoux();
   });
@@ -8571,7 +8841,7 @@ function rendreTelephone(){
   remettrePuces(puces);
   majAppel();
   var aFaire = CODE_JOUEUR && aDecider(moi).length;
-  document.title = (aFaire ? "\u25CF \u00C0 toi de choisir \u2014 " : "") + "Tourneo";
+  document.title = (aFaire ? "\u25CF "+agirSur(aDecider(moi))+" \u2014 " : "") + "Tourneo";
 }
 /* --- À toi -------------------------------------------------------------------
    Ce qui attend une réponse de cette personne. La page fait plusieurs écrans de
@@ -8583,12 +8853,15 @@ function aDecider(moi){
   var l = defisPour(moi.id).map(function(d){ return { id:"defi-"+d.id, dit:nomDe(d.de)+" te défie" }; });
   if (choixDuVote().length && !E.vote.voix[moi.id]) l.push({ id:"vote", dit:"On joue à quoi ?" });
   E.epreuves.forEach(function(x){ if (x.statut === "declarations" && !aChoisi(x, moi.id)) l.push({ id:"jeu-"+x.id, dit:x.nom+" va commencer" }); });
+  // Ses propres choix d'abord : ils se ferment, les résultats attendent.
+  if (!l.length && estMarqueur(moi.id)) E.epreuves.forEach(function(x){ if (x.statut === "en_jeu") l.push({ id:"note-"+x.id, dit:x.nom, note:true }); });
   return l;
 }
+function agirSur(l){ return l[0].note ? "À toi de noter" : "À toi de choisir"; }
 function telAppel(moi){
   // Sans l'écran principal, le choix ne passerait pas : on n'appelle pas pour rien.
   var l = tel.etat === "ok" ? aDecider(moi) : [];
-  return !l.length ? "" : '<button class="tel-appel" data-tel="appel" data-ids="'+esc(l.map(function(o){ return o.id; }).join(" "))+'"><span><b>'+esc(l.length > 1 ? l.length+" choix t'attendent" : l[0].dit)+'</b>À toi de choisir</span><i aria-hidden="true">&#8594;</i></button>';
+  return !l.length ? "" : '<button class="tel-appel" data-tel="appel" data-ids="'+esc(l.map(function(o){ return o.id; }).join(" "))+'"><span><b>'+esc(l.length > 1 ? l.length+(l[0].note ? " parties en cours" : " choix t'attendent") : l[0].dit)+'</b>'+agirSur(l)+'</span><i aria-hidden="true">&#8594;</i></button>';
 }
 function majAppel(){
   var b = document.querySelector(".tel-appel");
@@ -8631,6 +8904,9 @@ function vueTelephone(moi){
   else if (LIGNE) h += telAvantSoiree(moi, enJeu.length + ouverts.length + finis.length);
   else if (tel.etat === "absent")
     h += '<div class="avis grave" role="status">L\'écran principal est fermé. Tu peux regarder, tes choix devront attendre.</div>';
+  // Au-dessus de tout : le score et le podium changent de hauteur à mesure
+  // qu'on note, et feraient glisser les noms sous le doigt.
+  h += telMarqueur(moi, enJeu);
   h += telScore(moi) + telSouvenir(moi) + telMesPrix(moi) + defisPour(moi.id).map(telDefiRecu).join("");
 
   h += telVote(moi);
@@ -9026,6 +9302,7 @@ function demarrerTelephone(){
       return;
     }
     if (type === "appel"){ allerAuChoix(); return; }
+    if (/^note/.test(type)){ clicNote(b); return; }
     if (type === "souvenir"){ ouvrirSouvenir(tel.moi); return; }
     if (/^(photo|album)-/.test(type)){ clicAlbum(type); return; }
     if (type === "cat-ouvrir"){ ouvrirCatalogueTel(); return; }

@@ -186,12 +186,14 @@ function traiterGeste(g){
   var j = trouverJoueur(g.j);
   if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
   var davance = g.type === "envie" || g.type === "apporte";
-  var surJeu = davance || ["joue","suit","parie","passe","vide"].indexOf(g.type) !== -1;
+  var note = NOTES.indexOf(g.type) !== -1, surJeu = note || davance || ["joue","suit","parie","passe","vide"].indexOf(g.type) !== -1;
   var x = !surJeu ? null : davance ? jeuOuPropose(String(g.ep)) : ep(String(g.ep));
+  if (note && !estMarqueur(j.id)) return "Les résultats ne te sont plus confiés. Vois avec l'organisateur.";
   if (surJeu && !x) return "Ce jeu n'est plus au programme.";
 
   var avant = instantane(), auteur = j.nom, refus = null, v;
-  switch(g.type){
+  if (note) refus = noterResultat(x, g.type, String(g.p || ""), String(g.val || ""));
+  else switch(g.type){
     case "vote":  refus = voter(j.id, String(g.ep)); break;
     case "envie": refus = declarerEnvie(x, j.id, !!g.val); break;
     case "joue":  refus = declarerJoue(x, j.id, g.p); break;
@@ -219,7 +221,9 @@ function traiterGeste(g){
       break;
     default: return "Geste inconnu.";
   }
-  memoriser(avant, ACTION_GESTE[g.type], auteur, j.id + "|" + (surJeu ? x.id : g.type));
+  // Une manche notée se défait d'un coup ; la clôture, elle, se défait à part.
+  memoriser(avant, ACTION_GESTE[g.type] || (LIB_ACTION[g.type] ? g.type : "note"), auteur,
+            j.id + "|" + (note ? x.id + "|" + (LIB_ACTION[g.type] && g.type !== "note" ? g.type : g.val) : surJeu ? x.id : g.type));
   return refus;
 }
 

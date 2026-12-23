@@ -202,7 +202,7 @@ Un jeu contient une ou plusieurs manches, chacune avec ses rangs.
 - **Un jeu s'ouvre sur la manche à jouer** (`mancheAFaire`) : celle qu'on a
   commencée, sinon la suivante. Il s'est ouvert sur la dernière, et une soirée
   simulée y a perdu deux courses sur trois sans un mot.
-- **Tout résultat s'écrit par `mancheSaisie()`**, qui retient où l'on est : sinon
+- **Tout résultat de l'écran principal s'écrit par `mancheSaisie()`**, qui retient où l'on est : sinon
   le premier nom touché ferait déjà changer de manche.
 - Tant qu'il en reste une vide, *Passer à la manche N* est le geste principal, et
   clôturer se demande. Les petits jeux n'en ont qu'une et en ajoutent.
@@ -559,6 +559,27 @@ Un choix impossible reste affiché et dit pourquoi quand
 on le touche. Ici on **tutoie** — une page, une personne — alors que
 l'écran principal vouvoie le groupe.
 
+### La personne de confiance
+
+`05-resultats.js`, `11-marqueur.js`, `14-marqueur.js`. Noter les résultats est ce
+qui occupe le plus Fred. Il peut les confier à une personne (`E.marqueur`), qui
+les touche de son téléphone.
+
+- **Elle demande, l'écran principal applique.** Un arbitre, toujours. Ses boutons
+  et ceux de Fred passent par les mêmes fonctions, et ceux de Fred restent.
+- Elle note, change de manche, termine, corrige **le dernier jeu**, relance une
+  partie d'un petit jeu. Ni ouvrir, ni lancer, ni changer qui joue ou le nombre de
+  manches : ce qui touche aux camps et au poids reste à Fred.
+- **Une demande dit ce qu'elle veut, pas « bascule »**, et nomme sa manche par son
+  étiquette : reçue deux fois ou en retard, elle ne défait rien.
+- Le rang s'affiche sans attendre la réponse (`notes`, `reposerNotes`), et se
+  retire si la demande se perd.
+- **Rien ne bouge sous le doigt** : la carte est tout en haut, les noms gardent leur
+  ordre, ce qui apparaît vient dessous. Le score, plus haut, glissait de 51 px au
+  premier nom touché et faisait classer quelqu'un d'autre.
+- Une manche notée se défait d'un seul Annuler, au nom de la personne ; la
+  clôture se défait à part. La confiance s'efface quand on archive la soirée.
+
 ### Le téléviseur pendant un duel
 
 `tvDuel()` passe en tête de la rotation, face à face, partisans et bravos
@@ -767,7 +788,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 519 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 554 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 113 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)
