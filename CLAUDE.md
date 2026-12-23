@@ -512,8 +512,8 @@ principal peut le faire pour quelqu'un qui n'a pas de téléphone.
 - **La couleur du joueur reste autour, en anneau.** C'est elle qui l'identifie
   partout où il n'y a pas de place pour une tête. Tout passe par `jeton()`.
 - Le selfie ouvre l'appareil photo du téléphone par un simple champ de fichier
-  (`capture`). Ne pas passer par `getUserMedia` : il exige HTTPS et une
-  permission, et ne marcherait plus à la maison.
+  (`capture`). Pas de `getUserMedia` ici : il exige HTTPS et une permission, et
+  ne marcherait plus à la maison. Seul l'album s'en sert, avec un repli.
 - **Une photo de quelqu'un ne sort jamais de la soirée** : ni sur l'accueil
   public, ni dans le dépôt, même pour un essai. Les tests se servent d'un
   visage dessiné.
@@ -538,6 +538,34 @@ la remise des prix (`tvPrix`, un à la fois) prennent aussi l'écran
 d'eux-mêmes en arrivant : voir `estVedette`. `tvCodes()` montre les codes
 de ceux qui ne sont pas encore reliés, et disparaît quand tout le monde
 l'est.
+
+### L'album
+
+`14-album.js`, `14-appareil.js`, et `Album` dans `outils/serveur.py`. Chacun prend
+ou envoie des photos de son téléphone ; toute la gang les voit et les télécharge,
+une à une ou d'un coup.
+
+- **Il vit au relais, hors de la soirée.** Ni l'annulation, ni les exports, ni
+  les copies n'y touchent, et une photo part même quand l'écran principal est
+  fermé. Sans relais, pas d'album. À la maison il reste en mémoire et s'efface
+  avec le relais ; l'écran le dit.
+- **Retirer une photo ou vider l'album ne s'annule pas** : c'est la seule entorse à
+  la règle, et on le demande avant. Une photo retirée doit vraiment disparaître.
+  Chacun retire les siennes, Fred n'importe laquelle.
+- **Trente photos par personne et par soirée** (`photosMax`, 0 ferme l'album). Le
+  relais fait respecter ce nombre, qu'il reçoit : c'est de la place, pas une règle
+  du jeu. Archiver la soirée redonne une pellicule neuve et garde les photos.
+- **Le téléphone réduit avant d'envoyer** (`reduirePhoto`). Redessinée au canvas, la
+  photo perd l'endroit où elle a été prise. Ne jamais envoyer le fichier d'origine.
+- **Le vieil appareil n'existe qu'à l'écran** : la photo est ce que montre la
+  fenêtre (`cadrer`), sans cadre ni filtre. Fred l'a demandé ainsi. C'est le seul
+  endroit où l'on se sert de `getUserMedia` : il lui faut HTTPS, donc à la
+  maison, ou permission refusée, c'est l'appareil du téléphone qui s'ouvre.
+- Une photo qui ne passe pas reste dans `album.echecs`, à renvoyer : prise dans
+  Tourneo, elle n'existe nulle part ailleurs.
+- Les écrans qui s'ouvrent par-dessus la page passent par `empiler` et `depiler`,
+  pour que Retour ferme celui du dessus.
+- **Jamais sur l'accueil public**, comme les portraits.
 
 ### En ligne
 
@@ -707,8 +735,8 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 469 vérifications, sortie non nulle si échec
-python3 tests/relais.py          # 91 vérifications du relais, à la maison et en ligne
+node tests/moteur.mjs            # 479 vérifications, sortie non nulle si échec
+python3 tests/relais.py          # 113 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)
 python3 outils/jaquettes.py --essai  # la liste des jaquettes connues, sans rien télécharger

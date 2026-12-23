@@ -24,7 +24,7 @@ demandes, sur son propre disque. Il ne les applique pas pour autant : la file
 attend l'écran principal, qui reste seul arbitre.
 """
 import argparse, base64, hashlib, hmac, ipaddress, json, os, pathlib, re, secrets, signal
-import socket, sys, threading, time, unicodedata, webbrowser
+import socket, sys, threading, time, unicodedata, webbrowser, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -47,6 +47,13 @@ PORTRAIT_GARDE = 10 * 60   # secondes : le temps que l'écran principal le récl
 IMAGE = re.compile(r"data:(image/(?:webp|jpeg|png));base64,([A-Za-z0-9+/]+={0,2})\Z")
 REF_IMAGE = re.compile(r"@[A-Za-z0-9]{8,24}\Z")
 IMAGE_MAX, IMAGES_MAX = 120 * 1024, 800
+# L'album : des photos déjà réduites par l'appareil qui les envoie. Combien
+# chacun peut en mettre, c'est l'écran principal qui le dit.
+PHOTO = re.compile(r"data:image/jpeg;base64,([A-Za-z0-9+/]+={0,2})\Z")
+REF_PHOTO = re.compile(r"[A-Za-z0-9]{24}\Z")
+PHOTO_MAX, MINI_MAX, LIMITE_PHOTO = 2560 * 1024, 90 * 1024, 4 * 1024 * 1024
+PHOTOS_MAX, PHOTOS_PAR_PERSONNE = 1500, 30
+ALBUM_MAX, ALBUM_MAX_MAISON = 1536 * 1024 * 1024, 400 * 1024 * 1024
 GESTES_EN_ATTENTE = 200
 ECOUTES_MAX = 300     # au-delà, ce n'est plus une soirée d'amis
 
@@ -180,6 +187,80 @@ class Coffre:
         self._ecrire(self.dossier / "images.json", json.dumps(images, separators=(",", ":")))
 
 
+class Album:
+    """Les photos de la soirée, hors de la soirée elle-même : elles ne passent
+    ni par l'annulation ni par l'écran principal, donc on peut en envoyer même
+    quand il est fermé. En ligne, un fichier par photo ; à la maison, où rien ne
+    s'écrit sur le disque, elles vivent en mémoire le temps que le relais roule."""
+
+    def __init__(self, coffre=None):
+        self.coffre, self.dossier = coffre, coffre and coffre.dossier / "album"
+        self.octets, self.photos = {}, []     # [{r, j, s, t, w, h, o}], dans l'ordre d'arrivée
+        self.max_octets = ALBUM_MAX if coffre else ALBUM_MAX_MAISON
+        # Une version qui repart de l'heure : un téléphone resté ouvert pendant
+        # un redémarrage ne doit pas croire que rien n'a changé.
+        self.v = int(time.time() * 1000)
+        self.billet = secrets.token_urlsafe(18)   # ouvre l'archive complète, sans code dans l'adresse
+        if coffre:
+            self.dossier.mkdir(exist_ok=True, mode=0o700)
+            try:
+                l = json.loads((self.dossier / "album.json").read_text(encoding="utf-8"))
+                self.photos = [p for p in l if REF_PHOTO.match(p["r"]) and (self.dossier / (p["r"] + ".jpg")).exists()]
+            except (OSError, ValueError, KeyError, TypeError):
+                # L'index se refait à partir des fichiers : des photos sans nom
+                # valent mieux que pas de photos.
+                self.photos = [{"r": f.stem, "j": "", "s": "", "t": int(f.stat().st_mtime * 1000), "w": 4, "h": 3, "o": f.stat().st_size}
+                               for f in sorted(self.dossier.glob("*.jpg"), key=lambda f: f.stat().st_mtime) if REF_PHOTO.match(f.stem)]
+
+    def _noter(self):
+        self.v += 1
+        if self.coffre:
+            self.coffre._ecrire(self.dossier / "album.json", json.dumps(self.photos, separators=(",", ":")))
+
+    def poser(self, ref, sorte, octets):
+        if not self.coffre:
+            self.octets[ref + sorte] = octets
+            return
+        f = self.dossier / f"{ref}{sorte}.jpg"
+        with open(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as s:
+            s.write(octets)
+
+    def lire(self, ref, sorte=""):
+        if not self.coffre:
+            return self.octets.get(ref + sorte)
+        try:
+            return (self.dossier / f"{ref}{sorte}.jpg").read_bytes()
+        except OSError:
+            return None
+
+    def ajouter(self, p):
+        self.photos = self.photos + [p]
+        self._noter()
+
+    def oter(self, refs):
+        self.photos = [p for p in self.photos if p["r"] not in refs]
+        self._noter()
+        for r in refs:
+            for sorte in ("", ".mini"):
+                self.octets.pop(r + sorte, None)
+                if self.coffre:
+                    (self.dossier / f"{r}{sorte}.jpg").unlink(missing_ok=True)
+
+    @staticmethod
+    def octets_de(donnees, limite):
+        """Les octets d'une photo reçue, ou rien si ce n'en est pas une."""
+        m = PHOTO.match(donnees) if isinstance(donnees, str) and len(donnees) < limite * 4 // 3 + 60 else None
+        try:
+            o = base64.b64decode(m[1], validate=True) if m else b""
+        except ValueError:
+            return None
+        return o if o[:3] == b"\xff\xd8\xff" and len(o) <= limite else None
+
+    @staticmethod
+    def nom(p):
+        return "tourneo-" + time.strftime("%Y-%m-%d-%Hh%M-%S", time.localtime(p["t"] / 1000)) + "-" + p["r"][:4] + ".jpg"
+
+
 class Relais:
     """Ce que le relais retient. Un seul verrou pour tout."""
 
@@ -204,6 +285,7 @@ class Relais:
         self.portier, self.rates, self.codes_rates = threading.Lock(), [], []
         self.images, self.images_sales = coffre.lire_images() if coffre else {}, False
         self.refs, self.deposees = set(), {}   # images que l'hôte réclame ; portraits tout juste arrivés
+        self.album, self.regle_album = Album(coffre), {"soiree": "", "max": PHOTOS_PAR_PERSONNE}
         self.resume, self.copies = "", []      # ce que l'hôte dit de la soirée ; [{q, resume, refs}]
         if coffre:
             self._reprendre_du_disque(coffre.lire())
@@ -214,6 +296,7 @@ class Relais:
         self.codes, self.direct = o.get("codes") or {}, o.get("direct") or {}
         self.invitation, self.code_court = o.get("invitation") or "", o.get("code_court") or ""
         self.resume, self.refs = o.get("resume") or "", set(o.get("refs") or [])
+        self.regle_album = o.get("regle_album") or self.regle_album
         self.file = o.get("file") or []
         self.v_etat, self.v_file, self.numero = (int(o.get(k) or 0) for k in ("v_etat", "v_file", "numero"))
 
@@ -227,7 +310,7 @@ class Relais:
                 self.sale = False
                 images, self.images_sales = dict(self.images) if self.images_sales else None, False
                 texte = json.dumps(dict({k: getattr(self, k) for k in (
-                    "etat", "prive", "codes", "direct", "invitation", "code_court", "file", "v_etat", "v_file", "numero", "resume")},
+                    "etat", "prive", "codes", "direct", "invitation", "code_court", "file", "v_etat", "v_file", "numero", "resume", "regle_album")},
                     refs=sorted(self.refs)),
                     ensure_ascii=False, separators=(",", ":"))
             try:
@@ -293,6 +376,11 @@ class Relais:
                 self.etat = corps["etat"]
                 self.codes = {str(c): str(j) for c, j in (corps.get("codes") or {}).items()}
                 self.v_etat += 1
+            if isinstance(corps.get("album"), dict):
+                regle = {"soiree": court(corps["album"].get("soiree"), 40), "max": self._entier(corps["album"].get("max"), 0, 500)}
+                if regle != self.regle_album:
+                    self.regle_album = regle
+                    self.album.v += 1
             if "direct" in corps:
                 self.direct = corps["direct"]
                 self.v_direct += 1
@@ -305,6 +393,90 @@ class Relais:
                 self._purger(set(corps.get("faits") or []))
             self._bouge()
             return {"ok": True, "v": self.v_etat, "manque": manque}
+
+    # ── l'album ─────────────────────────────────────────────────────────
+    @staticmethod
+    def _entier(v, bas, haut, sinon=0):
+        try:
+            return max(bas, min(haut, int(v)))
+        except (TypeError, ValueError, OverflowError):
+            return sinon
+
+    def _nouvel_album(self):
+        self.v_hote += 1
+        self.verrou.notify_all()
+
+    def voir_album(self, joueur=None):
+        """Ce que chacun peut lire. `joueur` : à qui appartient cette page."""
+        with self.verrou:
+            return {"ok": True, "v": self.album.v, "billet": self.album.billet, "max": self.regle_album["max"],
+                    "soiree": self.regle_album["soiree"], "garde": bool(self.coffre),
+                    "photos": [{k: p[k] for k in ("r", "j", "s", "t", "w", "h")} for p in self.album.photos]}
+
+    def deposer_photo(self, corps, joueur=None):
+        """`joueur` : son auteur, ou rien quand c'est l'organisateur."""
+        def plein():
+            if joueur is not None:
+                prises = sum(p["j"] == joueur and p["s"] == self.regle_album["soiree"] for p in self.album.photos)
+                if not self.regle_album["max"]:
+                    return "L'organisateur a fermé l'album."
+                if prises >= self.regle_album["max"]:
+                    return f"Tu as déjà mis tes {self.regle_album['max']} photos. Retires-en une pour faire de la place."
+            if len(self.album.photos) >= PHOTOS_MAX or sum(p["o"] for p in self.album.photos) >= self.album.max_octets:
+                return "L'album est plein. L'organisateur peut le télécharger, puis le vider."
+            return None
+
+        photo, mini = Album.octets_de(corps.get("photo"), PHOTO_MAX), Album.octets_de(corps.get("mini"), MINI_MAX)
+        if not photo or not mini:
+            return {"ok": False, "texte": "Cette photo ne passe pas. Essaies-en une autre."}
+        with self.verrou:
+            refus = plein()
+        if refus:
+            return {"ok": False, "plein": True, "texte": refus}
+        ref = "".join(secrets.choice(ALPHABET) for _ in range(24))
+        t = int(time.time() * 1000)
+        # Une photo choisie dans le téléphone garde son heure à elle ; une
+        # horloge déréglée n'envoie pas la sienne en l'an 2040.
+        prise = self._entier(corps.get("prise"), 0, 2 ** 53)
+        try:
+            # Hors du verrou : un disque lent n'arrête pas la soirée.
+            self.album.poser(ref, "", photo)
+            self.album.poser(ref, ".mini", mini)
+            with self.verrou:
+                refus = plein()               # deux envois en même temps, une seule place
+                if not refus:
+                    self.album.ajouter({"r": ref, "j": joueur or "", "s": self.regle_album["soiree"],
+                                        "t": prise if t - 400 * 86400000 < prise <= t else t, "o": len(photo) + len(mini),
+                                        "w": self._entier(corps.get("w"), 1, 9999, 4), "h": self._entier(corps.get("h"), 1, 9999, 3)})
+                    self._nouvel_album()
+        except OSError as e:
+            print("Une photo n'a pas pu être gardée :", e, file=sys.stderr)
+            refus = "Le serveur n'a plus de place. Préviens l'organisateur."
+        if refus:
+            self.album.oter({ref})
+            return {"ok": False, "plein": True, "texte": refus}
+        return {"ok": True, "r": ref}
+
+    def retirer_photo(self, corps, joueur=None):
+        """Chacun retire les siennes ; l'organisateur, n'importe laquelle."""
+        with self.verrou:
+            p = next((p for p in self.album.photos if p["r"] == corps.get("r")), None)
+            if p and joueur is not None and p["j"] != joueur:
+                return {"ok": False, "texte": "Seule la personne qui l'a prise peut la retirer."}
+            if p:
+                self.album.oter({p["r"]})
+                self._nouvel_album()
+            return {"ok": True}
+
+    def vider_album(self, corps):
+        with self.verrou:
+            self.album.oter({p["r"] for p in self.album.photos})
+            self._nouvel_album()
+            return {"ok": True}
+
+    def joueur_du_code(self, code):
+        with self.verrou:
+            return self.codes.get(str(code or ""))
 
     # ── les copies de sûreté ────────────────────────────────────────────
     def _relire_les_copies(self):
@@ -405,7 +577,7 @@ class Relais:
             finally:
                 self.hote_ecoute -= 1
                 self.hote_vu = time.monotonic()
-            r = {"instance": self.instance, "v": self.v_hote, "presents": self.presents()}
+            r = {"instance": self.instance, "v": self.v_hote, "presents": self.presents(), "a": self.album.v}
             if self.session is not None and session != self.session:
                 r["releve"] = True
                 return r
@@ -432,7 +604,7 @@ class Relais:
             self.v_hote += 1
             self.verrou.notify_all()
 
-    def suivre(self, code, v_etat, v_direct):
+    def suivre(self, code, v_etat, v_direct, v_album=None):
         with self.verrou:
             if self.ecoutes >= ECOUTES_MAX:
                 return None
@@ -444,14 +616,15 @@ class Relais:
             try:
                 # En ligne, une page peut rester ouverte des jours avant la
                 # soirée : pas question de la faire revenir aux trois secondes.
-                self.verrou.wait_for(lambda: self.version() != v_etat or self.v_direct != v_direct, timeout=ATTENTE
+                self.verrou.wait_for(lambda: self.version() != v_etat or self.v_direct != v_direct
+                                     or v_album is not None and self.album.v != v_album, timeout=ATTENTE
                                      if present or self.coffre else 3)
             finally:
                 self.ecoutes -= 1
             joueur = self.codes.get(code)
             if joueur:
                 self._saluer(joueur)
-            r = {"e": self.version(), "d": self.v_direct, "hote": self.hote_present(), "direct": self.direct}
+            r = {"e": self.version(), "d": self.v_direct, "a": self.album.v, "hote": self.hote_present(), "direct": self.direct}
             if self.etat is None:
                 r["attente"] = True
             elif not joueur and not self.en_attente(code):
@@ -764,8 +937,17 @@ def fabrique_guichet(relais, port, adresses, domaine=None, cle=None, version="")
                 return
             if url.path == "/api/joueur/suivre":
                 if self._admis(False):
-                    r = relais.suivre(q.get("code", ""), nombre("e"), nombre("d"))
+                    r = relais.suivre(q.get("code", ""), nombre("e"), nombre("d"), nombre("a") if "a" in q else None)
                     self._json(r or {"erreur": "trop de monde"}, 200 if r else 503)
+                return
+            if url.path == "/api/hote/album":
+                if self._admis(True):
+                    self._json(relais.voir_album())
+                return
+            if url.path == "/api/joueur/album":
+                if self._admis(False):
+                    j = relais.joueur_du_code(q.get("code"))
+                    self._json(relais.voir_album(j) if j else {"ok": False})
                 return
             if en_ligne and url.path == "/api/hote/reprendre":
                 if self._admis(True):
@@ -792,6 +974,10 @@ def fabrique_guichet(relais, port, adresses, domaine=None, cle=None, version="")
                     return self._texte(404, "Plus d'image ici.")
                 # Une référence ne change jamais de contenu : une fois suffit.
                 return self._envoyer(200, i[1], i[0], [("Cache-Control", "private, max-age=31536000, immutable")])
+            if url.path.startswith("/api/photo/"):
+                return self._photo(url.path[len("/api/photo/"):], "d" in q)
+            if url.path == "/api/album.zip":
+                return self._archive(q.get("b", ""))
             if en_ligne and url.path in ("/admin", "/admin/"):
                 return self._envoyer(302, b"", "text/plain", [("Location", "/#admin")])
             if en_ligne and url.path == "/api/version":
@@ -819,21 +1005,71 @@ def fabrique_guichet(relais, port, adresses, domaine=None, cle=None, version="")
                 return self._envoyer(204, b"", "image/x-icon")
             self._texte(404, "Rien ici.")
 
+        def _photo(self, nom, a_garder):
+            """Une photo, ou sa vignette. Comme les autres images, qui connaît sa
+            référence peut la voir ; elle ne circule que dans la soirée."""
+            ref, sorte = (nom[:-5], ".mini") if nom.endswith(".mini") else (nom, "")
+            p = next((p for p in relais.album.photos if p["r"] == ref), None)
+            octets = p and relais.album.lire(ref, sorte)
+            if not octets:
+                return self._texte(404, "Plus de photo ici.")
+            entetes = [("Cache-Control", "private, max-age=31536000, immutable")]
+            if a_garder:
+                entetes.append(("Content-Disposition", f'attachment; filename="{Album.nom(p)}"'))
+            self._envoyer(200, octets, "image/jpeg", entetes)
+
+        def _archive(self, billet):
+            """Tout l'album en un fichier, écrit au fil de l'envoi : des centaines
+            de photos ne tiendraient pas en mémoire."""
+            if not hmac.compare_digest(billet.encode("utf-8", "replace"), relais.album.billet.encode()):
+                return self._texte(403, "Ouvre l'album pour le télécharger.")
+            photos = list(relais.album.photos)
+            self.close_connection = True          # la longueur n'est pas connue d'avance
+            self.send_response(200)
+            for k, v in (("Content-Type", "application/zip"), ("Cache-Control", "no-store"), ("Connection", "close"),
+                         ("X-Content-Type-Options", "nosniff"), ("X-Accel-Buffering", "no"),
+                         ("Content-Disposition", f'attachment; filename="photos-tourneo-{time.strftime("%Y-%m-%d")}.zip"')):
+                self.send_header(k, v)
+            self.end_headers()
+            if self.command == "HEAD":
+                return
+            with zipfile.ZipFile(self.wfile, "w", zipfile.ZIP_STORED) as z:
+                for p in photos:
+                    octets = relais.album.lire(p["r"])
+                    if octets:                    # retirée pendant le téléchargement
+                        z.writestr(zipfile.ZipInfo(Album.nom(p), time.localtime(p["t"] / 1000)[:6]), octets)
+
         # ── écriture ────────────────────────────────────────────────────
         def do_POST(self):
-            chemin = urlsplit(self.path).path
+            url = urlsplit(self.path)
+            chemin, auteur = url.path, None
             routes = {"/api/hote/publier": (relais.publier, True), "/api/hote/repondre": (relais.repondre, True),
+                      "/api/hote/photo": (relais.deposer_photo, True), "/api/hote/photo-retirer": (relais.retirer_photo, True),
+                      "/api/hote/album-vider": (relais.vider_album, True),
                       "/api/joueur/geste": (relais.geste, False), "/api/joueur/bravo": (relais.bravo, False)}
-            if en_ligne:
-                routes.update({"/api/invite/inscrire": (relais.inscrire, False), "/api/invite/code": (relais.rejoindre, False),
-                               "/api/organisateur/entrer": (relais.entrer, False),
-                               "/api/hote/acces": (relais.choisir_acces, True)})
             try:
                 taille = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 taille = -1
+            if chemin in ("/api/joueur/photo", "/api/joueur/photo-retirer"):
+                # Le code vient dans l'adresse : on sait à qui on a affaire avant
+                # de garder quatre mégaoctets en mémoire. On les lit quand même,
+                # sans quoi le téléphone verrait une panne au lieu du motif.
+                auteur = relais.joueur_du_code((parse_qs(url.query).get("code") or [""])[0])
+                if auteur is None:
+                    self.close_connection = True
+                    reste = taille if 0 <= taille <= LIMITE_PHOTO else 0
+                    while reste > 0 and (lu := len(self.rfile.read(min(reste, 65536)))):
+                        reste -= lu
+                    return self._json({"ok": False, "texte": "Tu pourras mettre des photos quand l'organisateur aura ouvert la soirée."})
+                faire = relais.deposer_photo if chemin.endswith("photo") else relais.retirer_photo
+                routes[chemin] = (lambda corps: faire(corps, auteur), False)
+            if en_ligne:
+                routes.update({"/api/invite/inscrire": (relais.inscrire, False), "/api/invite/code": (relais.rejoindre, False),
+                               "/api/organisateur/entrer": (relais.entrer, False),
+                               "/api/hote/acces": (relais.choisir_acces, True)})
             action, hote = routes.get(chemin, (None, False))
-            limite = LIMITE_HOTE if hote else LIMITE_PORTRAIT if chemin in ("/api/joueur/geste", "/api/invite/inscrire") else LIMITE_JOUEUR
+            limite = LIMITE_HOTE if hote else LIMITE_PHOTO if chemin == "/api/joueur/photo" else LIMITE_PORTRAIT if chemin in ("/api/joueur/geste", "/api/invite/inscrire") else LIMITE_JOUEUR
             if taille < 0 or taille > limite:
                 self.close_connection = True      # le corps n'est pas lu : on raccroche
                 return self._json({"erreur": "trop gros"}, 413)

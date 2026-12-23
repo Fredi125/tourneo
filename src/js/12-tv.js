@@ -34,6 +34,7 @@ function panneauxDisponibles(){
   p.push({ id:"classement", lib: estAveugle() ? "Classement scellé" : "Classement général" });
   var v = epreuveVedette();
   if (v) p.push({ id:"derniere", lib:v.nom, ep:v });
+  if (dernieresPhotos(1).length) p.push({ id:"photos", lib:"Nos photos" });
   if (E.epreuves.length) p.push({ id:"jeux", lib:"Le tableau des jeux" });
   if (Object.keys(pairesAlliance()).length) p.push({ id:"alliances", lib:"Le réseau d'alliances" });
   if (faitsSaillants().length) p.push({ id:"saillants", lib:"Faits saillants" });
@@ -83,6 +84,7 @@ function rendreTV(choisi){
   else if (p.id === "codes")      corps.innerHTML = tvCodes();
   else if (p.id === "classement") corps.innerHTML = tvClassement();
   else if (p.id === "derniere")   corps.innerHTML = tvDerniere(p.ep);
+  else if (p.id === "photos")     corps.innerHTML = tvPhotos();
   else if (p.id === "jeux")       corps.innerHTML = tvJeux();
   else if (p.id === "alliances")  corps.innerHTML = tvAlliances();
   else                            corps.innerHTML = tvSaillants();

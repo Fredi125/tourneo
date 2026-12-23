@@ -9,7 +9,7 @@ Bibliothèque standard seulement. Le rôle de l'écran principal et ceux des
 téléphones sont joués ici ; les règles du tournoi, elles, sont dans
 tests/moteur.mjs.
 """
-import base64, http.client, http.server, json, pathlib, sys, tempfile, threading, time
+import base64, http.client, http.server, io, json, pathlib, re, sys, tempfile, threading, time, zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "outils"))
 import serveur as S
@@ -124,6 +124,32 @@ verifie("et la première l'apprend", appel("GET", f"/api/hote/ecouter?session=A&
         and publier("A", etat={"nom": "vieux"}).get("releve") is True)
 r = appel("GET", "/api/joueur/suivre?code=CA&e=-1&d=-1")[1]
 verifie("sans avoir pu écraser la soirée", r["etat"] == {"nom": "S"}, r)
+
+JPG = b"\xff\xd8\xff"
+
+
+def b64(o, genre="jpeg"):
+    return f"data:image/{genre};base64," + base64.b64encode(o).decode()
+
+
+def photo(code, contenu=b"photo", ou=appel, **plus):
+    return ou("POST", f"/api/joueur/photo?code={code}", dict({"photo": b64(JPG + contenu), "mini": b64(JPG + b"m"), "w": 4, "h": 3}, **plus))[1]
+
+
+print("\nL'album, à la maison")
+publier("C", prise=True, etat={"nom": "S"}, codes={"CA": "a", "CB": "b"}, album={"soiree": "s1", "max": 2})
+r = [photo("CA"), photo("CA"), photo("CA"), photo("XX")]
+verifie("chacun met ses photos, jusqu'à sa limite", [x["ok"] for x in r] == [True, True, False, False] and "tes 2 photos" in r[2]["texte"], r)
+verifie("rien ne s'écrit sur le disque", srv.relais.album.dossier is None and len(srv.relais.album.octets) == 4)
+a = appel("GET", "/api/joueur/album?code=CB")[1]
+verifie("les autres les voient", len(a["photos"]) == 2 and a["photos"][0]["j"] == "a" and appel("GET", "/api/joueur/album?code=XX")[1] == {"ok": False}, a)
+verifie("on ne retire que les siennes", not appel("POST", "/api/joueur/photo-retirer?code=CB", {"r": r[0]["r"]})[1]["ok"]
+        and appel("POST", "/api/joueur/photo-retirer?code=CA", {"r": r[0]["r"]})[1]["ok"] and photo("CA")["ok"])
+publier("C", album={"soiree": "s2", "max": 2})
+verifie("une nouvelle soirée, une nouvelle pellicule", photo("CA")["ok"] and len(srv.relais.album.photos) == 3)
+publier("C", album={"soiree": "s2", "max": 0})
+verifie("à zéro, l'album est fermé, sauf pour l'organisateur", "fermé" in photo("CB")["texte"]
+        and appel("POST", "/api/hote/photo", {"photo": b64(JPG), "mini": b64(JPG)})[1]["ok"])
 
 srv.shutdown()
 
@@ -273,6 +299,65 @@ ligne("POST", "/api/hote/acces", {"nom": "", "mdp": ""}, CLE)
 verifie("on peut le retirer", "encore choisi" in entrer("Lou", "canard-boiteux")["texte"])
 s, _, r = ligne("GET", "/admin", brut=True)
 verifie("/admin mène à la porte", s == 302 and r.getheader("Location") == "/#admin")
+
+# ── L'album ──
+def en_ligne_photo(code, contenu=b"photo", **plus):
+    return photo(code, contenu, ou=ligne, **plus)
+
+
+ligne("POST", "/api/hote/publier", {"session": "P", "prise": True, "etat": {"nom": "S"}, "codes": {"CA": "a", "CB": "b"}, "album": {"soiree": "s1", "max": 2}}, CLE)
+srv.relais.hote_vu = -99
+v = ligne("GET", "/api/joueur/album?code=CB")[1]["v"]
+r = en_ligne_photo("CA", b"une", prise=1000 * int(time.time() - 3600))
+verifie("on envoie une photo même quand l'écran principal est fermé", r["ok"] and len(r["r"]) == 24, r)
+debut = time.time()
+a = ligne("GET", f"/api/joueur/suivre?code=CB&e={srv.relais.version()}&d={srv.relais.v_direct}&a={v}")[1]["a"]
+verifie("les autres téléphones l'apprennent aussitôt", a != v and time.time() - debut < .8)
+P = r["r"]
+
+
+def brute(chemin):
+    c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=8)
+    c.request("GET", chemin, headers={"Host": DOMAINE})
+    r = c.getresponse()
+    return r.status, r.read(), r
+
+
+def annonce(taille):
+    c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=8)
+    c.putrequest("POST", "/api/joueur/photo?code=CA", skip_host=True)
+    for k, v in (("Host", DOMAINE), ("X-Tourneo", "1"), ("Content-Length", str(taille))):
+        c.putheader(k, v)
+    c.endheaders()
+    return c.getresponse().status
+
+
+s, o, r = brute(f"/api/photo/{P}")
+verifie("elle s'affiche", s == 200 and o == JPG + b"une" and r.getheader("Content-Type") == "image/jpeg" and "attachment" not in str(r.getheader("Content-Disposition")))
+verifie("sa vignette aussi", brute(f"/api/photo/{P}.mini")[1] == JPG + b"m")
+verifie("elle se télécharge sous un nom clair", re.search(r'attachment; filename="tourneo-\d{4}-\d\d-\d\d-\d\dh\d\d-\d\d-\w{4}\.jpg"', brute(f"/api/photo/{P}?d=1")[2].getheader("Content-Disposition") or ""))
+verifie("rien d'autre ne se lit par là", [brute("/api/photo/" + x)[0] for x in ("album.json", "../organisateur.cle", "%2e%2e/organisateur", "A" * 24, "")] == [404] * 5)
+faux = [en_ligne_photo("CA", photo=x)["ok"] for x in ("data:image/svg+xml;base64,QQ==", b64(b"<html>"), b64(JPG, "png"), b64(JPG + b"x" * S.PHOTO_MAX), None, 3)]
+verifie("ce qui n'est pas une photo est refusé", not any(faux) and len(srv.relais.album.photos) == 1, faux)
+verifie("trop gros, on raccroche avant de lire", annonce(S.LIMITE_PHOTO + 9) == 413)
+en_ligne_photo("CB", b"deux", prise=9e15)
+z = ligne("GET", "/api/joueur/album?code=CA")[1]
+verifie("une horloge déréglée ne fausse pas l'album", abs(z["photos"][1]["t"] / 1000 - time.time()) < 5, z["photos"][1])
+s, o, r = brute(f"/api/album.zip?b={z['billet']}")
+arch = zipfile.ZipFile(io.BytesIO(o))
+verifie("tout l'album tient dans un fichier", s == 200 and sorted(arch.read(n) for n in arch.namelist()) == [JPG + b"deux", JPG + b"une"], s)
+verifie("qui ne s'ouvre pas sans y être", brute("/api/album.zip?b=x")[0] == 403 and brute("/api/album.zip")[0] == 403)
+verifie("seul l'organisateur retire celles des autres, ou vide tout", ligne("POST", "/api/hote/photo-retirer", {"r": P})[0] == 403
+        and ligne("POST", "/api/hote/album-vider", {})[0] == 403 and ligne("GET", "/api/hote/album")[0] == 403)
+srv.relais.garder(); srv.shutdown(); srv = allumer()
+verifie("l'album survit à un redémarrage, et sa limite aussi", len(srv.relais.album.photos) == 2 and srv.relais.regle_album == {"soiree": "s1", "max": 2})
+(pathlib.Path(dossier.name) / "album" / "album.json").write_text("[cassé")
+srv.shutdown(); srv = allumer()
+verifie("sans son index, il garde les photos", sorted(p["r"] for p in srv.relais.album.photos) == sorted(p["r"] for p in z["photos"]))
+ligne("POST", "/api/hote/photo-retirer", {"r": P}, CLE)
+verifie("une photo retirée quitte le disque", not list((pathlib.Path(dossier.name) / "album").glob(P + "*")) and brute(f"/api/photo/{P}")[0] == 404)
+ligne("POST", "/api/hote/album-vider", {}, CLE)
+verifie("vider vide", [f.name for f in (pathlib.Path(dossier.name) / "album").iterdir()] == ["album.json"])
 
 # ── Les copies de sûreté ──
 def pose(nom, **plus):

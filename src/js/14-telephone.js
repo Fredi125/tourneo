@@ -16,11 +16,12 @@ function suivreSoiree(){
   // Un téléphone qui se réveille garde parfois une requête morte ouverte
   // pour toujours : on se donne un délai plutôt que de faire confiance.
   var garde = setTimeout(function(){ controle.abort(); }, 30000);
-  appel("/api/joueur/suivre?code=" + CODE_JOUEUR + "&e=" + tel.e + "&d=" + tel.d, null, controle.signal)
+  appel("/api/joueur/suivre?code=" + CODE_JOUEUR + "&e=" + tel.e + "&d=" + tel.d + "&a=" + album.vu, null, controle.signal)
     .then(function(r){
       clearTimeout(garde);
       var avant = tel.etat;
       tel.d = r.d;
+      if (r.a !== album.vu && !r.enFile && !r.inconnu && !r.attente && r.moi){ album.vu = r.a; chargerAlbum(); }
       direct.bravos = (r.direct && r.direct.bravos) || {};
       direct.clameur = (r.direct && r.direct.clameur) || null;
       if (r.etat){ tel.e = r.e; adopter(r.etat); appliquerFile(r.file); tel.moi = r.moi; tel.enFile = !!r.enFile; }
@@ -130,6 +131,7 @@ function telPorte(titre, texte, suite){
 function aChoisi(x, j){ return roleDans(x, j) !== "absent" || !!x.paris[j]; }
 
 function vueTelephone(moi){
+  if (tel.album) return telAlbum();
   if (tel.catalogue && enPreparation()) return telCatalogue(moi);
   var ouverts  = E.epreuves.filter(function(x){ return x.statut === "declarations"; });
   var enJeu    = E.epreuves.filter(function(x){ return x.statut === "en_jeu"; });
@@ -138,7 +140,8 @@ function vueTelephone(moi){
                            .sort(function(a,b){ return (b.rangFin||0) - (a.rangFin||0); });
 
   var h = '<header class="tel-tete"><button class="portrait-bouton" data-tel="profil" aria-label="Changer ta photo">'+jeton(moi.id, true)+'<span class="insigne">'+APPAREIL+'</span></button>'+
-    '<div class="tel-qui"><h1>'+esc(moi.nom)+'</h1><span>'+esc(E.nom || "Tournoi maison")+'</span></div></header>';
+    '<div class="tel-qui"><h1>'+esc(moi.nom)+'</h1><span>'+esc(E.nom || "Tournoi maison")+'</span></div>'+
+    (album.max && !tel.enFile ? '<button class="tel-photo" data-tel="photo-prendre" aria-label="Prendre une photo">'+APPAREIL+'</button>' : '')+'</header>';
   if (tel.etat === "coupe")
     h += '<div class="avis grave" role="status">Le lien est coupé. '+CONSEIL_LIEN+' Ça reviendra tout seul.</div>';
   else if (LIGNE) h += telAvantSoiree(moi, enJeu.length + ouverts.length + finis.length);
@@ -151,7 +154,7 @@ function vueTelephone(moi){
     ouverts.map(function(x){ return telChoix(x, moi); }).join("");
   if (enJeu.length) h += entete("En ce moment", "Ça joue.")+
     enJeu.map(function(x){ return telEnJeu(x, moi); }).join("");
-  h += telPreparation(moi);
+  h += telPhotos() + telPreparation(moi);
   if (!choixDuVote().length && !enPreparation() && !(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
     h += '<div class="carte tel-calme">Rien à décider pour l\'instant. La prochaine partie s\'ouvrira ici toute seule.</div>';
 
@@ -537,6 +540,7 @@ function demarrerTelephone(){
       });
       return;
     }
+    if (/^(photo|album)-/.test(type)){ clicAlbum(type); return; }
     if (type === "cat-ouvrir"){ ouvrirCatalogueTel(); return; }
     if (type === "cat-fermer"){ if (history.state && history.state.catalogue) history.back(); else fermerCatalogueTel(); return; }
     if (type === "cat-rayon" || type === "cat-console"){

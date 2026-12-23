@@ -87,6 +87,7 @@ const EXPORTS = [
   "enEquipes", "membres", "lesEquipes", "changerEquipes", "changerDEquipe", "partisansEquipe", "nomCamp", "podiumEquipes", "declarerJoue", "declarerSuit", "tvDuel", "faitsSaillants", "ouvrirDeclarations",
   "copies", "lireCopies", "copieAvant", "reprendreCopie", "archiverSoiree", "ecrireArchives", "momentDe",
   "lancerVote", "choixDuVote", "voter", "voixPour", "sansVoix", "meneurVote", "blocVote", "tvVote",
+  "pasReglage", "limitePhotos", "avecAlbum", "album", "jourDe", "parDate", "telPhotos", "tvPhotos", "grillePhotos", "tel", "appareilPossible",
   "PETITS", "totaux", "horsCourse", "toucherPetit", "lancerPetit", "rouvrirPetit", "changerPetit", "verdictPetit", "direPetit", "tuilesRegles",
   "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
@@ -988,6 +989,23 @@ groupe("On joue à quoi ?");
   egal("un petit jeu passe devant sans déclarations", [E.epreuves.map((x) => x.nom).slice(0, 2), jenga.statut], [["Dards", "Jenga"], "a_venir"]);
   geste("vote-lancer"); geste("statut", { "data-ep": catan.id, "data-val": "declarations" }); verifie("ouvrir un jeu clôt le vote", E.vote === null);
   egal("un vote abîmé ne casse rien", [A.etatDepuis({ vote: 3 }).vote, A.etatDepuis({ vote: { choix: ["a", "b"] } }).vote], [null, { choix: ["a", "b"], voix: {} }]);
+}
+
+/* ── L'album ────────────────────────────────────────────────────────── */
+groupe("L'album");
+{
+  const E = neuf(["Ariane", "Bruno"]), R = E.reglages, cran = (s) => { A.pasReglage(R, "photos", s); return A.limitePhotos(); };
+  egal("trente photos chacun, au départ", A.limitePhotos(), 30);
+  egal("Fred change par cinq, jusqu'à fermer l'album", [cran(1), cran(-1), (() => { for (let i = 0; i < 9; i++) cran(-1); return A.limitePhotos(); })(), cran(1)], [35, 30, 0, 5]);
+  egal("un réglage abîmé redonne trente", [undefined, "x", -3].map((v) => { R.photosMax = v; return A.limitePhotos(); }), [30, 30, 30]);
+  egal("une soirée d'avant l'album en a un", A.etatDepuis({ reglages: { gainPari: 3 } }).reglages.photosMax, 30);
+  egal("les façons de jouer n'y touchent pas", A.PROFILS.filter((p) => "photosMax" in p.reglages).length, 0);
+  verifie("sans relais, il n'y a pas d'album", !A.avecAlbum() && !/L'album/.test(A.tuilesRegles(true)));
+  const t = Date.now(); A.album.liste = [{ r: "A".repeat(24), j: "j0", t: t - 9e7, w: 4, h: 3 }, { r: "B".repeat(24), j: "zz", t, w: 3, h: 4 }];
+  egal("les plus récentes d'abord", A.parDate().map((p) => p.r[0]), ["B", "A"]);
+  verifie("rangées par jour, même quand l'auteur n'est plus là", (A.grillePhotos().match(/jour-album/g) || []).length === 2 && A.jourDe(t) === "aujourd'hui");
+  A.tel.moi = "j0"; A.album.max = 0; A.album.liste = []; verifie("album fermé et vide : rien sur le téléphone", A.telPhotos() === ""); A.album.max = 30; A.tel.moi = null;
+  verifie("sans HTTPS, c'est l'appareil du téléphone", !A.appareilPossible());
 }
 
 /* ── Sauvegardes ────────────────────────────────────────────────────── */

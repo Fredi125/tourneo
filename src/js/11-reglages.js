@@ -24,6 +24,7 @@ function pasReglage(R, k, sens){
     case "pari":    R.gainPari = borne((Number(R.gainPari) || 0) + sens, 1, 20); break;
     case "fin":     R.aveugleDernieres = borne((Number(R.aveugleDernieres) || 1) + sens, 1, 5); break;
     case "equipe":  R.plafondPartenaires = borne((Number(R.plafondPartenaires) || 1) + sens, 1, 8); break;
+    case "photos":  R.photosMax = borne(limitePhotos() + 5*sens, 0, 200); break;
     case "places":
       places = borne(places + sens, 1, SANS_LIMITE);
       R.capaciteActive = places < SANS_LIMITE;
@@ -117,6 +118,10 @@ function tuilesRegles(ouvert){
       '</b><span>le perdant</span></div></div>',
     "Et au jeu du perdant, "+signe(PETITS.perdant.autres)+" aux autres", "");
 
+  if (avecAlbum()) h += tuile("photos"+(limitePhotos() ? "" : " eteint"), "L'album",
+    '<div class="echange pellicule">'+APPAREIL+'<b class="chiffre">'+limitePhotos()+'</b></div>', limitePhotos() ? "Photos chacun, à partager" : "Pas de photos",
+    pas("photos", "Par personne", limitePhotos()));
+
   h += tuile("fin", "La fin",
     '<div class="jeux-fin">'+points(5, 5 - fin || -1)+'</div>',
     fin ? (fin > 1 ? "Classement caché, "+fin+" derniers jeux" : "Classement caché au dernier jeu") : "Classement toujours visible",
@@ -128,7 +133,7 @@ function tuilesRegles(ouvert){
     '<div class="egalite"><b>À égalité</b><span>jeux gagnés</span><span>meilleure manche</span><span>jeux joués</span></div></section>';
   // Deux colonnes sous les barres. Un nombre impair laisserait un trou : la
   // dernière tuile prend alors toute la largeur.
-  var petites = 4 + (ouvert || R.plafondActif ? 1 : 0) + (ouvert || R.abstentionActive ? 1 : 0);
+  var petites = 4 + (avecAlbum() ? 1 : 0) + (ouvert || R.plafondActif ? 1 : 0) + (ouvert || R.abstentionActive ? 1 : 0);
   return '<div class="regles'+(ouvert ? ' ouvertes' : '')+(petites % 2 ? ' impair' : '')+'">'+h+'</div>';
 }
 function fmtPas(n){ return String(arrondiPropre(Number(n) || 0)).replace(".", ","); }

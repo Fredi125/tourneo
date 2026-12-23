@@ -72,10 +72,11 @@ function poserCopie(r){
   rendre();
 }
 
-function momentDe(t){
-  var d = new Date(t), jour = new Date(d).setHours(0,0,0,0), aujourdhui = new Date().setHours(0,0,0,0), ecart = Math.round((aujourdhui - jour) / 86400000);
-  return (ecart === 0 ? "d'aujourd'hui" : ecart === 1 ? "d'hier" : "du " + d.toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" })) + ", " + heureDe(d);
+function jourDe(t){
+  var d = new Date(t), ecart = Math.round((new Date().setHours(0,0,0,0) - new Date(t).setHours(0,0,0,0)) / 86400000);
+  return ecart === 0 ? "aujourd'hui" : ecart === 1 ? "hier" : d.toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" });
 }
+function momentDe(t){ var j = jourDe(t); return (/hui$|^hier$/.test(j) ? "d'" : "du ") + j + ", " + heureDe(new Date(t)); }
 function heureDe(d){ return d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2); }
 function listeCopies(){
   if (!copies.ouvert) return "";

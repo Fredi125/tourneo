@@ -38,17 +38,18 @@ function codeDe(jid){
 /* --- Ce qui bouge sans faire partie de la soirée -------------------------
    Présences et bravos ne comptent pour rien et ne se sauvegardent pas. La
    fenêtre miroir les lit au vol dans le stockage du navigateur. */
-var direct = { adresse:"", presents:[], bravos:{}, clameur:null };
+var direct = { adresse:"", presents:[], bravos:{}, clameur:null, album:[] };
 var lien = { etat:"attente", instance:null, v:-1, session:id(), adresses:[], port:"",
              publie:null, enCours:false, sale:false, ecoute:false };
 
 function etiqueterClameur(){ direct.clameur = { soiree:E.soiree, n:clameurSoiree() }; }
 function diffuserDirect(){
   etiqueterClameur();
+  direct.album = dernieresPhotos(5);
   Stockage.ecrire(CLE_DIRECT, JSON.stringify(direct));
 }
 function lireDirect(){
-  try { direct = Object.assign({ adresse:"", presents:[], bravos:{}, clameur:null }, JSON.parse(Stockage.lire(CLE_DIRECT) || "{}")); }
+  try { direct = Object.assign({ adresse:"", presents:[], bravos:{}, clameur:null, album:[] }, JSON.parse(Stockage.lire(CLE_DIRECT) || "{}")); }
   catch(e){}
 }
 function choisirAdresse(){
@@ -57,6 +58,8 @@ function choisirAdresse(){
   var a = lien.adresses.indexOf(voulue) !== -1 ? voulue : (lien.adresses[0] || "");
   direct.adresse = a ? "http://" + a + ":" + lien.port : "";
 }
+// Ce qui, en changeant, demande de redessiner la télé. Les bravos bougent sur place.
+function traitsDirects(){ return direct.adresse + direct.presents.join() + (direct.album || []).map(function(p){ return p.r; }).join(); }
 function estConnecte(jid){ return direct.presents.indexOf(jid) !== -1; }
 function urlJoueur(jid){ return direct.adresse ? direct.adresse + "/#j=" + codeDe(jid) : ""; }
 
@@ -84,7 +87,7 @@ function publier(prise){
   bravosPublies = JSON.stringify(direct.bravos);
   etiqueterClameur();
   envoyer(Object.assign({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur },
-                          refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon } : null),
+                          album:{ soiree:E.soiree, max:limitePhotos() }, refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon } : null),
           function(r){ lien.publie = empreinte; if (jalon) lien.jalon = false; if (imagesRecues(paquet, r.manque)) lien.sale = true; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
 }
 function envoyer(corps, fait){
@@ -161,6 +164,7 @@ function recevoir(r){
   if (LIGNE && recevoirFile(r.file || [], r.instance)) bouge = true;
 
   rapatrierPortraits();
+  if (r.a !== undefined && r.a !== album.v) chargerAlbum();
   if (bouge){
     Stockage.ecrire(CLE, JSON.stringify(E));   // la fenêtre miroir n'attend pas la minuterie
     publier();

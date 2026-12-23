@@ -48,7 +48,7 @@ met le site à jour.
 | Où | Quoi |
 |---|---|
 | `/opt/tourneo` | les trois dernières versions du code |
-| `/var/lib/tourneo` | la soirée, ses copies de sûreté et la clé de l'organisateur, lisibles par `tourneo` seulement |
+| `/var/lib/tourneo` | la soirée, ses copies de sûreté, l'album photo (1,5 Go au plus) et la clé de l'organisateur, lisibles par `tourneo` seulement |
 | `/etc/tourneo.conf` | domaine, port, branche |
 | `/etc/nginx/sites-available/<domaine>` | le site |
 | `tourneo.service`, `tourneo-deploiement.timer` | le relais, et la minuterie qui regarde GitHub |

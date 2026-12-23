@@ -24,7 +24,7 @@ if (TELEPHONE){
   document.getElementById("code-grand").addEventListener("click", function(e){ if (e.target === this) fermerCode(); });
   document.addEventListener("keydown", function(e){
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); annuler(); return; }
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" || couches.length) return;
     if (document.getElementById("code-grand").classList.contains("actif")){ fermerCode(); return; }
     if (document.getElementById("recap").classList.contains("actif"))
       document.getElementById("recap").classList.remove("actif");
@@ -60,9 +60,9 @@ document.addEventListener("keydown", function(e){
 window.addEventListener("storage", function(e){
   if (TELEPHONE) return;
   if (MIROIR && e.key === CLE_DIRECT){
-    var avant = direct.adresse + direct.presents.join();
+    var avant = traitsDirects();
     lireDirect();
-    if (avant !== direct.adresse + direct.presents.join()) rendreTV(); else majBravos();
+    if (avant !== traitsDirects()) rendreTV(); else majBravos();
     return;
   }
   if (e.key === CLE_IMAGES){ images = null; if (MIROIR) rendreTV(); return; }

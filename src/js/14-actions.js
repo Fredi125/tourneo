@@ -412,6 +412,7 @@ function traiterClic(a, b){
       ecrireArchives(arch);
       break;
 
+    case "photo-choisir": case "photo-renvoyer": case "album-vider": clicAlbum(a); return;
     case "copies": ouvrirCopies(); break;
     case "copie-reprendre": reprendreCopie(b.getAttribute("data-q")); return;
     case "exporte": exporter(); return;

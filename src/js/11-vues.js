@@ -250,7 +250,9 @@ function vueClassement(){
   var h = '<div class="segments">'+
     '<button data-act="onglet-rang" data-v="soir" aria-pressed="'+(ongletRang==="soir")+'">Ce soir</button>'+
     '<button data-act="onglet-rang" data-v="moyenne" aria-pressed="'+(ongletRang==="moyenne")+'">À la moyenne</button>'+
-    '<button data-act="onglet-rang" data-v="ligue" aria-pressed="'+(ongletRang==="ligue")+'">La ligue</button></div>';
+    '<button data-act="onglet-rang" data-v="ligue" aria-pressed="'+(ongletRang==="ligue")+'">La ligue</button>'+
+    (avecAlbum() ? '<button data-act="onglet-rang" data-v="photos" aria-pressed="'+(ongletRang==="photos")+'">Photos</button>' : '')+'</div>';
+  if (ongletRang === "photos" && avecAlbum()) return h + vuePhotos();
   if (ongletRang === "ligue") return h + vueLigue();
   if (ongletRang === "moyenne") return h + vueMoyenne();
   return h + vueCeSoir();

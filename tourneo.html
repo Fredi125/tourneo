@@ -61,6 +61,13 @@
   --equipe-2:#2A8F5E;
   --equipe-3:#CC6414;
 
+  --app-noir:#14100E;       /* l'appareil photo : noir, cuir, chrome, laiton */
+  --app-cuir:#4A2F24;
+  --app-chrome:#DAD6CC;
+  --app-ombre:#8D877B;
+  --app-laiton:#B98A3E;
+  --app-ivoire:#F6EFE0;
+
   --or:#E8B130;             /* les trois médailles : des aplats, */
   --argent:#BCC4CF;         /* jamais une couleur de texte */
   --bronze:#C98D5C;
@@ -408,7 +415,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .facon.actif .rond{background:var(--encre);color:var(--sur-encre)} .facon.actif b{color:var(--encre)}
 .tete-regles{margin:24px 0 10px;align-items:center} .tete-regles .titre{margin:0}
 
-.regles{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:8px}
+.regles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-bottom:8px}
 .regles.impair .fin{grid-column:1/-1}
 @media (max-width:599px){.regles.ouvertes{grid-template-columns:1fr}}
 .regle{--ton:var(--encre);display:flex;flex-direction:column;align-items:center;padding:16px 16px 15px;border-radius:18px;text-align:center;
@@ -418,7 +425,7 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .regle h3{margin:0;font-size:1.02rem;font-weight:800;letter-spacing:-.02em;color:var(--ton)}
 .regle p{margin:6px 0 0;font-size:.87rem;color:var(--sourdine);line-height:1.35}
 .regle.eteint{--ton:var(--sourdine)} .regle.eteint .dessin{opacity:.5}
-.dessin{flex:1;display:grid;place-items:center;min-height:86px;width:100%;color:var(--ton)}
+.dessin{flex:1;display:grid;grid-template-columns:minmax(0,100%);place-items:center;min-height:86px;width:100%;color:var(--ton)}
 .barres{display:flex;align-items:flex-end;justify-content:center;gap:clamp(9px,3vw,20px);padding-top:8px}
 .barres div{display:flex;flex-direction:column;align-items:center;gap:5px;width:46px}
 .barres i{width:100%;border-radius:9px 9px 3px 3px;background:var(--joue);transition:height .2s ease}
@@ -433,11 +440,12 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .regle.passe-tour{--ton:var(--sourdine)}
 .petits{display:flex;align-items:flex-end;justify-content:center;gap:clamp(16px,6vw,34px)} .petits div{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--joue)}
 .petits b{font-size:2.1rem;font-weight:800;letter-spacing:-.04em;line-height:1} .petits span{font-size:.76rem;color:var(--sourdine)} .petits .malus{color:var(--alerte)}
+@media (max-width:340px){.petits{gap:9px} .petits span{font-size:.7rem} .petits b{font-size:1.8rem}}
 .demi{display:flex;align-items:center;gap:14px} .demi b{font-size:2.3rem;font-weight:800;letter-spacing:-.04em;line-height:1}
 .demi i{display:flex;align-items:flex-end;width:34px;height:58px;border-radius:9px 9px 3px 3px;overflow:hidden;background:var(--surface2)}
 .demi u{width:100%;height:50%;background:var(--sourdine)}
-.jeux-fin{display:flex;gap:7px}
-.jeux-fin i{width:27px;height:35px;border-radius:6px;background:var(--encre)}
+.jeux-fin{display:flex;max-width:100%;gap:clamp(4px,1.6vw,7px)}
+.jeux-fin i{flex:0 1 27px;min-width:0;width:27px;height:35px;border-radius:6px;background:var(--encre)}
 .jeux-fin i.creux{background:repeating-linear-gradient(45deg,var(--encre-pale) 0 4px,var(--surface) 4px 8px);border:1px solid var(--encre-pale)}
 
 .boutons{width:100%;display:flex;flex-direction:column;margin-top:13px;border-top:1px solid var(--ligne-douce)}
@@ -695,6 +703,87 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .presence.la{color:var(--joue);font-weight:650}
 .presence.la::before{background:var(--joue);border-color:var(--joue)}
 
+/* --- L'album -------------------------------------------------------------- */
+.grille-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px} @media (min-width:700px){.grille-photos{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}}
+.vignette{position:relative;display:block;width:100%;aspect-ratio:1;padding:0;border-radius:12px;overflow:hidden;background:var(--surface2)}
+.vignette img{display:block;width:100%;height:100%;object-fit:cover} .vignette:active{transform:scale(.97)}
+.vignette .jeton{position:absolute;left:6px;bottom:6px;width:28px;height:28px;font-size:.66rem;box-shadow:0 0 0 2px var(--surface)}
+.jour-album{margin:18px 2px 9px;font-size:.92rem;font-weight:750} .jour-album::first-letter{text-transform:uppercase}
+.apercus-photos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.envoi-photos{margin-top:12px;font-size:.88rem;font-weight:650} .envoi-photos i{display:block;height:7px;margin-top:7px;border-radius:9px;overflow:hidden;background:var(--surface2)}
+.envoi-photos u{display:block;height:100%;border-radius:9px;background:var(--encre);transition:width .25s ease}
+.envoi-rate{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0}
+.tete-album{gap:12px;margin-bottom:12px} .tete-album h1{flex:1;margin:0;font-size:1.5rem;letter-spacing:-.03em}
+.actions-album{gap:8px;flex-wrap:wrap} .actions-album .btn{flex:1 1 auto}
+a.btn{text-decoration:none}
+.tel-photo{flex:0 0 auto;width:54px;height:54px;margin-left:auto;border-radius:50%;display:grid;place-items:center;background:var(--encre);color:var(--sur-encre)}
+.tel-photo svg{width:26px;height:26px} .tel-photo:active{transform:scale(.94)} .tel-tete .tel-qui{min-width:0}
+.tel-choix.photo{background:var(--encre);border-color:var(--encre);color:var(--sur-encre)} .tel-choix.photo .t span{color:var(--lueur)} .tel-choix.photo svg{width:28px;height:28px}
+.pellicule svg{width:40px;height:40px}
+.tv-photos{flex:1;min-height:0;display:grid;gap:1.2vh;grid-template-columns:2fr 1fr 1fr;grid-template-rows:1fr 1fr}
+.tv-photos figure{position:relative;margin:0;min-width:0;min-height:0;border-radius:clamp(12px,1.4vw,22px);overflow:hidden;background:var(--surface2)}
+.tv-photos figure>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .tv-photos figure:first-child{grid-row:1/3}
+.tv-photos figcaption{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:99px;background:var(--surface);font-weight:700;font-size:clamp(.8rem,1.3vw,1.2rem)}
+.tv-photos.n1{grid-template-columns:1fr} .tv-photos.n1 figure>img{object-fit:contain} .tv-photos.n2{grid-template-columns:1fr 1fr} .tv-photos.n2 figure{grid-row:1/3} .tv-photos.n3{grid-template-columns:2fr 1fr}
+.tv-photos.n4 figure:last-child{grid-column:2/4}
+
+#visionneuse{position:fixed;inset:0;z-index:150;display:none;flex-direction:column;background:var(--app-noir)}
+#visionneuse.actif{display:flex}
+#visionneuse .btn[hidden]{display:none}
+.piste{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain} .piste::-webkit-scrollbar{display:none}
+.piste figure{position:relative;flex:0 0 100%;margin:0;scroll-snap-align:center;scroll-snap-stop:always;min-width:0;min-height:0;overflow:hidden}
+.piste img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#visionneuse .bas{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+.legende{flex:1 1 130px;display:flex;align-items:center;gap:8px;color:var(--sur-encre);font-size:.92rem;min-width:0} .legende span:last-child{color:var(--sur-nuit)}
+.legende .jeton{width:32px;height:32px;font-size:.72rem;flex:0 0 auto} .legende .jeton i{color:inherit}
+@media (max-width:520px){#visionneuse .legende{flex-basis:100%} #visionneuse .bas .btn{flex:1}}
+.tourne{position:absolute;top:50%;width:50px;height:50px;border-radius:50%;font-size:1.7rem;padding:0;transform:translateY(-50%)} .tourne:active{transform:translateY(-50%) scale(.95)}
+.tourne.avant{left:14px} .tourne.apres{right:14px} @media (hover:none){.tourne{display:none}}
+
+/* --- Le vieil appareil ------------------------------------------------------ */
+.appareil-ouvert{overflow:hidden}
+#appareil{position:fixed;inset:0;z-index:140;display:none;background:var(--app-noir);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#appareil.actif{display:block}
+.boitier{height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto}
+.capot{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 14px;color:var(--app-noir);
+  background:linear-gradient(180deg,var(--app-chrome),color-mix(in srgb,var(--app-chrome) 72%,var(--app-ombre)) 62%,var(--app-ombre));
+  border-bottom:3px solid var(--app-noir);box-shadow:inset 0 1px 0 var(--app-ivoire),inset 0 -5px 7px -4px var(--app-noir)}
+.ap-rond{width:var(--tap);height:var(--tap);border-radius:50%;font-weight:800;color:var(--app-ivoire);background:radial-gradient(circle at 36% 30%,color-mix(in srgb,var(--app-noir) 62%,var(--app-chrome)),var(--app-noir) 72%);box-shadow:0 0 0 3px var(--app-ombre),0 0 0 4px var(--app-noir)}
+.ap-flash{width:66px;height:var(--tap);padding:5px;border-radius:9px;background:var(--app-noir);box-shadow:inset 0 0 0 2px var(--app-ombre)}
+.ap-flash i{display:block;height:100%;border-radius:5px;background:repeating-linear-gradient(90deg,var(--app-ombre) 0 3px,color-mix(in srgb,var(--app-chrome) 82%,var(--app-ombre)) 3px 6px)}
+.ap-flash[aria-pressed="true"] i{background:radial-gradient(circle at 50% 50%,var(--app-ivoire) 20%,var(--or) 130%);box-shadow:0 0 18px 3px var(--app-ivoire)} .ap-flash:disabled{opacity:.45}
+.ap-marque{flex:1;text-align:center;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;font-size:1.32rem;letter-spacing:.01em;text-shadow:0 1px 0 var(--app-ivoire)}
+.ap-compteur{flex:0 0 auto;width:62px;height:62px;border-radius:50%;display:grid;place-content:center;text-align:center;line-height:1;background:radial-gradient(circle at 42% 34%,var(--app-ivoire) 55%,color-mix(in srgb,var(--app-ivoire) 70%,var(--app-ombre)));
+  box-shadow:0 0 0 3px var(--app-laiton),0 0 0 5px var(--app-noir),inset 0 2px 5px color-mix(in srgb,var(--app-noir) 45%,transparent)}
+.ap-compteur b{font-family:Georgia,"Times New Roman",serif;font-size:1.55rem} .ap-compteur small{font-size:.6rem;font-weight:700}
+.ap-cuir,.ap-socle{background-color:var(--app-cuir);background-image:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--app-cuir) 78%,var(--app-ivoire)) 0 1px,transparent 1.6px),radial-gradient(circle at 70% 70%,color-mix(in srgb,var(--app-cuir) 55%,var(--app-noir)) 0 1.4px,transparent 2px);background-size:7px 7px,9px 9px}
+.ap-cuir{flex:1;min-height:0;display:grid;place-items:center;padding:22px;container-type:size}
+.ap-fenetre{position:relative;aspect-ratio:3/4;width:min(100cqw,75cqh);overflow:hidden;border-radius:20px;background:var(--app-noir);
+  box-shadow:0 0 0 3px var(--app-laiton),0 0 0 10px var(--app-noir),0 0 0 12px var(--app-ombre),0 10px 22px 8px color-mix(in srgb,var(--app-noir) 60%,transparent)}
+.ap-fenetre video{display:block;width:100%;height:100%;object-fit:cover} .miroir-video{transform:scaleX(-1)}
+.ap-verre,.ap-reperes,.ap-rideau{position:absolute;inset:0;pointer-events:none}
+.ap-verre{border-radius:inherit;box-shadow:inset 0 0 34px 8px color-mix(in srgb,var(--app-noir) 62%,transparent),inset 0 2px 3px color-mix(in srgb,var(--app-ivoire) 40%,transparent)}
+.ap-reperes{inset:7%;--c:color-mix(in srgb,var(--app-ivoire) 85%,transparent);background:linear-gradient(var(--c),var(--c)) 0 0/26px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 26px,linear-gradient(var(--c),var(--c)) 100% 0/26px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 26px,
+  linear-gradient(var(--c),var(--c)) 0 100%/26px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 26px,linear-gradient(var(--c),var(--c)) 100% 100%/26px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 26px;background-repeat:no-repeat}
+.ap-rideau{background:var(--app-noir);opacity:0} .clic .ap-rideau{animation:rideau .34s ease-out} @keyframes rideau{0%,38%{opacity:1}100%{opacity:0}}
+.ecran-flash .capot,.ecran-flash .ap-cuir,.ecran-flash .ap-socle{background:var(--app-ivoire)} .ecran-flash .ap-verre{box-shadow:inset 0 0 0 40px var(--app-ivoire)}
+.ap-mot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px;text-align:center;color:var(--app-ivoire);background:var(--app-noir)} .ap-mot[hidden]{display:none} .ap-mot p{margin:0;line-height:1.45}
+.ap-socle{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:14px 24px calc(20px + env(safe-area-inset-bottom));border-top:2px solid var(--app-noir);box-shadow:inset 0 2px 0 color-mix(in srgb,var(--app-ivoire) 16%,transparent)}
+.ap-declic{width:88px;height:88px;padding:9px;border-radius:50%;background:conic-gradient(from 20deg,var(--app-chrome),var(--app-ombre),var(--app-ivoire),var(--app-ombre),var(--app-chrome));box-shadow:0 0 0 3px var(--app-noir),0 6px 12px var(--app-noir)}
+.ap-declic i{display:block;height:100%;border-radius:50%;background:radial-gradient(circle at 38% 30%,color-mix(in srgb,var(--alerte) 62%,var(--app-ivoire)),var(--alerte) 58%,color-mix(in srgb,var(--alerte) 60%,var(--app-noir)));transition:transform .08s}
+.ap-declic:active i{transform:scale(.9)} .ap-declic:disabled i{background:var(--app-ombre)}
+.ap-derniere,.ap-molette{width:62px;height:62px;padding:0}
+.ap-derniere{border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--app-noir) 60%,transparent);box-shadow:0 0 0 4px var(--app-ivoire),0 4px 9px 3px var(--app-noir);transform:rotate(-4deg)} .ap-derniere:disabled{opacity:.35} .ap-derniere img{display:block;width:100%;height:100%;object-fit:cover}
+.ap-molette{position:relative;display:grid;place-items:center;color:var(--app-noir)} .ap-molette svg{position:relative}
+.ap-molette i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,var(--app-chrome) 57%,transparent 58%),repeating-conic-gradient(var(--app-noir) 0 5deg,var(--app-chrome) 5deg 10deg);box-shadow:0 0 0 2px var(--app-noir),0 5px 10px var(--app-noir);transition:transform .35s ease}
+.finie .ap-compteur b{color:var(--alerte)}
+@media (orientation:landscape) and (max-height:560px){
+  .boitier{max-width:none;flex-direction:row} .capot{flex-direction:column;padding:12px 12px 12px calc(12px + env(safe-area-inset-left));border-bottom:none;border-right:3px solid var(--app-noir)}
+  .ap-marque{writing-mode:vertical-rl;transform:rotate(180deg);font-size:1.1rem} .ap-fenetre{aspect-ratio:4/3;width:min(100cqw,133cqh)}
+  .ap-socle{flex-direction:column-reverse;padding:18px calc(20px + env(safe-area-inset-right)) 18px 18px;border-top:none;border-left:2px solid var(--app-noir)}
+}
+@media (prefers-reduced-motion:reduce){.clic .ap-rideau{animation:none} .ap-molette i{transition:none}}
+
 #code-grand{position:fixed;inset:0;z-index:130;background:color-mix(in srgb,var(--fond) 96%,transparent);display:none;
   flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;overflow:auto}
 #code-grand.actif{display:flex}
@@ -872,7 +961,7 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-propose .t .apport{color:var(--joue)} .tel-propose .t .apport.manque{color:var(--alerte)}
 .tel-deux{display:flex;flex-wrap:wrap;gap:9px;width:100%} .tel-deux .tel-envie{flex:1 1 130px}
 .tel-etiquette{display:block;margin-bottom:9px;font-size:.82rem;font-weight:650}
-.tel-couleurs{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.tel-couleurs{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--tap),1fr));gap:9px}
 .tel-couleurs button{aspect-ratio:1;min-height:var(--tap);border-radius:50%;justify-self:center}
 .tel-couleurs button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--texte)}
 .tel-message{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;max-width:528px;margin:0 auto;
@@ -1406,6 +1495,7 @@ function reglagesDefaut(){
     affiliationObligatoire: true,
     parisActifs: true, gainPari: 3,
     abstentionActive: true,
+    photosMax: 30,        // par personne et par soirée ; 0 ferme l'album
     aveugleActif: false, aveugleDernieres: 2,
     chronoActif: false
   };
@@ -4426,6 +4516,7 @@ function pasReglage(R, k, sens){
     case "pari":    R.gainPari = borne((Number(R.gainPari) || 0) + sens, 1, 20); break;
     case "fin":     R.aveugleDernieres = borne((Number(R.aveugleDernieres) || 1) + sens, 1, 5); break;
     case "equipe":  R.plafondPartenaires = borne((Number(R.plafondPartenaires) || 1) + sens, 1, 8); break;
+    case "photos":  R.photosMax = borne(limitePhotos() + 5*sens, 0, 200); break;
     case "places":
       places = borne(places + sens, 1, SANS_LIMITE);
       R.capaciteActive = places < SANS_LIMITE;
@@ -4519,6 +4610,10 @@ function tuilesRegles(ouvert){
       '</b><span>le perdant</span></div></div>',
     "Et au jeu du perdant, "+signe(PETITS.perdant.autres)+" aux autres", "");
 
+  if (avecAlbum()) h += tuile("photos"+(limitePhotos() ? "" : " eteint"), "L'album",
+    '<div class="echange pellicule">'+APPAREIL+'<b class="chiffre">'+limitePhotos()+'</b></div>', limitePhotos() ? "Photos chacun, à partager" : "Pas de photos",
+    pas("photos", "Par personne", limitePhotos()));
+
   h += tuile("fin", "La fin",
     '<div class="jeux-fin">'+points(5, 5 - fin || -1)+'</div>',
     fin ? (fin > 1 ? "Classement caché, "+fin+" derniers jeux" : "Classement caché au dernier jeu") : "Classement toujours visible",
@@ -4530,7 +4625,7 @@ function tuilesRegles(ouvert){
     '<div class="egalite"><b>À égalité</b><span>jeux gagnés</span><span>meilleure manche</span><span>jeux joués</span></div></section>';
   // Deux colonnes sous les barres. Un nombre impair laisserait un trou : la
   // dernière tuile prend alors toute la largeur.
-  var petites = 4 + (ouvert || R.plafondActif ? 1 : 0) + (ouvert || R.abstentionActive ? 1 : 0);
+  var petites = 4 + (avecAlbum() ? 1 : 0) + (ouvert || R.plafondActif ? 1 : 0) + (ouvert || R.abstentionActive ? 1 : 0);
   return '<div class="regles'+(ouvert ? ' ouvertes' : '')+(petites % 2 ? ' impair' : '')+'">'+h+'</div>';
 }
 function fmtPas(n){ return String(arrondiPropre(Number(n) || 0)).replace(".", ","); }
@@ -4802,7 +4897,9 @@ function vueClassement(){
   var h = '<div class="segments">'+
     '<button data-act="onglet-rang" data-v="soir" aria-pressed="'+(ongletRang==="soir")+'">Ce soir</button>'+
     '<button data-act="onglet-rang" data-v="moyenne" aria-pressed="'+(ongletRang==="moyenne")+'">À la moyenne</button>'+
-    '<button data-act="onglet-rang" data-v="ligue" aria-pressed="'+(ongletRang==="ligue")+'">La ligue</button></div>';
+    '<button data-act="onglet-rang" data-v="ligue" aria-pressed="'+(ongletRang==="ligue")+'">La ligue</button>'+
+    (avecAlbum() ? '<button data-act="onglet-rang" data-v="photos" aria-pressed="'+(ongletRang==="photos")+'">Photos</button>' : '')+'</div>';
+  if (ongletRang === "photos" && avecAlbum()) return h + vuePhotos();
   if (ongletRang === "ligue") return h + vueLigue();
   if (ongletRang === "moyenne") return h + vueMoyenne();
   return h + vueCeSoir();
@@ -5471,6 +5568,7 @@ function panneauxDisponibles(){
   p.push({ id:"classement", lib: estAveugle() ? "Classement scellé" : "Classement général" });
   var v = epreuveVedette();
   if (v) p.push({ id:"derniere", lib:v.nom, ep:v });
+  if (dernieresPhotos(1).length) p.push({ id:"photos", lib:"Nos photos" });
   if (E.epreuves.length) p.push({ id:"jeux", lib:"Le tableau des jeux" });
   if (Object.keys(pairesAlliance()).length) p.push({ id:"alliances", lib:"Le réseau d'alliances" });
   if (faitsSaillants().length) p.push({ id:"saillants", lib:"Faits saillants" });
@@ -5520,6 +5618,7 @@ function rendreTV(choisi){
   else if (p.id === "codes")      corps.innerHTML = tvCodes();
   else if (p.id === "classement") corps.innerHTML = tvClassement();
   else if (p.id === "derniere")   corps.innerHTML = tvDerniere(p.ep);
+  else if (p.id === "photos")     corps.innerHTML = tvPhotos();
   else if (p.id === "jeux")       corps.innerHTML = tvJeux();
   else if (p.id === "alliances")  corps.innerHTML = tvAlliances();
   else                            corps.innerHTML = tvSaillants();
@@ -6686,6 +6785,7 @@ function traiterClic(a, b){
       ecrireArchives(arch);
       break;
 
+    case "photo-choisir": case "photo-renvoyer": case "album-vider": clicAlbum(a); return;
     case "copies": ouvrirCopies(); break;
     case "copie-reprendre": reprendreCopie(b.getAttribute("data-q")); return;
     case "exporte": exporter(); return;
@@ -6845,6 +6945,428 @@ function chargerExemple(){
   E.onglet = "tournoi";
   rendre();
 }
+
+/* ==========================================================================
+   13 sexies. L'ALBUM
+   Les photos de la soirée, prises ou choisies au téléphone, vues par toute la
+   gang et téléchargeables par tous. Elles vivent au relais, hors de la soirée :
+   ni l'annulation ni l'écran principal n'y touchent, et une photo part même
+   quand cet écran est fermé. Sans relais, il n'y a pas d'album.
+   L'appareil qui envoie réduit lui-même la photo. Redessinée, elle perd aussi
+   l'endroit où elle a été prise, que le téléphone y cachait.
+   ========================================================================== */
+var COTE_PHOTO = 2048, COTE_VIGNETTE = 480;
+var album = { liste:[], v:-1, vu:-1, max:30, billet:"", soiree:"", garde:true, charge:false, encore:false,
+              file:[], total:0, faits:0, envoi:false, echecs:[], defile:0 };
+
+function avecAlbum(){ return !!SERVEUR; }
+function limitePhotos(){ var n = Number(E.reglages.photosMax); return isFinite(n) && n >= 0 ? n : 30; }
+
+/* --- Le lire ---------------------------------------------------------------- */
+function chargerAlbum(){
+  if (album.charge){ album.encore = true; return; }
+  album.charge = true;
+  appel(TELEPHONE ? "/api/joueur/album?code=" + CODE_JOUEUR : "/api/hote/album").then(function(r){
+    if (!r.ok) return;
+    album.v = r.v; album.max = r.max; album.billet = r.billet; album.soiree = r.soiree; album.garde = r.garde;
+    album.liste = r.photos;
+    if (!album.envoi) app.apercu = "";       // la vraie est arrivée
+    majAppareil();
+    if (HOTE) diffuserDirect();
+    rendreDoux();
+  }).catch(function(){}).then(function(){
+    album.charge = false;
+    if (album.encore){ album.encore = false; chargerAlbum(); }
+  });
+}
+function parDate(){ return album.liste.slice().sort(function(a, b){ return b.t - a.t; }); }
+// Les dernières arrivées, pour la télé. La fenêtre miroir les reçoit toutes
+// faites : elle n'a pas la clé pour les demander.
+function dernieresPhotos(n){ return MIROIR ? (direct.album || []).slice(0, n) : album.liste.slice(-n).reverse(); }
+function adressePhoto(r, sorte){ return "/api/photo/" + r + (sorte || ""); }
+function mesPhotos(){ return album.liste.filter(function(p){ return p.j === tel.moi && p.s === album.soiree; }).length; }
+function posesRestantes(){ return TELEPHONE ? Math.max(0, album.max - mesPhotos() - album.file.length - (album.envoi ? 1 : 0)) : Infinity; }
+
+/* --- Envoyer ----------------------------------------------------------------
+   Une à la fois : douze photos d'un coup sur un Wi-Fi de salon s'étoufferaient.
+   Celles qui n'ont pas passé restent ici, à renvoyer d'un doigt : une photo
+   prise dans Tourneo n'existe nulle part ailleurs. */
+function reduirePhoto(source, w, h){
+  function jpeg(cote, qualite){
+    var k = Math.min(1, cote / Math.max(w, h)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    var x = c.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.fillStyle = jetonCSS("--surface", "white"); x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(source, 0, 0, c.width, c.height);
+    return { d:c.toDataURL("image/jpeg", qualite), w:c.width, h:c.height };
+  }
+  var p = jpeg(COTE_PHOTO, .86);
+  if (p.d.length > 3000000) p = jpeg(COTE_PHOTO, .7);
+  return { photo:p.d, mini:jpeg(COTE_VIGNETTE, .78).d, w:p.w, h:p.h };
+}
+function lirePhoto(f, fait){
+  var u = URL.createObjectURL(f), im = new Image();
+  im.onload = function(){
+    var p = null;
+    try { p = reduirePhoto(im, im.naturalWidth, im.naturalHeight); p.prise = f.lastModified || Date.now(); } catch(e){}
+    URL.revokeObjectURL(u); fait(p);
+  };
+  im.onerror = function(){ URL.revokeObjectURL(u); fait(null); };
+  im.src = u;
+}
+// `lot` : des fichiers, ou des photos déjà prêtes qui sortent de l'appareil.
+function envoyerPhotos(lot){
+  lot = Array.prototype.slice.call(lot);
+  var place = posesRestantes(), trop = lot.length > place;
+  if (trop) lot = lot.slice(0, place);
+  if (trop) direAlbum(place ? "Il te restait "+pluriel(place, "pose")+" : seules les premières partent." : "Ta pellicule est finie. Retire une de tes photos pour faire de la place.");
+  if (!lot.length){ rendreDoux(); return; }
+  if (!album.envoi){ album.total = album.faits = 0; }
+  album.total += lot.length; album.file = album.file.concat(lot);
+  if (!album.envoi) photoSuivante();
+  rendreDoux();
+}
+function photoSuivante(){
+  var f = album.file.shift();
+  if (!f){
+    album.envoi = false;
+    if (album.faits && !album.echecs.length) direAlbum(album.faits > 1 ? "Tes "+album.faits+" photos sont dans l'album." : "Ta photo est dans l'album.", true);
+    chargerAlbum(); majAppareil(); rendreDoux();
+    return;
+  }
+  album.envoi = true;
+  if (!f.photo) lirePhoto(f, function(p){
+    if (p) partir(p); else { album.total--; direAlbum("Une des photos ne s'ouvre pas."); photoSuivante(); } });
+  else partir(f);
+}
+function partir(p){
+  p.essais = (p.essais || 0) + 1;
+  appel(TELEPHONE ? "/api/joueur/photo?code=" + CODE_JOUEUR : "/api/hote/photo", p).then(function(r){
+    if (!r.ok){
+      album.file = []; album.envoi = false; direAlbum(r.texte || "Cette photo n'a pas passé.");
+      chargerAlbum(); majAppareil(); rendreDoux(); return;
+    }
+    album.faits++;
+    rendreDoux(); photoSuivante();
+  }).catch(function(){
+    if (p.essais < 3){ setTimeout(function(){ partir(p); }, 1200 * p.essais); return; }
+    p.essais = 0; album.echecs.push(p);
+    photoSuivante();
+  });
+}
+function direAlbum(texte, bon){ if (TELEPHONE) annoncer(texte, bon); else album.message = texte; }
+function suiviEnvoi(attr){
+  if (album.envoi) return '<div class="envoi-photos" role="status"><span>On envoie '+Math.min(album.faits + 1, album.total)+' sur '+album.total+'&hellip;</span><i><u style="width:'+Math.round(album.faits / album.total * 100)+'%"></u></i></div>';
+  return !album.echecs.length ? "" : '<div class="avis grave envoi-rate">'+(album.echecs.length > 1 ? album.echecs.length+" photos n'ont pas passé." : "Une photo n'a pas passé.")+
+    ' <button class="btn mini" '+attr+'="photo-renvoyer">Renvoyer</button></div>';
+}
+/* Le champ vit hors de la page, comme celui des portraits. `prendre` ouvre la
+   caméra du téléphone, sinon on choisit autant de photos qu'on veut. */
+function choisirPhotos(prendre){
+  var c = document.getElementById("champ-album");
+  if (c) c.remove();
+  c = document.createElement("input");
+  c.type = "file"; c.accept = "image/*"; c.hidden = true; c.id = "champ-album";
+  if (prendre) c.setAttribute("capture", "environment"); else c.multiple = true;
+  c.addEventListener("change", function(){ if (c.files.length) envoyerPhotos(c.files); });
+  document.body.appendChild(c);
+  c.click();
+}
+function clicAlbum(quoi){
+  if (quoi === "photo-prendre") prendrePhoto();
+  else if (quoi === "photo-choisir") choisirPhotos();
+  else if (quoi === "photo-renvoyer"){ var l = album.echecs; album.echecs = []; album.total = album.faits = 0; album.file = album.file.concat(l); album.total = l.length; if (!album.envoi) photoSuivante(); rendreDoux(); }
+  else if (quoi === "album-ouvrir") ouvrirAlbumTel();
+  else if (quoi === "album-fermer") depiler();
+  else if (quoi === "album-vider"){
+    if (!confirm("Vider l'album ?\n\nLes "+album.liste.length+" photos disparaîtront pour tout le monde, sans retour possible. Téléchargez-les d'abord.")) return true;
+    appel("/api/hote/album-vider", {}).then(chargerAlbum).catch(function(){ alert("Le serveur ne répond pas. Réessayez."); });
+  } else return false;
+  return true;
+}
+
+/* --- Les écrans par-dessus la page -------------------------------------------
+   Le bouton Retour du téléphone ferme celui du dessus au lieu de quitter. */
+var couches = [];
+function empiler(fermer){ couches.push(fermer); try { history.pushState({ couche:couches.length }, ""); } catch(e){} }
+function depiler(){ if (couches.length) history.back(); }
+if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("popstate", function(){ var f = couches.pop(); if (f) f(); });
+
+/* --- Le montrer --------------------------------------------------------------- */
+function grillePhotos(){
+  var jour = "", h = "";
+  parDate().forEach(function(p){
+    var d = jourDe(p.t);
+    if (d !== jour){ h += (jour ? '</div>' : '')+'<h3 class="jour-album">'+esc(d)+'</h3><div class="grille-photos">'; jour = d; }
+    h += '<button class="vignette" data-photo="'+esc(p.r)+'" aria-label="Photo '+esc(auteurPhoto(p) ? deNom(auteurPhoto(p)) : "de la soirée")+'"><img src="'+esc(adressePhoto(p.r, ".mini"))+'" alt="" loading="lazy" decoding="async">'+
+      (trouverJoueur(p.j) ? jeton(p.j) : '')+'</button>';
+  });
+  return h + (jour ? '</div>' : '');
+}
+function auteurPhoto(p){ var j = trouverJoueur(p.j); return j ? j.nom : ""; }
+function boutonArchive(classe){
+  return !album.liste.length ? "" : '<a class="btn '+(classe || "")+'" href="/api/album.zip?b='+esc(encodeURIComponent(album.billet))+'" download>Tout télécharger</a>';
+}
+
+// Sur la page du joueur : trois boutons, et les dernières pour donner envie.
+function telPhotos(){
+  if (tel.enFile || !album.max && !album.liste.length) return "";
+  var n = album.liste.length, reste = posesRestantes();
+  return '<div id="tel-photos">'+entete("L'album", "Nos photos.")+'</div><section class="carte tel-carte">'+
+    (n ? '<div class="apercus-photos">'+parDate().slice(0, 4).map(function(p){ return '<button class="vignette" data-photo="'+esc(p.r)+'" aria-label="Voir la photo"><img src="'+esc(adressePhoto(p.r, ".mini"))+'" alt="" decoding="async"></button>'; }).join("")+'</div>' : '')+
+    '<div class="tel-grille">'+(album.max ? '<button class="tel-choix photo" data-tel="photo-prendre"'+(reste ? '' : ' data-refus="Ta pellicule est finie. Retire une de tes photos de l\'album pour en reprendre."')+'>'+APPAREIL+'<span class="t"><b>Prendre une photo</b><span>'+
+        (reste ? "Il te reste "+pluriel(reste, "pose") : "Pellicule finie")+'</span></span></button>'+
+      '<button class="tel-choix" data-tel="photo-choisir"><span class="t"><b>Envoyer mes photos</b><span>Plusieurs à la fois, de ton téléphone</span></span></button>' : '')+
+      (n ? '<button class="tel-choix" data-tel="album-ouvrir"><span class="t"><b>Voir l\'album</b><span>'+pluriel(n, "photo")+' à regarder et à garder</span></span></button>' : '')+'</div>'+suiviEnvoi("data-tel")+'</section>';
+}
+function ouvrirAlbumTel(){
+  album.defile = window.scrollY; tel.album = true; tel.message = "";
+  empiler(function(){ tel.album = false; rendreTelephone(); window.scrollTo(0, album.defile); });
+  rendreTelephone(); window.scrollTo(0, 0);
+}
+function telAlbum(){
+  var n = album.liste.length;
+  return '<div class="tel-album"><div class="rangee tete-album"><button class="btn" data-tel="album-fermer" aria-label="Revenir à ta page">&#8592;</button><h1>L\'album</h1><span class="petit sourdine">'+pluriel(n, "photo")+'</span></div>'+
+    '<div class="rangee actions-album">'+(album.max ? '<button class="btn primaire" data-tel="photo-prendre" aria-label="Prendre une photo">'+APPAREIL+'Photo</button><button class="btn" data-tel="photo-choisir">Envoyer</button>' : '')+boutonArchive()+'</div>'+
+    suiviEnvoi("data-tel")+(n ? grillePhotos() : '<div class="carte tel-calme">L\'album est vide. À toi la première !</div>')+
+    (tel.message ? '<div class="tel-message'+(tel.bon ? ' bon' : '')+'" role="alert">'+esc(tel.message)+'</div>' : '')+'</div>';
+}
+// À l'écran principal, dans Classement.
+function vuePhotos(){
+  var n = album.liste.length, m = album.message;
+  album.message = "";
+  return '<div class="carte"><div class="rangee" style="gap:9px;flex-wrap:wrap"><button class="btn primaire" data-act="photo-choisir">Ajouter des photos</button>'+boutonArchive()+
+      (n ? '<button class="btn danger pousse" data-act="album-vider">Vider l\'album</button>' : '')+'</div>'+suiviEnvoi("data-act")+
+      (m ? '<p class="petit" role="alert" style="margin:10px 0 0;color:var(--alerte)">'+esc(m)+'</p>' : '')+
+      (album.garde ? '' : '<p class="petit" style="margin:10px 0 0"><strong>Téléchargez l\'album avant de fermer Tourneo.</strong> À la maison, les photos ne sont gardées nulle part.</p>')+'</div>'+
+    (n ? grillePhotos() : '<div class="carte"><div class="vide-etat"><strong>Pas encore de photo.</strong>Chacun peut en prendre et en envoyer depuis sa page. Elles paraissent ici, à la télé et sur tous les téléphones.</div></div>');
+}
+function tvPhotos(){
+  var l = dernieresPhotos(5);
+  return '<div class="tv-photos n'+l.length+'">'+l.map(function(p, i){
+    return '<figure><img src="'+esc(adressePhoto(p.r, i ? ".mini" : ""))+'" alt="">'+(trouverJoueur(p.j) ? '<figcaption>'+jeton(p.j)+esc(auteurPhoto(p))+'</figcaption>' : '')+'</figure>'; }).join("")+'</div>';
+}
+
+/* --- Une photo en grand --------------------------------------------------------
+   On passe de l'une à l'autre du doigt : c'est le défilement du navigateur,
+   qui s'arrête de lui-même sur chacune. */
+function visionneuse(){
+  var v = document.getElementById("visionneuse");
+  if (v) return v;
+  v = document.createElement("div");
+  v.id = "visionneuse"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", "Photo");
+  v.innerHTML = '<div class="piste"></div><button class="btn tourne avant" data-vis="-1" aria-label="Photo précédente">&#8249;</button><button class="btn tourne apres" data-vis="1" aria-label="Photo suivante">&#8250;</button>'+
+    '<div class="bas"><span class="legende"></span><button class="btn danger" data-vis="retirer">Retirer</button><button class="btn" data-vis="garder">Enregistrer</button><button class="btn" data-vis="fermer">Fermer</button></div>';
+  document.body.appendChild(v);
+  v.addEventListener("click", function(evt){ var b = evt.target.closest("[data-vis]"); if (b) clicVisionneuse(b.getAttribute("data-vis")); });
+  v.querySelector(".piste").addEventListener("scroll", legendePhoto, { passive:true });
+  return v;
+}
+function photoVue(){
+  var p = visionneuse().querySelector(".piste"), i = Math.round(p.scrollLeft / Math.max(1, p.clientWidth)), f = p.children[i];
+  return f && album.liste.filter(function(q){ return q.r === f.getAttribute("data-r"); })[0] || null;
+}
+function legendePhoto(){
+  var p = photoVue(), v = visionneuse();
+  if (!p) return;
+  v.querySelector(".legende").innerHTML = (trouverJoueur(p.j) ? jeton(p.j)+'<b>'+esc(auteurPhoto(p))+'</b> ' : '')+'<span>'+esc(heureDe(new Date(p.t)))+'</span>';
+  v.querySelector('[data-vis="retirer"]').hidden = TELEPHONE && p.j !== tel.moi;
+}
+function ouvrirPhoto(ref){
+  var v = visionneuse(), piste = v.querySelector(".piste"), l = parDate(), deja = v.classList.contains("actif");
+  piste.innerHTML = l.map(function(p){ return '<figure data-r="'+esc(p.r)+'"><img src="'+esc(adressePhoto(p.r))+'" alt="" loading="lazy" decoding="async" width="'+p.w+'" height="'+p.h+'"></figure>'; }).join("");
+  v.classList.add("actif");
+  piste.scrollLeft = Math.max(0, l.map(function(p){ return p.r; }).indexOf(ref)) * piste.clientWidth;
+  legendePhoto();
+  if (!deja) empiler(fermerPhoto);
+}
+function fermerPhoto(){ var v = visionneuse(); v.classList.remove("actif"); v.querySelector(".piste").innerHTML = ""; rendreDoux(); }
+function clicVisionneuse(quoi){
+  var p = photoVue(), piste = visionneuse().querySelector(".piste"), suite;
+  if (quoi === "fermer" || !p){ depiler(); return; }
+  if (quoi === "garder"){ garderPhoto(p); return; }
+  if (quoi === "retirer"){
+    if (!confirm(TELEPHONE ? "Retirer cette photo de l'album ? Elle disparaîtra pour tout le monde." : "Retirer cette photo ? Elle disparaîtra pour tout le monde, sans retour possible.")) return;
+    suite = parDate(); suite = suite[suite.indexOf(p) + 1] || suite[suite.indexOf(p) - 1];
+    appel(TELEPHONE ? "/api/joueur/photo-retirer?code=" + CODE_JOUEUR : "/api/hote/photo-retirer", { r:p.r }).then(function(r){
+      if (!r.ok){ alert(r.texte); return; }
+      album.liste = album.liste.filter(function(q){ return q.r !== p.r; });
+      if (suite) ouvrirPhoto(suite.r); else depiler();
+      chargerAlbum();
+    }).catch(function(){ alert("Ça n'a pas passé. " + CONSEIL_LIEN); });
+    return;
+  }
+  piste.scrollBy({ left:Number(quoi) * piste.clientWidth, behavior:"smooth" });
+}
+/* Un iPhone range un téléchargement dans Fichiers ; par la feuille de partage,
+   la photo va dans Photos, où on la cherchera. Les autres la rangent d'eux-mêmes
+   dans la galerie. */
+function garderPhoto(p){
+  var iphone = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform || "") && navigator.maxTouchPoints > 1;
+  function lien(){
+    var a = document.createElement("a");
+    a.href = adressePhoto(p.r) + "?d=1"; a.download = "";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  if (!iphone || !navigator.canShare) return lien();
+  fetch(adressePhoto(p.r)).then(function(r){ return r.blob(); }).then(function(b){
+    var f = new File([b], "tourneo-" + p.r.slice(0, 6) + ".jpg", { type:"image/jpeg" });
+    if (!navigator.canShare({ files:[f] })) return lien();
+    return navigator.share({ files:[f] }).catch(function(e){ if (e.name !== "AbortError") lien(); });
+  }).catch(lien);
+}
+
+if (typeof document !== "undefined" && document.addEventListener){
+  document.addEventListener("click", function(evt){
+    var b = !MIROIR && evt.target.closest && evt.target.closest("[data-photo]");
+    if (b) ouvrirPhoto(b.getAttribute("data-photo"));
+  });
+  document.addEventListener("keydown", function(evt){
+    var v = document.getElementById("visionneuse");
+    if (!v || !v.classList.contains("actif")) return;
+    if (evt.key === "Escape") depiler();
+    else if (evt.key === "ArrowRight" || evt.key === "ArrowLeft") clicVisionneuse(evt.key === "ArrowRight" ? "1" : "-1");
+  });
+}
+
+/* ==========================================================================
+   13 septies. L'APPAREIL PHOTO
+   Un vieil appareil qu'on tient à deux mains : capot chromé, cuir, compteur de
+   poses, molette qui avance d'un cran à chaque photo. Tout ça n'existe qu'à
+   l'écran. La photo est ce que voit la fenêtre, sans cadre ni retouche.
+   La caméra en direct exige HTTPS. À la maison, où il n'y en a pas, ou si la
+   permission est refusée, c'est l'appareil du téléphone qui s'ouvre.
+   ========================================================================== */
+var app = { flux:null, face:"environment", occupe:false, torche:false, eclair:false, tours:0, demande:0 };
+
+function appareilPossible(){ return !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+function prendrePhoto(){
+  if (posesRestantes() <= 0){ direAlbum("Ta pellicule est finie. Retire une de tes photos pour en reprendre."); rendreDoux(); return; }
+  if (appareilPossible()) ouvrirAppareil(); else choisirPhotos(true);
+}
+function boitier(){
+  var a = document.getElementById("appareil");
+  if (a) return a;
+  a = document.createElement("div");
+  a.id = "appareil"; a.setAttribute("role", "dialog"); a.setAttribute("aria-modal", "true"); a.setAttribute("aria-label", "Appareil photo");
+  a.innerHTML = '<div class="boitier">'+
+    '<div class="capot"><button data-app="fermer" class="ap-rond" aria-label="Fermer l\'appareil">&#10005;</button>'+
+      '<button data-app="eclair" class="ap-flash" aria-label="Flash" aria-pressed="false"><i></i></button><span class="ap-marque">Tourneo</span>'+
+      '<span class="ap-compteur" role="status" aria-label="Poses restantes"><b></b><small>poses</small></span></div>'+
+    '<div class="ap-cuir"><div class="ap-fenetre"><video playsinline autoplay muted></video><i class="ap-verre"></i><i class="ap-reperes"></i><i class="ap-rideau"></i>'+
+      '<div class="ap-mot" hidden><p></p><button class="btn" data-app="telephone">Ouvrir l\'appareil du téléphone</button></div></div></div>'+
+    '<div class="ap-socle"><button data-app="album" class="ap-derniere" aria-label="Voir la dernière photo"></button>'+
+      '<button data-app="declic" class="ap-declic" aria-label="Prendre la photo"><i></i></button>'+
+      '<button data-app="tourner" class="ap-molette" aria-label="Changer de caméra"><i></i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.2L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.2L20 15M20 20v-5h-5"/></svg></button></div></div>';
+  document.body.appendChild(a);
+  a.addEventListener("click", function(evt){
+    var b = evt.target.closest("[data-app]"), quoi = b && b.getAttribute("data-app");
+    if (quoi === "fermer") depiler();
+    else if (quoi === "declic") declencher();
+    else if (quoi === "tourner"){ app.face = app.face === "user" ? "environment" : "user"; tournerMolette(); allumerCamera(); }
+    else if (quoi === "eclair"){ app.eclair = !app.eclair; majAppareil(); }
+    else if (quoi === "telephone"){ depiler(); choisirPhotos(true); }
+    else if (quoi === "album"){ var l = album.liste.filter(function(p){ return p.j === tel.moi; }); if (l.length) ouvrirPhoto(l[l.length - 1].r); }
+  });
+  return a;
+}
+function ouvrirAppareil(){
+  boitier().classList.add("actif"); app.apercu = "";
+  document.body.classList.add("appareil-ouvert");
+  empiler(fermerAppareil);
+  majAppareil(); allumerCamera();
+}
+function fermerAppareil(){
+  boitier().classList.remove("actif");
+  document.body.classList.remove("appareil-ouvert");
+  eteindreCamera(); rendreDoux();
+}
+function eteindreCamera(){
+  app.demande++;
+  if (app.flux) app.flux.getTracks().forEach(function(t){ t.stop(); });
+  app.flux = null;
+  boitier().querySelector("video").srcObject = null;
+}
+function allumerCamera(){
+  eteindreCamera(); motAppareil("");
+  var moi = app.demande;      // on a peut-être refermé, ou changé de côté, avant la réponse
+  navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ ideal:app.face }, width:{ ideal:2560 }, height:{ ideal:1920 } } }).then(function(f){
+    if (moi !== app.demande || !boitier().classList.contains("actif")){ f.getTracks().forEach(function(t){ t.stop(); }); return; }
+    var v = boitier().querySelector("video"), piste = f.getVideoTracks()[0], sait = {};
+    app.flux = f; v.srcObject = f;
+    var joue = v.play(); if (joue && joue.catch) joue.catch(function(){});
+    try { sait = piste.getCapabilities ? piste.getCapabilities() : {}; } catch(e){}
+    app.torche = !!sait.torch;
+    // On se voit comme dans un miroir ; la photo, elle, garde le bon sens.
+    v.classList.toggle("miroir-video", app.face === "user");
+    majAppareil();
+  }).catch(function(e){
+    if (moi !== app.demande) return;
+    motAppareil(e && e.name === "NotAllowedError" ? "La caméra est bloquée pour ce site. Autorise-la dans ton navigateur, ou passe par l'appareil de ton téléphone."
+                                                  : "La caméra ne répond pas. Une autre application s'en sert peut-être.");
+  });
+}
+function motAppareil(texte){
+  var m = boitier().querySelector(".ap-mot");
+  m.hidden = !texte; m.querySelector("p").textContent = texte;
+}
+function majAppareil(){
+  var a = document.getElementById("appareil");
+  if (!a || !a.classList.contains("actif")) return;
+  var reste = posesRestantes(), miennes = album.liste.filter(function(p){ return p.j === tel.moi; }), d = miennes[miennes.length - 1];
+  a.querySelector(".ap-compteur b").textContent = reste;
+  a.querySelector(".ap-declic").disabled = !reste || !app.flux;
+  // Le flash arrière quand le téléphone le permet ; devant, l'écran éclaire.
+  var f = a.querySelector(".ap-flash"), peut = app.torche || app.face === "user";
+  f.disabled = !peut; f.setAttribute("aria-pressed", String(app.eclair && peut));
+  var vue = app.apercu || (d ? adressePhoto(d.r, ".mini") : "");
+  a.querySelector(".ap-derniere").innerHTML = vue ? '<img src="'+esc(vue)+'" alt="">' : '';
+  a.querySelector(".ap-derniere").disabled = !d;
+  if (!reste) motFin(a); else a.classList.remove("finie");
+}
+function motFin(a){ a.classList.add("finie"); }
+function tournerMolette(){ app.tours++; boitier().querySelector(".ap-molette i").style.transform = "rotate("+app.tours * 60+"deg)"; }
+
+function declencher(){
+  if (app.occupe || !app.flux || posesRestantes() <= 0) return;
+  var a = boitier(), v = a.querySelector("video"), eclaire = app.eclair && (app.torche || app.face === "user"), piste = app.flux.getVideoTracks()[0];
+  if (!v.videoWidth) return;
+  app.occupe = true;
+  if (eclaire && app.face === "user") a.classList.add("ecran-flash");
+  var pret = eclaire && app.torche && app.face !== "user" ? piste.applyConstraints({ advanced:[{ torch:true }] }).catch(function(){}) : Promise.resolve();
+  pret.then(function(){ return new Promise(function(f){ setTimeout(f, eclaire ? 420 : 0); }); }).then(function(){
+    var p = cadrer(v, a.querySelector(".ap-fenetre"));
+    if (eclaire && app.torche) piste.applyConstraints({ advanced:[{ torch:false }] }).catch(function(){});
+    a.classList.remove("ecran-flash");
+    a.classList.remove("clic"); void a.offsetWidth; a.classList.add("clic");
+    if (navigator.vibrate){ try { navigator.vibrate(18); } catch(e){} }
+    tournerMolette();
+    if (p){ app.apercu = p.mini; envoyerPhotos([p]); }
+  }).catch(function(){ a.classList.remove("ecran-flash"); }).then(function(){ app.occupe = false; majAppareil(); });
+}
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("keydown", function(evt){
+  var a = document.getElementById("appareil"), v = document.getElementById("visionneuse");
+  if (!a || !a.classList.contains("actif") || v && v.classList.contains("actif")) return;
+  if (evt.key === "Escape") depiler();
+});
+// Exactement ce que montre la fenêtre : la caméra voit plus large qu'elle.
+function cadrer(v, fenetre){
+  var W = v.videoWidth, H = v.videoHeight, r = fenetre.clientWidth / fenetre.clientHeight, w = W, h = W / r;
+  if (h > H){ h = H; w = H * r; }
+  var c = document.createElement("canvas");
+  c.width = Math.round(w); c.height = Math.round(h);
+  c.getContext("2d").drawImage(v, (W - w) / 2, (H - h) / 2, w, h, 0, 0, c.width, c.height);
+  var p = reduirePhoto(c, c.width, c.height);
+  p.prise = Date.now();
+  return p;
+}
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", function(){
+  var a = document.getElementById("appareil");
+  if (!a || !a.classList.contains("actif")) return;
+  // La caméra ne reste pas allumée dans une poche.
+  if (document.visibilityState === "visible") allumerCamera(); else eteindreCamera();
+});
 
 /* ==========================================================================
    13 quater. EN LIGNE — ce qui ne sert que si le relais vit sur un serveur
@@ -7286,17 +7808,18 @@ function codeDe(jid){
 /* --- Ce qui bouge sans faire partie de la soirée -------------------------
    Présences et bravos ne comptent pour rien et ne se sauvegardent pas. La
    fenêtre miroir les lit au vol dans le stockage du navigateur. */
-var direct = { adresse:"", presents:[], bravos:{}, clameur:null };
+var direct = { adresse:"", presents:[], bravos:{}, clameur:null, album:[] };
 var lien = { etat:"attente", instance:null, v:-1, session:id(), adresses:[], port:"",
              publie:null, enCours:false, sale:false, ecoute:false };
 
 function etiqueterClameur(){ direct.clameur = { soiree:E.soiree, n:clameurSoiree() }; }
 function diffuserDirect(){
   etiqueterClameur();
+  direct.album = dernieresPhotos(5);
   Stockage.ecrire(CLE_DIRECT, JSON.stringify(direct));
 }
 function lireDirect(){
-  try { direct = Object.assign({ adresse:"", presents:[], bravos:{}, clameur:null }, JSON.parse(Stockage.lire(CLE_DIRECT) || "{}")); }
+  try { direct = Object.assign({ adresse:"", presents:[], bravos:{}, clameur:null, album:[] }, JSON.parse(Stockage.lire(CLE_DIRECT) || "{}")); }
   catch(e){}
 }
 function choisirAdresse(){
@@ -7305,6 +7828,8 @@ function choisirAdresse(){
   var a = lien.adresses.indexOf(voulue) !== -1 ? voulue : (lien.adresses[0] || "");
   direct.adresse = a ? "http://" + a + ":" + lien.port : "";
 }
+// Ce qui, en changeant, demande de redessiner la télé. Les bravos bougent sur place.
+function traitsDirects(){ return direct.adresse + direct.presents.join() + (direct.album || []).map(function(p){ return p.r; }).join(); }
 function estConnecte(jid){ return direct.presents.indexOf(jid) !== -1; }
 function urlJoueur(jid){ return direct.adresse ? direct.adresse + "/#j=" + codeDe(jid) : ""; }
 
@@ -7332,7 +7857,7 @@ function publier(prise){
   bravosPublies = JSON.stringify(direct.bravos);
   etiqueterClameur();
   envoyer(Object.assign({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur },
-                          refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon } : null),
+                          album:{ soiree:E.soiree, max:limitePhotos() }, refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon } : null),
           function(r){ lien.publie = empreinte; if (jalon) lien.jalon = false; if (imagesRecues(paquet, r.manque)) lien.sale = true; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
 }
 function envoyer(corps, fait){
@@ -7409,6 +7934,7 @@ function recevoir(r){
   if (LIGNE && recevoirFile(r.file || [], r.instance)) bouge = true;
 
   rapatrierPortraits();
+  if (r.a !== undefined && r.a !== album.v) chargerAlbum();
   if (bouge){
     Stockage.ecrire(CLE, JSON.stringify(E));   // la fenêtre miroir n'attend pas la minuterie
     publier();
@@ -7631,10 +8157,11 @@ function poserCopie(r){
   rendre();
 }
 
-function momentDe(t){
-  var d = new Date(t), jour = new Date(d).setHours(0,0,0,0), aujourdhui = new Date().setHours(0,0,0,0), ecart = Math.round((aujourdhui - jour) / 86400000);
-  return (ecart === 0 ? "d'aujourd'hui" : ecart === 1 ? "d'hier" : "du " + d.toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" })) + ", " + heureDe(d);
+function jourDe(t){
+  var d = new Date(t), ecart = Math.round((new Date().setHours(0,0,0,0) - new Date(t).setHours(0,0,0,0)) / 86400000);
+  return ecart === 0 ? "aujourd'hui" : ecart === 1 ? "hier" : d.toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" });
 }
+function momentDe(t){ var j = jourDe(t); return (/hui$|^hier$/.test(j) ? "d'" : "du ") + j + ", " + heureDe(new Date(t)); }
 function heureDe(d){ return d.getHours() + " h " + ("0" + d.getMinutes()).slice(-2); }
 function listeCopies(){
   if (!copies.ouvert) return "";
@@ -7663,11 +8190,12 @@ function suivreSoiree(){
   // Un téléphone qui se réveille garde parfois une requête morte ouverte
   // pour toujours : on se donne un délai plutôt que de faire confiance.
   var garde = setTimeout(function(){ controle.abort(); }, 30000);
-  appel("/api/joueur/suivre?code=" + CODE_JOUEUR + "&e=" + tel.e + "&d=" + tel.d, null, controle.signal)
+  appel("/api/joueur/suivre?code=" + CODE_JOUEUR + "&e=" + tel.e + "&d=" + tel.d + "&a=" + album.vu, null, controle.signal)
     .then(function(r){
       clearTimeout(garde);
       var avant = tel.etat;
       tel.d = r.d;
+      if (r.a !== album.vu && !r.enFile && !r.inconnu && !r.attente && r.moi){ album.vu = r.a; chargerAlbum(); }
       direct.bravos = (r.direct && r.direct.bravos) || {};
       direct.clameur = (r.direct && r.direct.clameur) || null;
       if (r.etat){ tel.e = r.e; adopter(r.etat); appliquerFile(r.file); tel.moi = r.moi; tel.enFile = !!r.enFile; }
@@ -7777,6 +8305,7 @@ function telPorte(titre, texte, suite){
 function aChoisi(x, j){ return roleDans(x, j) !== "absent" || !!x.paris[j]; }
 
 function vueTelephone(moi){
+  if (tel.album) return telAlbum();
   if (tel.catalogue && enPreparation()) return telCatalogue(moi);
   var ouverts  = E.epreuves.filter(function(x){ return x.statut === "declarations"; });
   var enJeu    = E.epreuves.filter(function(x){ return x.statut === "en_jeu"; });
@@ -7785,7 +8314,8 @@ function vueTelephone(moi){
                            .sort(function(a,b){ return (b.rangFin||0) - (a.rangFin||0); });
 
   var h = '<header class="tel-tete"><button class="portrait-bouton" data-tel="profil" aria-label="Changer ta photo">'+jeton(moi.id, true)+'<span class="insigne">'+APPAREIL+'</span></button>'+
-    '<div class="tel-qui"><h1>'+esc(moi.nom)+'</h1><span>'+esc(E.nom || "Tournoi maison")+'</span></div></header>';
+    '<div class="tel-qui"><h1>'+esc(moi.nom)+'</h1><span>'+esc(E.nom || "Tournoi maison")+'</span></div>'+
+    (album.max && !tel.enFile ? '<button class="tel-photo" data-tel="photo-prendre" aria-label="Prendre une photo">'+APPAREIL+'</button>' : '')+'</header>';
   if (tel.etat === "coupe")
     h += '<div class="avis grave" role="status">Le lien est coupé. '+CONSEIL_LIEN+' Ça reviendra tout seul.</div>';
   else if (LIGNE) h += telAvantSoiree(moi, enJeu.length + ouverts.length + finis.length);
@@ -7798,7 +8328,7 @@ function vueTelephone(moi){
     ouverts.map(function(x){ return telChoix(x, moi); }).join("");
   if (enJeu.length) h += entete("En ce moment", "Ça joue.")+
     enJeu.map(function(x){ return telEnJeu(x, moi); }).join("");
-  h += telPreparation(moi);
+  h += telPhotos() + telPreparation(moi);
   if (!choixDuVote().length && !enPreparation() && !(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
     h += '<div class="carte tel-calme">Rien à décider pour l\'instant. La prochaine partie s\'ouvrira ici toute seule.</div>';
 
@@ -8184,6 +8714,7 @@ function demarrerTelephone(){
       });
       return;
     }
+    if (/^(photo|album)-/.test(type)){ clicAlbum(type); return; }
     if (type === "cat-ouvrir"){ ouvrirCatalogueTel(); return; }
     if (type === "cat-fermer"){ if (history.state && history.state.catalogue) history.back(); else fermerCatalogueTel(); return; }
     if (type === "cat-rayon" || type === "cat-console"){
@@ -8273,7 +8804,7 @@ if (TELEPHONE){
   document.getElementById("code-grand").addEventListener("click", function(e){ if (e.target === this) fermerCode(); });
   document.addEventListener("keydown", function(e){
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); annuler(); return; }
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" || couches.length) return;
     if (document.getElementById("code-grand").classList.contains("actif")){ fermerCode(); return; }
     if (document.getElementById("recap").classList.contains("actif"))
       document.getElementById("recap").classList.remove("actif");
@@ -8309,9 +8840,9 @@ document.addEventListener("keydown", function(e){
 window.addEventListener("storage", function(e){
   if (TELEPHONE) return;
   if (MIROIR && e.key === CLE_DIRECT){
-    var avant = direct.adresse + direct.presents.join();
+    var avant = traitsDirects();
     lireDirect();
-    if (avant !== direct.adresse + direct.presents.join()) rendreTV(); else majBravos();
+    if (avant !== traitsDirects()) rendreTV(); else majBravos();
     return;
   }
   if (e.key === CLE_IMAGES){ images = null; if (MIROIR) rendreTV(); return; }

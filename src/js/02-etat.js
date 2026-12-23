@@ -35,6 +35,7 @@ function reglagesDefaut(){
     affiliationObligatoire: true,
     parisActifs: true, gainPari: 3,
     abstentionActive: true,
+    photosMax: 30,        // par personne et par soirée ; 0 ferme l'album
     aveugleActif: false, aveugleDernieres: 2,
     chronoActif: false
   };
