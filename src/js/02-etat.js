@@ -93,6 +93,7 @@ function etatVierge(){
   return { version:6, nom:"Tournoi maison", reglages:reglagesDefaut(),
            joueurs:[], epreuves:[], defis:[], propositions:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
+           quand:"", ou:"",    // annoncé sur l'invitation, voir 05-quand.js
            marqueur:"",        // qui note les résultats de son téléphone, voir 05-resultats.js
            vote:null,          // les jeux qu'on départage en ce moment, voir 05-vote.js
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
@@ -110,6 +111,7 @@ function etatDepuis(o){
   e.propositions = liste(o.propositions).map(normaliserEpreuve);
   e.defis = liste(o.defis);
   e.vote = normaliserVote(o.vote);
+  e.quand = quandPropre(o.quand); e.ou = texteCourt(o.ou, LONGUEUR_OU);
   if (!e.joueurs.some(function(j){ return j.id === e.marqueur; })) e.marqueur = "";
   e.compteurFin = Number(o.compteurFin) || 0;
   // Avant la version 4, les règles par défaut limitaient le cercle d'équipe.
@@ -180,7 +182,7 @@ var LIB_ACTION = {
   "archiver":"l'archivage de la soirée", "archive-retire":"le retrait d'une soirée",
   "reinit":"l'effacement du tournoi", "exemple":"le chargement de la soirée d'exemple",
   "importe":"l'import du fichier",
-  "r-nom":"le changement de nom du tournoi", "r-pas":"le changement de réglage",
+  "r-nom":"le changement de nom du tournoi", "r-quand":"le changement de date", "r-ou":"le changement d'endroit", "r-pas":"le changement de réglage",
   "r-inter":"le changement de réglage", "profil":"le changement de règles",
   "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
@@ -228,6 +230,7 @@ function majAnnuler(){
   if (h) b.title = "Annuler " + h.libelle + (h.auteur ? " " + deNom(h.auteur) : "");
 }
 function annuler(){
+  if (estReleve()) return;
   var h = historique.pop();
   if (!h) return;
   var o;

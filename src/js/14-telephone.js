@@ -200,7 +200,7 @@ function vueTelephone(moi){
     h += '<div class="avis grave" role="status">L\'écran principal est fermé. Tu peux regarder, tes choix devront attendre.</div>';
   // Au-dessus de tout : le score et le podium changent de hauteur à mesure
   // qu'on note, et feraient glisser les noms sous le doigt.
-  h += telMarqueur(moi, enJeu);
+  h += telQuand(CODE_JOUEUR) + telMarqueur(moi, enJeu);
   h += telScore(moi) + telSouvenir(moi) + telMesPrix(moi) + defisPour(moi.id).map(telDefiRecu).join("");
 
   h += telVote(moi);

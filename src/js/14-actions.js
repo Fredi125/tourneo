@@ -15,6 +15,7 @@ document.addEventListener("click", function(evt){
   if (!b || b.tagName === "SELECT" || b.tagName === "INPUT") return;
   var a = b.getAttribute("data-act");
   if (a === "annuler"){ annuler(); return; }   // jamais empilé sur lui-même
+  if (estReleve() && a !== "reprendre-main") return;
   var avant = instantane();
   try { traiterClic(a, b); } finally { memoriser(avant, a); }
 });
@@ -381,7 +382,7 @@ function traiterClic(a, b){
         x.affiliations = {}; x.paris = {}; x.camps = {};
         x.manches = manchesNeuves(x); x.rangFin = 0; x.debutA = 0; x.finA = 0;
       });
-      E.compteurFin = 0; E.aveugleLeve = false; E.marqueur = "";   // la confiance se redonne à chaque soirée
+      E.compteurFin = 0; E.aveugleLeve = false; E.quand = ""; E.marqueur = "";   // la confiance se redonne à chaque soirée
       mancheActive = {};
       ongletRang = "ligue";
       break;
@@ -416,7 +417,7 @@ document.addEventListener("change", function(evt){
   if (el.id === "fichier-import"){ importer(el); return; }
   if (el.id === "images-dossier" || el.id === "images-fichiers"){ importerDossier(el.files || []); return; }
   var a = el.getAttribute ? el.getAttribute("data-act") : null;
-  if (!a) return;
+  if (!a || estReleve()) return;
   var avant = instantane();
   try { traiterChangement(a, el); } finally { memoriser(avant, a); }
 });
@@ -470,6 +471,10 @@ function traiterChangement(a, el){
       if (Number(el.value) > 0) m.rangs[j] = Number(el.value); else delete m.rangs[j];
       break;
     case "r-nom": E.nom = el.value.trim() || "Tournoi maison"; break;
+    case "r-ou": E.ou = texteCourt(el.value, LONGUEUR_OU); break;
+    // Le champ change à chaque chiffre de l'année : le redessiner ramènerait le
+    // curseur au jour. On garde la date, et l'écran suit quand on en sort.
+    case "r-quand": E.quand = quandPropre(el.value); sauvegarder(); if (HOTE) rendreDoux(); return;
     default: return;
   }
   rendre();

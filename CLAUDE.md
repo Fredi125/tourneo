@@ -602,6 +602,37 @@ prix, ou tant que la télé est affichée. Jamais avant ni après, et plus du to
 heures après le dernier geste. Un navigateur ne l'accorde qu'à une fenêtre visible ;
 s'il refuse, *En jeu* le dit. Ça n'empêche pas la veille d'un portable qu'on ferme.
 
+### Quel écran commande
+
+`14-bandeau.js`. La dernière fenêtre ouverte tient la soirée. L'ancienne avait l'air
+normale : trois résultats notés là n'arrivaient nulle part, et l'avis n'était que dans
+*Joueurs*.
+
+- **Remplacée, elle se fige** (`estReleve()`, `inert`) et le dit dans tous les onglets,
+  avec *Reprendre ici*. Sa télé avoue qu'elle ne suit plus (`direct.releve`).
+- **Un lien coupé ne bloque rien** : tout est gardé ici et repart tout seul. On le dit
+  après quatre secondes seulement, pour qu'une mise à jour du site passe inaperçue.
+- Un nouvel état du lien se dit dans `avisLien()`, jamais dans un seul onglet.
+
+### Quand, et où
+
+`05-quand.js`. `E.quand` est l'heure du mur, sans fuseau ; `E.ou`, un texte libre. Fred
+les écrit au-dessus du lien d'invitation. On les lit sur l'invitation et sur la page de
+chacun, jusqu'au premier jeu ; jamais sur l'accueil public.
+
+- **Le fichier de calendrier vient du serveur de Fred** (`/api/agenda/<code>.ics`) : un
+  iPhone n'ouvre son calendrier que pour un vrai fichier servi, pas pour un fabriqué
+  dans la page. L'écran principal l'écrit, le relais le rend sans le lire, et seulement
+  à qui a l'invitation ou sa page.
+- Le champ de date se garde sans redessiner l'écran : il change à chaque chiffre de
+  l'année, et le curseur retournerait au jour.
+
+### Les listes à la télé
+
+`rangees(n)` donne à chaque ligne la hauteur qui les fait toutes tenir, sur deux
+colonnes au-delà de douze. Ne jamais couper une liste de joueurs : le dernier jeu en
+perdait dès neuf, toujours ceux du bas.
+
 ### Les codes à la télé
 
 Un code coupé ne se lit pas. `rangerCodes()` choisit le nombre de rangées, et la
@@ -816,8 +847,8 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 568 vérifications, sortie non nulle si échec
-python3 tests/relais.py          # 113 vérifications du relais, à la maison et en ligne
+node tests/moteur.mjs            # 582 vérifications, sortie non nulle si échec
+python3 tests/relais.py          # 116 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)
 python3 outils/jaquettes.py --essai  # la liste des jaquettes connues, sans rien télécharger

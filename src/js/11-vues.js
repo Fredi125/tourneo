@@ -55,6 +55,7 @@ function rendre(){
       if (debut != null && cible.setSelectionRange){ try { cible.setSelectionRange(debut, debut); } catch(e){} }
     }
   }
+  majBandeauLien();
   sauvegarder();
 }
 
@@ -862,18 +863,7 @@ function vueJoueurs(){
 
 // Où en est le lien, et quoi faire quand il manque. Chaque cas dit la suite.
 function blocTelephones(){
-  if (HOTE && lien.etat === "releve")
-    return '<div class="avis grave"><strong>Une autre fenêtre tient la soirée.</strong> Celle-ci ne reçoit plus les téléphones. '+
-      '<button class="btn mini" style="margin-top:9px" data-act="reprendre-main">Reprendre ici</button></div>';
-  if (HOTE && lien.etat === "refuse")
-    return '<div class="avis grave"><strong>Ce lien d\'organisateur n\'est plus bon.</strong> Ouvrez le nouveau dans ce navigateur. '+
-      'En attendant, la soirée est gardée ici.</div>';
-  if (HOTE && LIGNE && lien.etat === "coupe")
-    return '<div class="avis grave"><strong>Le lien avec le serveur est coupé.</strong> Vérifiez Internet, et ne fermez pas cette page. '+
-      'Continuez à pointer : tout est gardé ici et repartira dès que le lien revient.</div>';
-  if (HOTE && lien.etat === "coupe")
-    return '<div class="avis grave"><strong>Le lien avec les téléphones est coupé.</strong> La fenêtre noire de Tourneo s\'est-elle fermée ? '+
-      'Relancez-la : tout reprend où c\'était, rien n\'est perdu.</div>';
+  if (HOTE && ["releve", "refuse", "coupe"].indexOf(lien.etat) !== -1) return "";    // dit partout, voir 14-bandeau.js
   if (HOTE && lien.etat === "ok" && !direct.adresse)
     return '<div class="avis grave"><strong>Aucun réseau trouvé.</strong> Branchez cet ordinateur au Wi-Fi de la maison et les codes apparaîtront.</div>';
   if (HOTE && LIGNE) return "";

@@ -74,7 +74,7 @@ const EXPORTS = [
   "estAveugle", "pointsRestants", "epreuvesRestantes", "maxPointsEpreuve",
   "partenairesDe", "blocageAffiliation", "porteursPossibles", "porteursSansRang",
   "jeuActif", "carteJeuRepliee", "archiverSoiree",
-  "ligue", "classementMoyenne", "vueMoyenne", "lireArchives", "traiterClic", "instantane", "memoriser", "annuler",
+  "ligue", "classementMoyenne", "vueMoyenne", "lireArchives", "traiterClic", "traiterChangement", "instantane", "memoriser", "annuler",
   "historique", "APERCUS", "COUVERTURES", "couvertureDe", "ICONES", "PRESETS", "PALETTE", "PROFILS", "profilActif",
   "apercuDe", "blason", "entete", "jeton", "estPale", "couleurReprise", "normaliserJoueur",
   "aEstrades", "changerPlaces", "ouvrirDeclarations", "declarerEnvie", "declarerJoue", "declarerSuit", "declarerPari", "estradesASuggerer",
@@ -89,7 +89,7 @@ const EXPORTS = [
   "lancerVote", "choixDuVote", "voter", "voixPour", "sansVoix", "meneurVote", "blocVote", "tvVote",
   "pasReglage", "limitePhotos", "avecAlbum", "album", "jourDe", "parDate", "telPhotos", "tvPhotos", "grillePhotos", "tel", "appareilPossible",
   "souvenirDe", "souvenirPret", "meilleurMoment", "blocSouvenirs", "telSouvenir",
-  "indexManche", "mancheAFaire", "manchesSansResultat", "misesPossibles", "couleurLibre", "aDecider", "telAppel", "telChoix", "telNote", "noter", "oublierNote", "reposerNotes", "notes:()=>notes", "estMarqueur", "confierResultats", "tableDe", "joueursLibres", "direPris", "quiLance", "rangerCodes", "tablesOuvertes", "tvTables", "veillerEncore", 
+  "indexManche", "mancheAFaire", "manchesSansResultat", "misesPossibles", "couleurLibre", "aDecider", "telAppel", "telChoix", "telNote", "noter", "oublierNote", "reposerNotes", "notes:()=>notes", "estMarqueur", "confierResultats", "tableDe", "joueursLibres", "direPris", "quiLance", "rangerCodes", "tablesOuvertes", "tvTables", "veillerEncore", "quandPropre", "direQuand", "dansCombien", "soireeAnnoncee", "fichierCalendrier", "telQuand", "champsQuand", "tvClassement", 
   "PETITS", "totaux", "horsCourse", "toucherPetit", "lancerPetit", "rouvrirPetit", "changerPetit", "verdictPetit", "direPetit", "tuilesRegles",
   "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
@@ -1146,6 +1146,28 @@ groupe("Deux tables à la fois");
   const E = neuf(["Ariane", "Bruno"]), x = A.jeuDepuisNom("Dards"); E.epreuves = [x, A.jeuDepuisNom("Catan")]; const eveille = A.veillerEncore();
   x.statut = "en_jeu"; const pendant = A.veillerEncore(); E.epreuves.forEach((q) => (q.statut = "terminee")); egal("l'écran reste allumé pendant la soirée seulement", [eveille, pendant, A.veillerEncore()], [false, true, false]);
   global.window.innerWidth = 1920; global.window.innerHeight = 1080; egal("les codes se rangent selon leur nombre", [1, 5, 9, 13].map((n) => A.rangerCodes(n)), ["--c:1;--r:1", "--c:5;--r:1", "--c:5;--r:2", "--c:7;--r:2"]);
+}
+
+/* ── Quand, et où ───────────────────────────────────────────────────── */
+groupe("Quand, et où");
+{
+  const E = neuf(["Ariane"]); E.epreuves = [A.jeuDepuisNom("Dards")]; E.nom = "Réveillon; jeux, et rires"; const ici = new Date(2026, 11, 23, 14, 0);
+  egal("dit comme on le dirait", ["2027-01-02T19:30", "2027-01-01T18:00", "2026-12-23T09:05"].map(A.direQuand), ["samedi 2 janvier, 19\u00A0h\u00A030", "vendredi 1er janvier, 18\u00A0h", "mercredi 23 décembre, 9\u00A0h\u00A005"]);
+  egal("une date impossible ou à moitié tapée ne compte pas", ["2027-02-31T19:00", "0002-01-02T19:30", "demain", "", null].map(A.quandPropre), ["", "", "", "", ""]);
+  egal("on compte les jours, pas les heures", ["2026-12-23T19:00", "2026-12-23T13:00", "2026-12-24T00:30", "2027-01-02T19:30", "2026-12-22T19:00"].map((q) => A.dansCombien(q, ici)), ["C'est ce soir !", "C'est aujourd'hui !", "C'est demain !", "Dans 10 jours", ""]);
+  const change = (a, value) => { const el = { value, getAttribute: () => null }; const av = A.instantane(); A.traiterChangement(a, el); A.memoriser(av, a); };
+  change("r-quand", "2096-06-09T19:30"); change("r-ou", "  12, rue   des Érables "); egal("Fred l'écrit", [E.quand, E.ou], ["2096-06-09T19:30", "12, rue des Érables"]);
+  verifie("l'invité le lit", /samedi 9 juin, 19\sh\s30/.test(A.telQuand("K")) && /12, rue des Érables/.test(A.telQuand("K")));
+  const f = A.fichierCalendrier(), l = f.split("\r\n"); egal("un calendrier le comprend", [l[0], l.at(-2), l.includes("DTSTART:20960609T193000"), l.includes("SUMMARY:Réveillon\\; jeux\\, et rires"), l.includes("LOCATION:12\\, rue des Érables")], ["BEGIN:VCALENDAR", "END:VCALENDAR", true, true, true]);
+  E.ou = "é".repeat(90); verifie("aucune ligne trop longue", A.fichierCalendrier().split("\r\n").every((q) => Buffer.byteLength(q) <= 75)); E.ou = "chez nous";
+  E.epreuves[0].statut = "declarations"; egal("la soirée commencée, on n'annonce plus rien", [A.soireeAnnoncee(), A.telQuand("K")], [false, ""]); E.epreuves[0].statut = "a_venir";
+  E.quand = "2024-01-02T19:30"; verifie("une date passée se dit à Fred, pas aux invités", A.telQuand("K") === "" && /passée/.test(A.champsQuand())); egal("sans date, pas de fichier", (E.quand = "", A.fichierCalendrier()), "");
+  egal("elle se relit, et une vieille soirée n'en a pas", [A.etatDepuis({ quand: "2027-01-02T19:30", ou: "ici" }).quand, A.etatDepuis({}).quand, A.etatDepuis({ quand: "<b>" }).quand], ["2027-01-02T19:30", "", ""]);
+  A.annuler(); egal("et ça s'annule", A.getE().ou, ""); A.annuler(); egal("la date aussi", A.getE().quand, "");
+}
+{
+  const E = neuf(Array.from({ length: 15 }, (_, i) => "Joueur " + i)), x = A.jeuDepuisNom("Dards"); E.epreuves = [x]; Object.assign(x, { statut: "terminee", rangFin: 1, participants: E.joueurs.map((j) => j.id) }); x.manches.forEach((m) => E.joueurs.forEach((j, i) => (m.rangs[j.id] = i + 1)));
+  egal("à quinze, la télé n'oublie personne", [(A.tvDerniere(x).match(/class="tv-r/g) || []).length, (A.tvClassement().match(/class="tv-l/g) || []).length, /deux" style="--n:8"/.test(A.tvDerniere(x))], [15, 15, true]);
 }
 
 /* ── Trois détails ──────────────────────────────────────────────────── */

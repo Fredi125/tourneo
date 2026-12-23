@@ -197,6 +197,11 @@ for _ in range(S.CODES_MAX):
     ligne("POST", "/api/invite/code", {"code": "ZZZZ"})
 verifie("on ne peut pas les essayer tous", "Trop d'essais" in ligne("POST", "/api/invite/code", {"code": "K7RM"})[1]["texte"])
 verifie("le lien d'invitation, lui, marche toujours", "etat" in ligne("GET", "/api/invite/programme?i=INV")[1])
+ICS = "BEGIN:VCALENDAR\r\nSUMMARY:Réveillon\r\nEND:VCALENDAR\r\n"
+verifie("sans date, pas de calendrier", ligne("GET", "/api/agenda/INV.ics", brut=True)[0] == 404)
+ligne("POST", "/api/hote/publier", {"session": "A", "etat": soiree, "codes": {"CA": "a"}, "agenda": ICS}, CLE)
+a = [ligne("GET", f"/api/agenda/{c}.ics", brut=True) for c in ("INV", "CA", "AUTRE", "")]
+verifie("le fichier de calendrier part tel quel, à qui est invité", [q[0] for q in a] == [200, 200, 404, 404] and "SUMMARY:Réveillon" in str(a[0][1] if isinstance(a[0][1], str) else bytes(a[0][1]).decode()), a)
 verifie("un mauvais lien ne montre rien", ligne("GET", "/api/invite/programme?i=AUTRE")[1] == {"ferme": True}
         and ligne("GET", "/api/invite/programme")[1] == {"ferme": True}
         and not ligne("POST", "/api/invite/inscrire", {"invitation": "", "nom": "Z"})[1]["ok"])
@@ -255,7 +260,8 @@ srv.shutdown(); srv.server_close(); srv.relais.garder()
 srv = allumer()
 verifie("les images survivent au redémarrage", srv.relais.images == {R1: W})
 r = ligne("GET", "/api/hote/reprendre", cle=CLE)[1]
-verifie("un redémarrage n'oublie rien", r["etat"] == soiree and r["codes"] == {"CA": "a"} and r["prive"] == {"archives": [1]} and r["v"] == 1, r)
+verifie("un redémarrage n'oublie rien", r["etat"] == soiree and r["codes"] == {"CA": "a"} and r["prive"] == {"archives": [1]} and r["v"] == 2, r)
+verifie("ni le calendrier", srv.relais.agenda == ICS)
 ligne("POST", "/api/hote/publier", {"session": "B", "prise": True, "etat": soiree, "codes": {"CA": "a"}}, CLE)
 ligne("POST", "/api/hote/publier", {"session": "B", "refs": []}, CLE)
 verifie("une image dont plus personne ne se sert s'en va", srv.relais.images == {})

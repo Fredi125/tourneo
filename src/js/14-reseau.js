@@ -59,7 +59,7 @@ function choisirAdresse(){
   direct.adresse = a ? "http://" + a + ":" + lien.port : "";
 }
 // Ce qui, en changeant, demande de redessiner la télé. Les bravos bougent sur place.
-function traitsDirects(){ return direct.adresse + direct.presents.join() + (direct.album || []).map(function(p){ return p.r; }).join(); }
+function traitsDirects(){ return !!direct.releve + direct.adresse + direct.presents.join() + (direct.album || []).map(function(p){ return p.r; }).join(); }
 function estConnecte(jid){ return direct.presents.indexOf(jid) !== -1; }
 function urlJoueur(jid){ return direct.adresse ? direct.adresse + "/#j=" + codeDe(jid) : ""; }
 
@@ -87,7 +87,7 @@ function publier(prise){
   bravosPublies = JSON.stringify(direct.bravos);
   etiqueterClameur();
   envoyer(Object.assign({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur },
-                          album:{ soiree:E.soiree, max:limitePhotos() }, refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon } : null),
+                          album:{ soiree:E.soiree, max:limitePhotos() }, refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon, agenda:fichierCalendrier() } : null),
           function(r){ lien.publie = empreinte; if (jalon) lien.jalon = false; if (imagesRecues(paquet, r.manque)) lien.sale = true; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
 }
 function envoyer(corps, fait){
@@ -116,7 +116,11 @@ function publierBravosSiBesoin(){
 /* --- Écouter ------------------------------------------------------------ */
 function changerLien(etat){
   if (lien.etat === etat) return;
-  lien.etat = etat;
+  lien.etat = etat; lien.depuis = Date.now();
+  // Figée tout de suite, même sous un doigt : ce doigt-là noterait dans le vide.
+  if (etat === "releve") majBandeauLien();
+  if (etat === "coupe") setTimeout(rendreDoux, DELAI_COUPURE + 50);
+  if (!!direct.releve !== (etat === "releve")){ direct.releve = etat === "releve"; diffuserDirect(); }
   rendreDoux();
 }
 function prendreLaMain(){

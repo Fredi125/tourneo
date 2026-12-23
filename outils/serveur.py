@@ -287,6 +287,7 @@ class Relais:
         self.refs, self.deposees = set(), {}   # images que l'hôte réclame ; portraits tout juste arrivés
         self.album, self.regle_album = Album(coffre), {"soiree": "", "max": PHOTOS_PAR_PERSONNE}
         self.resume, self.copies = "", []      # ce que l'hôte dit de la soirée ; [{q, resume, refs}]
+        self.agenda = ""                       # le fichier de calendrier, écrit par l'hôte et rendu tel quel
         if coffre:
             self._reprendre_du_disque(coffre.lire())
             self._relire_les_copies()
@@ -296,6 +297,7 @@ class Relais:
         self.codes, self.direct = o.get("codes") or {}, o.get("direct") or {}
         self.invitation, self.code_court = o.get("invitation") or "", o.get("code_court") or ""
         self.resume, self.refs = o.get("resume") or "", set(o.get("refs") or [])
+        self.agenda = o.get("agenda") or ""
         self.regle_album = o.get("regle_album") or self.regle_album
         self.file = o.get("file") or []
         self.v_etat, self.v_file, self.numero = (int(o.get(k) or 0) for k in ("v_etat", "v_file", "numero"))
@@ -310,7 +312,7 @@ class Relais:
                 self.sale = False
                 images, self.images_sales = dict(self.images) if self.images_sales else None, False
                 texte = json.dumps(dict({k: getattr(self, k) for k in (
-                    "etat", "prive", "codes", "direct", "invitation", "code_court", "file", "v_etat", "v_file", "numero", "resume", "regle_album")},
+                    "etat", "prive", "codes", "direct", "invitation", "code_court", "file", "v_etat", "v_file", "numero", "resume", "agenda", "regle_album")},
                     refs=sorted(self.refs)),
                     ensure_ascii=False, separators=(",", ":"))
             try:
@@ -369,6 +371,7 @@ class Relais:
             if "etat" in corps:
                 self._copier_avant(bool(corps.get("jalon")))
                 self.resume = court(corps.get("resume"), 80)
+                self.agenda = str(corps.get("agenda") or "")[:2000]
             # Avant l'état : un téléphone prévenu trop tôt demanderait une
             # image qui n'est pas encore là.
             manque = self._ranger_images(corps)
@@ -670,6 +673,11 @@ class Relais:
             if not self._invite(invitation):
                 return {"ferme": True}
             return {"etat": self.etat, "file": self.file_publique()}
+
+    def calendrier(self, cle):
+        """Pour qui a l'invitation ou sa page. Le relais n'y lit rien."""
+        with self.verrou:
+            return self.agenda if self._invite(cle) or cle in self.codes or self.en_attente(cle) else ""
 
     def rejoindre(self, corps):
         """Échange le code à quatre caractères contre la vraie invitation."""
@@ -974,6 +982,12 @@ def fabrique_guichet(relais, port, adresses, domaine=None, cle=None, version="")
                     return self._texte(404, "Plus d'image ici.")
                 # Une référence ne change jamais de contenu : une fois suffit.
                 return self._envoyer(200, i[1], i[0], [("Cache-Control", "private, max-age=31536000, immutable")])
+            if en_ligne and url.path.startswith("/api/agenda/") and url.path.endswith(".ics"):
+                a = relais.calendrier(url.path[len("/api/agenda/"):-4])
+                if not a:
+                    return self._texte(404, "Pas de date pour l'instant.")
+                # Sans « attachment » : c'est ce qui fait ouvrir le calendrier d'un iPhone.
+                return self._envoyer(200, a.encode("utf-8"), "text/calendar; charset=utf-8", [("Content-Disposition", 'inline; filename="soiree.ics"')])
             if url.path.startswith("/api/photo/"):
                 return self._photo(url.path[len("/api/photo/"):], "d" in q)
             if url.path == "/api/album.zip":

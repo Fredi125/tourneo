@@ -192,7 +192,7 @@ function blocInvitation(){
   var venus = file.nouveaux.map(trouverJoueur).filter(Boolean).map(function(j){ return j.nom; });
   h += '<div class="carte invitation">'+(o.ouverte
       ? '<button class="code-joueur" data-act="montrer-invitation" aria-label="Agrandir le code d\'invitation">'+qrSVG(u, "Code d'invitation")+'</button>' : '')+
-    '<div class="fiche-champs"><div class="etiq">'+(o.ouverte ? "Lien d'invitation" : "Inscriptions fermées")+'</div>'+
+    '<div class="fiche-champs">'+(soireeCommencee() ? '' : champsQuand())+'<div class="etiq">'+(o.ouverte ? "Lien d'invitation" : "Inscriptions fermées")+'</div>'+
     '<p class="petit" style="margin:0">'+(o.ouverte
       ? 'Envoyez-le à votre gang, même des jours avant. Chacun s\'inscrit et dit ce qui le tente, que cette page soit ouverte ou non.'
       : 'Personne ne peut plus s\'inscrire. Ceux qui le sont déjà gardent leur page.')+'</p>'+
@@ -340,7 +340,7 @@ function vueInvitation(){
 
   var jeux = E.epreuves.filter(function(x){ return x.statut === "a_venir" && !x.defi; }).concat(soireeCommencee() ? [] : propositionsTriees());
   var h = '<header class="tel-tete"><div class="tel-qui"><span class="sigle">Tourneo</span><h1>'+esc(E.nom || "Tournoi maison")+'</h1>'+
-      '<span>'+(E.joueurs.length ? pluriel(E.joueurs.length, "personne")+" déjà dans la liste" : "On n'attend que toi")+'</span></div></header>'+
+      '<span>'+(E.joueurs.length ? pluriel(E.joueurs.length, "personne")+" déjà dans la liste" : "On n'attend que toi")+'</span></div></header>'+telQuand(INVITATION)+
     '<section class="carte tel-carte"><label class="champ"><span class="nom">Ton nom</span>'+
       '<input type="text" id="inv-nom" maxlength="'+LONGUEUR_NOM+'" value="'+esc(inv.nom)+'" autocomplete="given-name" enterkeyhint="done">'+
       '<span class="aide">Déjà venu ? Mets le même nom que d\'habitude, tes points de la ligue suivront.</span></label>'+

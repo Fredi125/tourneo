@@ -70,6 +70,10 @@ function rendreTV(choisi){
   document.getElementById("tv-sous").textContent =
     (E.nom ? E.nom.toUpperCase() + " · " : "") + finies + " / " + E.epreuves.length + " jeux" +
     (aVenir ? " · à suivre : " + aVenir.nom : "");
+  // La télé d'une fenêtre remplacée montrerait un vieux classement sans rien dire.
+  var perdue = MIROIR && !!direct.releve;
+  document.getElementById("tv-sous").classList.toggle("perdue", perdue);
+  if (perdue) document.getElementById("tv-sous").textContent = "Cette télé ne suit plus la soirée. À l'ordinateur, touchez « Reprendre ici ».";
   document.getElementById("tv-points").innerHTML =
     dispo.map(function(x,i){ return '<span class="'+(i===iPanneau?'on':'')+'"></span>'; }).join("");
 
@@ -216,6 +220,11 @@ function tvCodes(){
     'Tu choisis tes parties et tu suis ton score sur ton téléphone.'+(LIGNE ? '' : ' Il faut être sur le Wi-Fi de la maison.')+'</div>';
 }
 
+// Tout le monde à l'écran : les lignes maigrissent, puis passent sur deux colonnes.
+function rangees(n){
+  var deux = n > 12;
+  return (deux ? ' deux' : '')+'" style="--n:'+(deux ? Math.ceil(n / 2) : Math.max(1, n))+'"';
+}
 function tvClassement(){
   if (estAveugle()){
     var reste = epreuvesRestantes();
@@ -225,7 +234,7 @@ function tvClassement(){
   var cl = classement();
   if (!cl.length) return '<div class="tv-vide">Ajoutez des joueurs pour lancer le classement.</div>';
   var tete = cl[0].total, mv = mouvements(), hc = horsCourse(cl);
-  return '<div class="tv-grille">' + cl.slice(0,12).map(function(r,i){
+  return '<div class="tv-grille'+rangees(cl.length)+'>' + cl.map(function(r,i){
     var largeur = tete > 0 ? Math.max(0,(r.total/tete)*100) : 0;
     var d = mv ? (mv.rangAvant[r.joueur.id] - (i+1)) : null;
     var ecart = r.departage ? '<span class="motif-departage">= '+esc(r.departage.court)+'</span>'
@@ -244,7 +253,7 @@ function tvDerniere(x){
     .filter(function(k){ return r.parJoueur[k].pts !== null; })
     .sort(parPoints(r));
   if (!liste.length) return '<div class="tv-vide">Résultats à venir.</div>';
-  return '<div class="tv-liste">' + liste.slice(0,12).map(function(jid, i){
+  return '<div class="tv-liste'+rangees(liste.length)+'>' + liste.map(function(jid, i){
     var v = r.parJoueur[jid];
     var cls = v.role === "suit" ? " suit" : (v.role === "parie" ? " parie" : v.role === "abstient" ? " passe" : "");
     var marque = v.role === "suit" ? "&#8627;" : (v.role === "parie" ? "&#9733;" : v.role === "abstient" ? "&#8211;" : String(i+1));
