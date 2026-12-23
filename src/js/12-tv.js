@@ -5,7 +5,7 @@ var DUREE_PANNEAU = 13000;
 var DUREE_DUEL = 30000;   // un duel en cours est le spectacle : il reste plus longtemps
 var iPanneau = 0, tvPause = false, minuterieTV = null;
 var panneauMontre = null, vedettesVues = {};
-function estVedette(id){ return /^(duel-|defi-|prix$)/.test(id); }
+function estVedette(id){ return /^(duel-|defi-|prix$|vote$)/.test(id); }
 
 // Un jeu à estrades qui prend les déclarations ou qui se joue.
 function duelsEnCours(){
@@ -24,6 +24,7 @@ function panneauxDisponibles(){
   E.epreuves.forEach(function(x){
     if (x.defi && x.statut === "a_venir") p.push({ id:"defi-"+x.id, lib:"Défi relevé", ep:x });
   });
+  if (choixDuVote().length) p.unshift({ id:"vote", lib:"On joue à quoi ?" });
   if (prixVisibles() && lesPrix().length) p.unshift({ id:"prix", lib:"Les prix de la soirée" });
   var codes = aRelier().length || invitationOuverte() && !E.epreuves.some(function(x){ return x.statut !== "a_venir"; }) ? [{ id:"codes", lib:"Scanne ton code" }] : [];
   // Avant le premier résultat, relier tout le monde passe devant un
@@ -77,6 +78,7 @@ function rendreTV(choisi){
   if (!p) corps.innerHTML = '<div class="tv-vide">Ajoutez des joueurs pour lancer le classement.</div>';
   else if (p.id.indexOf("duel-") === 0) corps.innerHTML = tvDuel(p.ep);
   else if (p.id.indexOf("defi-") === 0) corps.innerHTML = tvDefi(p.ep);
+  else if (p.id === "vote")       corps.innerHTML = tvVote();
   else if (p.id === "prix")       corps.innerHTML = tvPrix(entre);
   else if (p.id === "codes")      corps.innerHTML = tvCodes();
   else if (p.id === "classement") corps.innerHTML = tvClassement();

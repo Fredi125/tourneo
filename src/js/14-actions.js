@@ -89,6 +89,7 @@ function traiterClic(a, b){
         // Le gagnant d'un petit jeu qui s'en va ne laisse pas sa place aux autres.
         x.manches.forEach(function(mm){ delete mm.rangs[j.id]; if (!x.petit) reindexerRangs(mm); });
         x.abstentions = x.abstentions.filter(function(q){ return q !== j.id; });
+        if (E.vote) delete E.vote.voix[j.id];
         delete x.camps[j.id];
         delete x.affiliations[j.id];
         delete x.paris[j.id];
@@ -361,6 +362,12 @@ function traiterClic(a, b){
 
     /* petits jeux */
     case "ep-petit": changerPetit(e, b.getAttribute("data-v")); fermerPanneaux(); break;
+    case "vote-lancer": nom = lancerVote(); if (nom) alert(nom); votant = null; break;
+    case "vote-fermer": E.vote = null; votant = null; break;
+    case "vote-qui": j = b.getAttribute("data-j"); votant = votant === j ? null : j; break;
+    case "vote-pour": if (votant) voter(votant, e.id); votant = null; break;
+    case "vote-autre": remplacerChoix(e.id); break;
+    case "vote-retenir": retenirVote(e); votant = null; jeuDeploye = e.id; fermerPanneaux(); break;
     case "petit-lancer":
       if (lancerPetit(e)) return;
       if (E.reglages.chronoActif && !e.debutA) e.debutA = Date.now();
@@ -387,7 +394,7 @@ function traiterClic(a, b){
       if (!archiverSoiree()){ alert("Rien à archiver : ajoutez des joueurs d'abord."); return; }
       // Les défis appartiennent à la soirée, pas au programme.
       E.epreuves = E.epreuves.filter(function(x){ return !x.defi; });
-      E.defis = []; E.prixRemis = false; E.soiree = id();
+      E.defis = []; E.vote = null; E.prixRemis = false; E.soiree = id();
       E.propositions = []; E.preparation = true;
       E.epreuves.forEach(function(x){
         x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.apporte = []; x.abstentions = [];

@@ -121,7 +121,7 @@ function rendreTelephone(){
                          : "On attend l'écran principal. Ta page s'ouvrira toute seule.");
   else racine.innerHTML = vueTelephone(moi);
   remettrePuces(puces);
-  var aFaire = CODE_JOUEUR && moi && (defisPour(moi.id).length || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
+  var aFaire = CODE_JOUEUR && moi && (defisPour(moi.id).length || choixDuVote().length && !E.vote.voix[moi.id] || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
   document.title = (aFaire ? "\u25CF \u00C0 toi de choisir \u2014 " : "") + "Tourneo";
 }
 function telPorte(titre, texte, suite){
@@ -146,12 +146,13 @@ function vueTelephone(moi){
     h += '<div class="avis grave" role="status">L\'écran principal est fermé. Tu peux regarder, tes choix devront attendre.</div>';
   h += telScore(moi) + telMesPrix(moi) + defisPour(moi.id).map(telDefiRecu).join("");
 
+  h += telVote(moi);
   if (ouverts.length) h += entete("À toi", ouverts.length > 1 ? "Fais tes choix." : "Fais ton choix.")+
     ouverts.map(function(x){ return telChoix(x, moi); }).join("");
   if (enJeu.length) h += entete("En ce moment", "Ça joue.")+
     enJeu.map(function(x){ return telEnJeu(x, moi); }).join("");
   h += telPreparation(moi);
-  if (!enPreparation() && !(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
+  if (!choixDuVote().length && !enPreparation() && !(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
     h += '<div class="carte tel-calme">Rien à décider pour l\'instant. La prochaine partie s\'ouvrira ici toute seule.</div>';
 
   if (aVenir.length) h += entete(soireeCommencee() ? "À venir" : "C'est décidé", soireeCommencee() ? "Ce qui s'en vient." : "Au programme.", "Dis ce qui te tente : tu seras inscrit dès l'ouverture.")+

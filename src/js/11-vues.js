@@ -478,7 +478,7 @@ function vueDeroulement(){
   var ouvert = jeuActif();
   var h = E.epreuves.length > 1
     ? '<div class="petit sourdine" style="margin:0 0 11px">Touchez un jeu replié pour l\'ouvrir.</div>' : '';
-  return blocDefisRecus() + h + E.epreuves.map(function(x){
+  return blocDefisRecus() + blocVote() + h + E.epreuves.map(function(x){
     return x.id === ouvert ? carteJeu(x) : carteJeuRepliee(x);
   }).join("") + blocLancerDefi();
 }

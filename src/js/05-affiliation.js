@@ -231,6 +231,7 @@ function ouvrirDeclarations(x){
   Object.keys(x.affiliations).forEach(function(a){ if (joue(a) || !joue(x.affiliations[a])) delete x.affiliations[a]; });
   Object.keys(x.paris).forEach(function(a){ if (!joue(x.paris[a]) || x.paris[a] === a) delete x.paris[a]; });
   x.statut = "declarations";
+  E.vote = null;             // on ne se demande plus à quoi jouer
 }
 
 /* Changer le nombre de places peut faire entrer un jeu dans les estrades ou

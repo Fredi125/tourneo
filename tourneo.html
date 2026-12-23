@@ -131,6 +131,19 @@ nav.onglets button[aria-current="true"]{color:var(--encre);border-top-color:var(
 /* « En jeu » n'ouvre qu'un jeu à la fois : six cartes complètes empilées,
    il fallait descendre pour retrouver celui qu'on joue. Les autres tiennent
    en une ligne, assez pour se reconnaître, et s'ouvrent d'une touche. */
+.appel-vote{display:flex;align-items:center;gap:13px;width:100%;text-align:left;min-height:var(--tap)}
+.appel-vote .t{display:flex;flex-direction:column;gap:2px} .appel-vote:active{transform:scale(.99)}
+.vote .puces{display:flex;flex-wrap:wrap;gap:7px}
+.vote h3{margin:0;font-size:1.15rem;letter-spacing:-.02em}
+.choix-vote{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:12px;margin-top:12px}
+.un-choix{display:flex;flex-direction:column;gap:7px;min-width:0} .un-choix .btn{width:100%;padding-inline:6px}
+.tuile-vote{display:flex;flex-direction:column;flex:1;width:100%;min-width:0;text-align:left}
+.tuile-vote .v{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;border:1px solid var(--ligne-douce)}
+.tuile-vote .v img{display:block;width:100%;height:100%;object-fit:cover}
+.tuile-vote .nm{margin-top:7px;font-size:.9rem;line-height:1.2;overflow-wrap:anywhere} .tuile-vote .visages{min-height:26px}
+.tete .tuile-vote .v,.devant .tuile-vote .v{border-color:var(--encre);box-shadow:0 0 0 3px var(--encre)}
+button.tuile-vote{padding:0} button.tuile-vote .v{outline:3px dashed var(--joue);outline-offset:3px} button.tuile-vote:active{transform:scale(.97)}
+.compte-voix{position:absolute;right:7px;bottom:7px;min-width:34px;height:34px;padding:0 9px;border-radius:999px;display:grid;place-items:center;background:var(--encre);color:var(--sur-encre);font-size:1.05rem}
 .jeu-replie{display:flex;align-items:center;gap:11px;width:100%;text-align:left;min-height:var(--tap)}
 .jeu-replie:hover{border-color:var(--ligne)}
 .jeu-replie:active{transform:scale(.995)}
@@ -176,7 +189,7 @@ hr.sep{border:none;border-top:1px solid var(--ligne-douce);margin:16px 0}
 .btn.primaire{background:var(--encre);color:var(--sur-encre);border-color:var(--encre);font-weight:700}
 .btn.primaire:hover{background:var(--encre-vive);border-color:var(--encre-vive)}
 .btn.lien{background:none;border:none;color:var(--sourdine);text-decoration:underline;padding:8px 4px;
-  font-size:.83rem;min-height:38px}
+  font-size:.83rem;min-height:38px;animation:none}
 .btn.lien:hover{color:var(--texte)}
 .btn.danger{color:var(--alerte);border-color:var(--alerte-pale)}
 .btn.danger:hover{background:var(--teinte-alerte)}
@@ -700,6 +713,12 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tv-camp > .nm{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(1.5rem,4vw,3.6rem);
   max-width:100%;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .tv-duel.trois .tv-camp > .nm{font-size:clamp(1.2rem,2.7vw,2.5rem)}
+.tv-vote .tv-camp{padding:2vh 1.4vw}
+.tv-vote .tuile-vote{flex:0 1 auto;align-items:center;text-align:center;width:auto;min-height:0}
+.tv-vote .tuile-vote .v{width:min(38vh,100%);flex:0 1 auto} .tv-vote .tuile-vote .nm{font-size:clamp(1.1rem,2.4vw,2.2rem);font-weight:800;letter-spacing:-.02em}
+.tv-vote .compte-voix{min-width:clamp(40px,5vw,72px);height:clamp(40px,5vw,72px);font-size:clamp(1.3rem,2.8vw,2.6rem)}
+.tv-vote .visages{justify-content:center;min-height:clamp(30px,5vh,52px)} .tv-vote .visages .jeton{width:clamp(28px,3vw,48px);height:clamp(28px,3vw,48px)}
+.tv-vote .devant .tuile-vote .v{border-color:var(--sur-encre);box-shadow:none}
 .tv-camp .cri{color:var(--sourdine);font-size:clamp(.85rem,1.6vw,1.4rem);line-height:1.3}
 .tv-camp .foule{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:clamp(26px,4vh,44px)}
 .tv-camp .lien{font-size:clamp(.76rem,1.25vw,1.12rem);padding:3px 12px 3px 4px}
@@ -779,6 +798,7 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-choix{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 15px;border-radius:15px;text-align:left;
   background:var(--surface);border:2px solid var(--ligne);transition:background .12s ease,transform .1s ease,border-color .12s ease}
 .tel-choix:active{transform:scale(.98)}
+.tel-choix.voter{padding:8px 15px 8px 8px} .tel-choix.voter img{width:64px;height:64px;border-radius:11px;object-fit:cover} .tel-choix.voter.actif{background:var(--encre);border-color:var(--encre)}
 .tel-choix .jeton{width:38px;height:38px;font-size:.9rem}
 .tel-choix.e0,.tel-choix.e1,.tel-choix.e2,.tel-choix.e3{border-color:color-mix(in srgb,var(--eq) 45%,var(--surface))} .tel-choix[class*=" e"] b{color:var(--eq)}
 .tel-choix.e0.actif,.tel-choix.e1.actif,.tel-choix.e2.actif,.tel-choix.e3.actif{background:var(--eq);border-color:var(--eq)} .tel-choix[class*=" e"].actif b{color:var(--sur-encre)}
@@ -1443,6 +1463,7 @@ function etatVierge(){
   return { version:6, nom:"Tournoi maison", reglages:reglagesDefaut(),
            joueurs:[], epreuves:[], defis:[], propositions:[], compteurFin:0, aveugleLeve:false, onglet:"tournoi",
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
+           vote:null,          // les jeux qu'on départage en ce moment, voir 05-vote.js
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
            preparation:true }; // chacun peut proposer des jeux, jusqu'à ce que Fred ferme ou qu'on commence
 }
@@ -1457,6 +1478,7 @@ function etatDepuis(o){
   e.epreuves = liste(o.epreuves).map(normaliserEpreuve);
   e.propositions = liste(o.propositions).map(normaliserEpreuve);
   e.defis = liste(o.defis);
+  e.vote = normaliserVote(o.vote);
   e.compteurFin = Number(o.compteurFin) || 0;
   // Avant la version 4, les règles par défaut limitaient le cercle d'équipe.
   // Une soirée qui ne les a jamais touchées, et qui n'a pas commencé, passe
@@ -1537,7 +1559,8 @@ var LIB_ACTION = {
   "defi-retirer":"le retrait du défi", "prix-remettre":"la remise des prix",
   "proposer":"la proposition d'un jeu", "apport":"le changement de qui l'apporte",
   "prop-retenir":"l'ajout d'un jeu", "prop-ecarter":"le retrait d'une proposition",
-  "prop-bascule":"l'ouverture des propositions", "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne", "copie":"le retour à une copie"
+  "prop-bascule":"l'ouverture des propositions", "inscription":"l'inscription", "reprise":"la reprise de la soirée gardée en ligne", "copie":"le retour à une copie",
+  "vote-lancer":"le vote", "vote-pour":"le vote", "vote-retenir":"le choix du jeu", "vote-autre":"le changement de jeu", "vote-fermer":"la fin du vote"
 };
 // Douze gestes suffisaient quand Fred était seul à toucher l'écran. Avec dix
 // téléphones, sa propre erreur disparaîtrait sous les choix des autres.
@@ -2221,6 +2244,7 @@ function ouvrirDeclarations(x){
   Object.keys(x.affiliations).forEach(function(a){ if (joue(a) || !joue(x.affiliations[a])) delete x.affiliations[a]; });
   Object.keys(x.paris).forEach(function(a){ if (!joue(x.paris[a]) || x.paris[a] === a) delete x.paris[a]; });
   x.statut = "declarations";
+  E.vote = null;             // on ne se demande plus à quoi jouer
 }
 
 /* Changer le nombre de places peut faire entrer un jeu dans les estrades ou
@@ -2534,7 +2558,7 @@ function lancerPetit(x){
   if (qui.length < 2) return "Il faut au moins deux joueurs.";
   x.participants = qui; x.envies = [];
   x.affiliations = {}; x.paris = {}; x.abstentions = [];
-  x.statut = "en_jeu";
+  x.statut = "en_jeu"; E.vote = null;
   return null;
 }
 function rouvrirPetit(x){
@@ -2691,6 +2715,121 @@ function suggestionsJeux(debut){
   if (cleNom(debut)) return chercherJeux(debut).slice(0, 7).map(function(o){ return o.g.nom; });
   return PRESETS.map(function(f){ return f.jeux.filter(function(g){ return !jeuNomme(g.nom); })[0]; })
     .filter(Boolean).slice(0, 7).map(function(g){ return g.nom; });
+}
+
+/* ==========================================================================
+   5 sexies. ON JOUE À QUOI ?
+   Entre deux parties, trois jeux du programme se présentent et chacun touche le
+   sien. Le vote éclaire Fred, il ne décide pas : c'est lui qui choisit, même
+   contre la majorité, et sans avoir à attendre tout le monde.
+   Une voix ne vaut aucun point et n'inscrit personne à la partie.
+   ========================================================================== */
+var CHOIX_VOTE = 3;
+var votant = null;       // à l'écran principal, celui dont on note le vote
+
+function normaliserVote(v){
+  if (!v || !Array.isArray(v.choix)) return null;
+  return { choix:v.choix.map(String), voix:v.voix && typeof v.voix === "object" ? Object.assign({}, v.voix) : {} };
+}
+// Ceux qui tentent le plus de monde d'abord, puis l'ordre du programme. Un
+// défi ne se met pas aux voix : deux personnes se le sont déjà promis.
+function candidatsVote(){
+  return E.epreuves.map(function(x, i){ return { x:x, i:i }; }).filter(function(o){ return o.x.statut === "a_venir" && !o.x.defi; })
+    .sort(function(a, b){ return b.x.envies.length - a.x.envies.length || a.i - b.i; }).map(function(o){ return o.x; });
+}
+function entreDeuxJeux(){ return !E.epreuves.some(function(x){ return x.statut === "declarations" || x.statut === "en_jeu"; }); }
+function peutVoter(){ return entreDeuxJeux() && E.joueurs.length > 1 && candidatsVote().length > 1; }
+// Les jeux encore à départager ; vide quand il n'y a pas de vote.
+function choixDuVote(){
+  if (!E.vote || !entreDeuxJeux()) return [];
+  var l = E.vote.choix.map(ep).filter(function(x){ return x && x.statut === "a_venir"; });
+  return l.length > 1 ? l : [];
+}
+function lancerVote(){
+  if (!peutVoter()) return "Il faut au moins deux jeux à venir, et aucune partie en cours.";
+  E.vote = { choix:candidatsVote().slice(0, CHOIX_VOTE).map(function(x){ return x.id; }), voix:{} };
+  return null;
+}
+function voter(j, k){
+  var l = choixDuVote();
+  if (!l.length) return "Le vote est terminé.";
+  if (!l.some(function(x){ return x.id === k; })) return "Ce jeu n'est plus proposé. Choisis-en un autre.";
+  E.vote.voix[j] = k;
+  return null;
+}
+function voixPour(k){ return E.joueurs.filter(function(j){ return E.vote && E.vote.voix[j.id] === k; }).map(function(j){ return j.id; }); }
+function sansVoix(){
+  var l = choixDuVote();
+  return E.joueurs.filter(function(j){ return !l.some(function(x){ return x.id === E.vote.voix[j.id]; }); });
+}
+// En tête, ou rien tant que c'est égal : la télé n'invente pas de gagnant.
+function meneurVote(){
+  var l = choixDuVote().map(function(x){ return { k:x.id, n:voixPour(x.id).length }; }).sort(function(a, b){ return b.n - a.n; });
+  return l.length && l[0].n > l[1].n ? l[0].k : null;
+}
+// Le prochain qui n'est pas déjà proposé prend sa place, et ses voix tombent.
+function remplacerChoix(k){
+  var i = E.vote ? E.vote.choix.indexOf(k) : -1, l = candidatsVote().map(function(x){ return x.id; });
+  if (i === -1) return;
+  for (var n = 1, d = l.indexOf(k); n < l.length; n++){
+    var q = l[(d + n) % l.length];
+    if (E.vote.choix.indexOf(q) !== -1) continue;
+    E.vote.choix[i] = q;
+    Object.keys(E.vote.voix).forEach(function(j){ if (E.vote.voix[j] === k) delete E.vote.voix[j]; });
+    return;
+  }
+}
+/* C'est décidé : le jeu passe devant les autres et s'ouvre aussitôt, pour que
+   le salon enchaîne. Un petit jeu n'a pas de déclarations, on choisit d'abord
+   qui joue. */
+function retenirVote(x){
+  if (!x || x.statut !== "a_venir") return;
+  E.epreuves.splice(E.epreuves.indexOf(x), 1);
+  for (var i = 0; i < E.epreuves.length && E.epreuves[i].statut !== "a_venir"; i++);
+  E.epreuves.splice(i, 0, x);
+  E.vote = null;
+  if (!x.petit) ouvrirDeclarations(x);
+}
+
+/* --- À l'écran principal --------------------------------------------------- */
+function blocVote(){
+  var l = choixDuVote();
+  if (!l.length) return !peutVoter() ? "" :
+    '<button class="carte appel-vote" data-act="vote-lancer"><span class="trio-images">'+candidatsVote().slice(0, CHOIX_VOTE).map(function(x){ return balise(x); }).join("")+'</span>'+
+      '<span class="t"><b>On joue à quoi ?</b><span class="petit sourdine">Faites voter tout le monde</span></span></button>';
+  var tete = meneurVote(), attend = sansVoix(), autres = candidatsVote().length > l.length;
+  if (votant && !trouverJoueur(votant)) votant = null;
+  return '<div class="carte vote"><div class="rangee entre"><h3>On joue à quoi ?</h3><button class="btn mini lien" data-act="vote-fermer">Annuler le vote</button></div>'+
+    '<div class="choix-vote">'+l.map(function(x){ return '<div class="un-choix'+(tete === x.id ? ' tete' : '')+'">'+
+      tuileVote(x, votant ? 'data-act="vote-pour" data-ep="'+x.id+'"' : '')+
+      '<button class="btn'+(tete === x.id ? ' primaire' : '')+'" data-act="vote-retenir" data-ep="'+x.id+'">On joue à ça</button>'+
+      (autres ? '<button class="btn mini lien" data-act="vote-autre" data-ep="'+x.id+'">Un autre jeu</button>' : '')+'</div>'; }).join("")+'</div>'+
+    '<div class="etiq" style="margin:14px 0 8px">'+(votant ? 'Touchez le jeu '+esc(deNom(nomDe(votant))) : attend.length ? 'On attend' : 'Tout le monde a voté')+'</div>'+
+    '<div class="puces">'+(votant ? [trouverJoueur(votant)] : attend).map(function(j){
+      return '<button class="puce-envie'+(votant === j.id ? ' actif' : '')+'" data-act="vote-qui" data-j="'+j.id+'" aria-pressed="'+(votant === j.id)+'">'+jeton(j.id)+esc(j.nom)+'</button>'; }).join("")+'</div></div>';
+}
+function tuileVote(x, attributs){
+  var v = voixPour(x.id), b = attributs ? 'button' : 'div';
+  return '<'+b+' class="tuile-vote" '+attributs+'><span class="v">'+balise(x)+(v.length ? '<b class="compte-voix">'+v.length+'</b>' : '')+'</span><b class="nm">'+esc(x.nom)+'</b>'+
+    '<span class="visages">'+v.map(function(j){ return jeton(j); }).join("")+'</span></'+b+'>';
+}
+
+/* --- Sur le téléphone et à la télé ------------------------------------------ */
+function telVote(moi){
+  var l = choixDuVote();
+  if (!l.length || tel.enFile || tel.etat === "absent") return "";
+  var mien = E.vote.voix[moi.id];
+  return entete("À toi", "On joue à quoi ?")+'<div class="tel-grille">'+l.map(function(x){
+    var n = voixPour(x.id).length, cle = "vote"+x.id;
+    return '<button class="tel-choix voter'+(mien === x.id ? ' actif' : '')+(tel.envoi === cle ? ' envoi' : '')+'" data-tel="vote" data-ep="'+esc(x.id)+'" data-cle="'+esc(cle)+'" aria-pressed="'+(mien === x.id)+'">'+
+      balise(x)+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+(n ? pluriel(n, "vote") : "Pas encore de vote")+'</span></span>'+(mien === x.id ? '<span class="coche" aria-hidden="true">&#10003;</span>' : '')+'</button>'; }).join("")+'</div>';
+}
+function tvVote(){
+  var tete = meneurVote(), attend = sansVoix();
+  return '<div class="tv-duel trois tv-vote">'+choixDuVote().map(function(x){
+      return '<div class="tv-camp'+(tete === x.id ? ' devant' : '')+'">'+tuileVote(x, '')+'</div>'; }).join("")+'</div>'+
+    '<div class="tv-consigne"><b>Votez'+(SERVEUR ? ' sur votre téléphone' : '')+'.</b> <span class="sourdine">'+
+      (attend.length ? 'On attend '+esc(enumerer(attend.map(function(j){ return j.nom; })))+'.' : 'Tout le monde a voté.')+'</span></div>';
 }
 
 /* ==========================================================================
@@ -4891,7 +5030,7 @@ function vueDeroulement(){
   var ouvert = jeuActif();
   var h = E.epreuves.length > 1
     ? '<div class="petit sourdine" style="margin:0 0 11px">Touchez un jeu replié pour l\'ouvrir.</div>' : '';
-  return blocDefisRecus() + h + E.epreuves.map(function(x){
+  return blocDefisRecus() + blocVote() + h + E.epreuves.map(function(x){
     return x.id === ouvert ? carteJeu(x) : carteJeuRepliee(x);
   }).join("") + blocLancerDefi();
 }
@@ -5303,7 +5442,7 @@ var DUREE_PANNEAU = 13000;
 var DUREE_DUEL = 30000;   // un duel en cours est le spectacle : il reste plus longtemps
 var iPanneau = 0, tvPause = false, minuterieTV = null;
 var panneauMontre = null, vedettesVues = {};
-function estVedette(id){ return /^(duel-|defi-|prix$)/.test(id); }
+function estVedette(id){ return /^(duel-|defi-|prix$|vote$)/.test(id); }
 
 // Un jeu à estrades qui prend les déclarations ou qui se joue.
 function duelsEnCours(){
@@ -5322,6 +5461,7 @@ function panneauxDisponibles(){
   E.epreuves.forEach(function(x){
     if (x.defi && x.statut === "a_venir") p.push({ id:"defi-"+x.id, lib:"Défi relevé", ep:x });
   });
+  if (choixDuVote().length) p.unshift({ id:"vote", lib:"On joue à quoi ?" });
   if (prixVisibles() && lesPrix().length) p.unshift({ id:"prix", lib:"Les prix de la soirée" });
   var codes = aRelier().length || invitationOuverte() && !E.epreuves.some(function(x){ return x.statut !== "a_venir"; }) ? [{ id:"codes", lib:"Scanne ton code" }] : [];
   // Avant le premier résultat, relier tout le monde passe devant un
@@ -5375,6 +5515,7 @@ function rendreTV(choisi){
   if (!p) corps.innerHTML = '<div class="tv-vide">Ajoutez des joueurs pour lancer le classement.</div>';
   else if (p.id.indexOf("duel-") === 0) corps.innerHTML = tvDuel(p.ep);
   else if (p.id.indexOf("defi-") === 0) corps.innerHTML = tvDefi(p.ep);
+  else if (p.id === "vote")       corps.innerHTML = tvVote();
   else if (p.id === "prix")       corps.innerHTML = tvPrix(entre);
   else if (p.id === "codes")      corps.innerHTML = tvCodes();
   else if (p.id === "classement") corps.innerHTML = tvClassement();
@@ -6222,6 +6363,7 @@ function traiterClic(a, b){
         // Le gagnant d'un petit jeu qui s'en va ne laisse pas sa place aux autres.
         x.manches.forEach(function(mm){ delete mm.rangs[j.id]; if (!x.petit) reindexerRangs(mm); });
         x.abstentions = x.abstentions.filter(function(q){ return q !== j.id; });
+        if (E.vote) delete E.vote.voix[j.id];
         delete x.camps[j.id];
         delete x.affiliations[j.id];
         delete x.paris[j.id];
@@ -6494,6 +6636,12 @@ function traiterClic(a, b){
 
     /* petits jeux */
     case "ep-petit": changerPetit(e, b.getAttribute("data-v")); fermerPanneaux(); break;
+    case "vote-lancer": nom = lancerVote(); if (nom) alert(nom); votant = null; break;
+    case "vote-fermer": E.vote = null; votant = null; break;
+    case "vote-qui": j = b.getAttribute("data-j"); votant = votant === j ? null : j; break;
+    case "vote-pour": if (votant) voter(votant, e.id); votant = null; break;
+    case "vote-autre": remplacerChoix(e.id); break;
+    case "vote-retenir": retenirVote(e); votant = null; jeuDeploye = e.id; fermerPanneaux(); break;
     case "petit-lancer":
       if (lancerPetit(e)) return;
       if (E.reglages.chronoActif && !e.debutA) e.debutA = Date.now();
@@ -6520,7 +6668,7 @@ function traiterClic(a, b){
       if (!archiverSoiree()){ alert("Rien à archiver : ajoutez des joueurs d'abord."); return; }
       // Les défis appartiennent à la soirée, pas au programme.
       E.epreuves = E.epreuves.filter(function(x){ return !x.defi; });
-      E.defis = []; E.prixRemis = false; E.soiree = id();
+      E.defis = []; E.vote = null; E.prixRemis = false; E.soiree = id();
       E.propositions = []; E.preparation = true;
       E.epreuves.forEach(function(x){
         x.statut = "a_venir"; x.ordre = 0; x.participants = []; x.envies = []; x.apporte = []; x.abstentions = [];
@@ -7275,7 +7423,7 @@ function recevoir(r){
    principal, même photo avant-après pour l'annulation. `g.j` est posé par le
    relais d'après le code du téléphone, jamais par la demande elle-même.
    Retourne null, ou le motif du refus. */
-var ACTION_GESTE = { envie:"envie", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
+var ACTION_GESTE = { envie:"envie", vote:"vote-pour", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
                      passe:"declare-passe", vide:"declare-vide", propose:"proposer", apporte:"apport", "propose-retire":"prop-ecarter", defier:"defi-lancer", "defi-oui":"defi-oui",
                      "defi-non":"defi-non", "defi-retirer":"defi-retirer", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri", portrait:"portrait" };
 function traiterGeste(g){
@@ -7288,6 +7436,7 @@ function traiterGeste(g){
 
   var avant = instantane(), auteur = j.nom, refus = null, v;
   switch(g.type){
+    case "vote":  refus = voter(j.id, String(g.ep)); break;
     case "envie": refus = declarerEnvie(x, j.id, !!g.val); break;
     case "joue":  refus = declarerJoue(x, j.id, g.p); break;
     case "suit":  refus = declarerSuit(x, j.id, String(g.p)); break;
@@ -7619,7 +7768,7 @@ function rendreTelephone(){
                          : "On attend l'écran principal. Ta page s'ouvrira toute seule.");
   else racine.innerHTML = vueTelephone(moi);
   remettrePuces(puces);
-  var aFaire = CODE_JOUEUR && moi && (defisPour(moi.id).length || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
+  var aFaire = CODE_JOUEUR && moi && (defisPour(moi.id).length || choixDuVote().length && !E.vote.voix[moi.id] || E.epreuves.some(function(x){ return x.statut === "declarations" && !aChoisi(x, moi.id); }));
   document.title = (aFaire ? "\u25CF \u00C0 toi de choisir \u2014 " : "") + "Tourneo";
 }
 function telPorte(titre, texte, suite){
@@ -7644,12 +7793,13 @@ function vueTelephone(moi){
     h += '<div class="avis grave" role="status">L\'écran principal est fermé. Tu peux regarder, tes choix devront attendre.</div>';
   h += telScore(moi) + telMesPrix(moi) + defisPour(moi.id).map(telDefiRecu).join("");
 
+  h += telVote(moi);
   if (ouverts.length) h += entete("À toi", ouverts.length > 1 ? "Fais tes choix." : "Fais ton choix.")+
     ouverts.map(function(x){ return telChoix(x, moi); }).join("");
   if (enJeu.length) h += entete("En ce moment", "Ça joue.")+
     enJeu.map(function(x){ return telEnJeu(x, moi); }).join("");
   h += telPreparation(moi);
-  if (!enPreparation() && !(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
+  if (!choixDuVote().length && !enPreparation() && !(LIGNE && tel.etat === "absent") && !tel.enFile && !ouverts.length && !enJeu.length && !defisPour(moi.id).length && (aVenir.length || !finis.length))
     h += '<div class="carte tel-calme">Rien à décider pour l\'instant. La prochaine partie s\'ouvrira ici toute seule.</div>';
 
   if (aVenir.length) h += entete(soireeCommencee() ? "À venir" : "C'est décidé", soireeCommencee() ? "Ce qui s'en vient." : "Au programme.", "Dis ce qui te tente : tu seras inscrit dès l'ouverture.")+

@@ -256,6 +256,19 @@ les réglages du jeu met n'importe quel autre jeu en 2, 3 ou 4.
 - Un jeu est en équipes, à deux ou trois places, ou un petit jeu : jamais deux à
   la fois.
 
+### On joue à quoi ?
+
+`05-vote.js`. Entre deux parties, trois jeux du programme se présentent, à la
+télé et sur les téléphones, et chacun touche le sien.
+
+- **Le vote éclaire Fred, il ne décide pas.** *On joue à ça* se touche sous
+  n'importe lequel des trois, à tout moment, sans attendre personne.
+- Une voix ne vaut aucun point et n'inscrit à rien. À égalité, on n'annonce
+  aucun gagnant.
+- Les trois sont ceux qui tentent le plus de monde. Jamais un défi.
+- Il se clôt dès qu'un jeu s'ouvre, d'où qu'on l'ouvre. `choixDuVote()` dit s'il y
+  en a un : ne pas lire `E.vote` directement.
+
 ### Les petits jeux
 
 `05-petits.js`, et `11-petits.js` pour l'écran principal. Jenga n'a qu'un
@@ -694,7 +707,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 457 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 469 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 91 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)

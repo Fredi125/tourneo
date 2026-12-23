@@ -70,7 +70,7 @@ function lancerPetit(x){
   if (qui.length < 2) return "Il faut au moins deux joueurs.";
   x.participants = qui; x.envies = [];
   x.affiliations = {}; x.paris = {}; x.abstentions = [];
-  x.statut = "en_jeu";
+  x.statut = "en_jeu"; E.vote = null;
   return null;
 }
 function rouvrirPetit(x){

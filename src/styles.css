@@ -116,6 +116,19 @@ nav.onglets button[aria-current="true"]{color:var(--encre);border-top-color:var(
 /* « En jeu » n'ouvre qu'un jeu à la fois : six cartes complètes empilées,
    il fallait descendre pour retrouver celui qu'on joue. Les autres tiennent
    en une ligne, assez pour se reconnaître, et s'ouvrent d'une touche. */
+.appel-vote{display:flex;align-items:center;gap:13px;width:100%;text-align:left;min-height:var(--tap)}
+.appel-vote .t{display:flex;flex-direction:column;gap:2px} .appel-vote:active{transform:scale(.99)}
+.vote .puces{display:flex;flex-wrap:wrap;gap:7px}
+.vote h3{margin:0;font-size:1.15rem;letter-spacing:-.02em}
+.choix-vote{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:12px;margin-top:12px}
+.un-choix{display:flex;flex-direction:column;gap:7px;min-width:0} .un-choix .btn{width:100%;padding-inline:6px}
+.tuile-vote{display:flex;flex-direction:column;flex:1;width:100%;min-width:0;text-align:left}
+.tuile-vote .v{position:relative;display:block;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;border:1px solid var(--ligne-douce)}
+.tuile-vote .v img{display:block;width:100%;height:100%;object-fit:cover}
+.tuile-vote .nm{margin-top:7px;font-size:.9rem;line-height:1.2;overflow-wrap:anywhere} .tuile-vote .visages{min-height:26px}
+.tete .tuile-vote .v,.devant .tuile-vote .v{border-color:var(--encre);box-shadow:0 0 0 3px var(--encre)}
+button.tuile-vote{padding:0} button.tuile-vote .v{outline:3px dashed var(--joue);outline-offset:3px} button.tuile-vote:active{transform:scale(.97)}
+.compte-voix{position:absolute;right:7px;bottom:7px;min-width:34px;height:34px;padding:0 9px;border-radius:999px;display:grid;place-items:center;background:var(--encre);color:var(--sur-encre);font-size:1.05rem}
 .jeu-replie{display:flex;align-items:center;gap:11px;width:100%;text-align:left;min-height:var(--tap)}
 .jeu-replie:hover{border-color:var(--ligne)}
 .jeu-replie:active{transform:scale(.995)}
@@ -161,7 +174,7 @@ hr.sep{border:none;border-top:1px solid var(--ligne-douce);margin:16px 0}
 .btn.primaire{background:var(--encre);color:var(--sur-encre);border-color:var(--encre);font-weight:700}
 .btn.primaire:hover{background:var(--encre-vive);border-color:var(--encre-vive)}
 .btn.lien{background:none;border:none;color:var(--sourdine);text-decoration:underline;padding:8px 4px;
-  font-size:.83rem;min-height:38px}
+  font-size:.83rem;min-height:38px;animation:none}
 .btn.lien:hover{color:var(--texte)}
 .btn.danger{color:var(--alerte);border-color:var(--alerte-pale)}
 .btn.danger:hover{background:var(--teinte-alerte)}
@@ -685,6 +698,12 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .tv-camp > .nm{font-weight:800;letter-spacing:-.03em;line-height:1.05;font-size:clamp(1.5rem,4vw,3.6rem);
   max-width:100%;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .tv-duel.trois .tv-camp > .nm{font-size:clamp(1.2rem,2.7vw,2.5rem)}
+.tv-vote .tv-camp{padding:2vh 1.4vw}
+.tv-vote .tuile-vote{flex:0 1 auto;align-items:center;text-align:center;width:auto;min-height:0}
+.tv-vote .tuile-vote .v{width:min(38vh,100%);flex:0 1 auto} .tv-vote .tuile-vote .nm{font-size:clamp(1.1rem,2.4vw,2.2rem);font-weight:800;letter-spacing:-.02em}
+.tv-vote .compte-voix{min-width:clamp(40px,5vw,72px);height:clamp(40px,5vw,72px);font-size:clamp(1.3rem,2.8vw,2.6rem)}
+.tv-vote .visages{justify-content:center;min-height:clamp(30px,5vh,52px)} .tv-vote .visages .jeton{width:clamp(28px,3vw,48px);height:clamp(28px,3vw,48px)}
+.tv-vote .devant .tuile-vote .v{border-color:var(--sur-encre);box-shadow:none}
 .tv-camp .cri{color:var(--sourdine);font-size:clamp(.85rem,1.6vw,1.4rem);line-height:1.3}
 .tv-camp .foule{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:clamp(26px,4vh,44px)}
 .tv-camp .lien{font-size:clamp(.76rem,1.25vw,1.12rem);padding:3px 12px 3px 4px}
@@ -764,6 +783,7 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 .tel-choix{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 15px;border-radius:15px;text-align:left;
   background:var(--surface);border:2px solid var(--ligne);transition:background .12s ease,transform .1s ease,border-color .12s ease}
 .tel-choix:active{transform:scale(.98)}
+.tel-choix.voter{padding:8px 15px 8px 8px} .tel-choix.voter img{width:64px;height:64px;border-radius:11px;object-fit:cover} .tel-choix.voter.actif{background:var(--encre);border-color:var(--encre)}
 .tel-choix .jeton{width:38px;height:38px;font-size:.9rem}
 .tel-choix.e0,.tel-choix.e1,.tel-choix.e2,.tel-choix.e3{border-color:color-mix(in srgb,var(--eq) 45%,var(--surface))} .tel-choix[class*=" e"] b{color:var(--eq)}
 .tel-choix.e0.actif,.tel-choix.e1.actif,.tel-choix.e2.actif,.tel-choix.e3.actif{background:var(--eq);border-color:var(--eq)} .tel-choix[class*=" e"].actif b{color:var(--sur-encre)}

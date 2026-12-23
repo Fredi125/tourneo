@@ -175,7 +175,7 @@ function recevoir(r){
    principal, même photo avant-après pour l'annulation. `g.j` est posé par le
    relais d'après le code du téléphone, jamais par la demande elle-même.
    Retourne null, ou le motif du refus. */
-var ACTION_GESTE = { envie:"envie", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
+var ACTION_GESTE = { envie:"envie", vote:"vote-pour", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
                      passe:"declare-passe", vide:"declare-vide", propose:"proposer", apporte:"apport", "propose-retire":"prop-ecarter", defier:"defi-lancer", "defi-oui":"defi-oui",
                      "defi-non":"defi-non", "defi-retirer":"defi-retirer", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri", portrait:"portrait" };
 function traiterGeste(g){
@@ -188,6 +188,7 @@ function traiterGeste(g){
 
   var avant = instantane(), auteur = j.nom, refus = null, v;
   switch(g.type){
+    case "vote":  refus = voter(j.id, String(g.ep)); break;
     case "envie": refus = declarerEnvie(x, j.id, !!g.val); break;
     case "joue":  refus = declarerJoue(x, j.id, g.p); break;
     case "suit":  refus = declarerSuit(x, j.id, String(g.p)); break;

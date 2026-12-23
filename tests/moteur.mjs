@@ -86,6 +86,7 @@ const EXPORTS = [
   "vueTournoi", "vueCeSoir", "vueLigue", "vueJoueurs", "vueReglages", "vueDeroulement",
   "enEquipes", "membres", "lesEquipes", "changerEquipes", "changerDEquipe", "partisansEquipe", "nomCamp", "podiumEquipes", "declarerJoue", "declarerSuit", "tvDuel", "faitsSaillants", "ouvrirDeclarations",
   "copies", "lireCopies", "copieAvant", "reprendreCopie", "archiverSoiree", "ecrireArchives", "momentDe",
+  "lancerVote", "choixDuVote", "voter", "voixPour", "sansVoix", "meneurVote", "blocVote", "tvVote",
   "PETITS", "totaux", "horsCourse", "toucherPetit", "lancerPetit", "rouvrirPetit", "changerPetit", "verdictPetit", "direPetit", "tuilesRegles",
   "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
@@ -961,6 +962,32 @@ groupe("Équipes");
   egal("Pictionary déjà au programme passe en équipes, Dards non", ["Pictionary", "Dards"].map((nom) => A.etatDepuis({ version: 5, joueurs: [], epreuves: [{ nom }] }).epreuves[0].equipes), [2, 0]);
   egal("pas s'il est commencé, ni dans une soirée récente", [{ version: 5, epreuves: [{ nom: "Tabou", statut: "terminee" }] }, { version: 6, epreuves: [{ nom: "Tabou" }] }].map((o) => A.etatDepuis(o).epreuves[0].equipes), [0, 0]);
   pret(); verifie("la télé montre deux camps", /Les bleus[\s\S]*contre[\s\S]*Les rouges/.test(A.tvDuel(x)));
+}
+
+/* ── On joue à quoi ? ───────────────────────────────────────────────── */
+groupe("On joue à quoi ?");
+{
+  let E = neuf(["Ariane", "Bruno", "Carmen"]);
+  const noms = () => A.choixDuVote().map((x) => x.nom);
+  E.epreuves = ["Dards", "Catan", "Jenga", "Codenames", "Poker"].map((n) => A.jeuDepuisNom(n));
+  const [dards, catan, jenga, codenames, poker] = E.epreuves; poker.envies = ["j0", "j1"]; jenga.envies = ["j2"];
+  geste("vote-lancer"); egal("les plus attendus d'abord, puis le programme", noms(), ["Poker", "Jenga", "Dards"]);
+  const vote = (j, x) => A.traiterGeste({ type: "vote", j, ep: x.id });
+  vote("j0", poker); vote("j1", jenga);
+  verifie("personne en tête quand c'est égal", A.meneurVote() === null && A.sansVoix().map((j) => j.nom).join() === "Carmen");
+  vote("j0", jenga); egal("une personne, une voix, et on peut changer d'idée", [A.voixPour(jenga.id), A.meneurVote() === jenga.id], [["j0", "j1"], true]);
+  verifie("pas de voix pour un autre jeu", !!vote("j2", catan) && A.voixPour(catan.id).length === 0);
+  geste("vote-qui", { "data-j": "j2" }); geste("vote-pour", { "data-ep": dards.id });
+  egal("l'écran principal vote pour qui n'a pas de téléphone", A.voixPour(dards.id), ["j2"]);
+  geste("vote-autre", { "data-ep": jenga.id }); egal("un jeu remplacé emporte ses voix", [noms(), A.sansVoix().length], [["Poker", "Catan", "Dards"], 2]);
+  verifie("la télé montre les trois, sans aucun total", /Poker[\s\S]*Catan[\s\S]*Dards/.test(A.tvVote()) && !/pts/.test(A.tvVote()));
+  geste("vote-retenir", { "data-ep": dards.id });
+  egal("Fred choisit, même contre la majorité, et ça s'ouvre", [E.epreuves[0].nom, dards.statut, E.vote], ["Dards", "declarations", null]);
+  verifie("pas de vote pendant une partie", !!A.lancerVote() && A.blocVote() === "" && !!vote("j0", poker));
+  dards.statut = "terminee"; geste("vote-lancer"); geste("vote-retenir", { "data-ep": jenga.id });
+  egal("un petit jeu passe devant sans déclarations", [E.epreuves.map((x) => x.nom).slice(0, 2), jenga.statut], [["Dards", "Jenga"], "a_venir"]);
+  geste("vote-lancer"); geste("statut", { "data-ep": catan.id, "data-val": "declarations" }); verifie("ouvrir un jeu clôt le vote", E.vote === null);
+  egal("un vote abîmé ne casse rien", [A.etatDepuis({ vote: 3 }).vote, A.etatDepuis({ vote: { choix: ["a", "b"] } }).vote], [null, { choix: ["a", "b"], voix: {} }]);
 }
 
 /* ── Sauvegardes ────────────────────────────────────────────────────── */
