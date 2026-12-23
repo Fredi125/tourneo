@@ -107,6 +107,13 @@ function enBlob(cle, donnees){
     return u ? (blobs[cle] = u) : donnees;
   } catch(e){ return donnees; }
 }
+/* Nos propres images arrivent après le code, dans les derniers blocs du fichier.
+   D'ici là un jeu montre son pictogramme, et la page marche déjà. */
+var APERCUS = {}, COUVERTURES = {};
+function poserBanque(banque, vues){
+  Object.assign(banque, vues);
+  rendreDoux();
+}
 function vueGenerique(icone){ return enBlob("g:" + icone, APERCUS[icone]); }
 /* L'illustration dessinée pour ce jeu-là. Fred qui choisit un pictogramme à la
    main l'écarte ; un défi, lui, garde celle du jeu qu'il oppose. */

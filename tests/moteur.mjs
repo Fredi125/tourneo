@@ -21,12 +21,12 @@ if (!fs.existsSync(HTML)) {
 }
 const html = fs.readFileSync(HTML, "utf8");
 // \r?\n : un dépôt cloné sous Windows peut arriver en fins de ligne CRLF.
-const bloc = html.match(/<script>\r?\n([\s\S]*?)\r?\n<\/script>/);
-if (!bloc) {
+const blocs = [...html.matchAll(/<script>\r?\n([\s\S]*?)\r?\n<\/script>/g)].map((m) => m[1]);
+if (!blocs.length) {
   console.error("Aucun bloc <script> dans dist/tourneo.html — reconstruisez : python3 outils/build.py");
   process.exit(1);
 }
-const source = bloc[1];
+const source = blocs.join("\n");
 
 /* ── DOM minimal : assez pour que le module se charge sans navigateur ── */
 const faux = {
@@ -55,7 +55,7 @@ global.window = {
 global.location = { hash: "", href: "http://local/t.html", protocol: "http:" };
 global.document = {
   addEventListener() {}, getElementById: () => faux, querySelector: () => null, querySelectorAll: () => [],
-  documentElement: {}, body: { classList: { add() {} } },
+  documentElement: {}, body: { classList: { add() {}, remove() {} } },
   activeElement: null, createElement: () => faux,
 };
 Object.defineProperty(global, "navigator", { value: {}, configurable: true });
@@ -96,7 +96,7 @@ const EXPORTS = [
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
   "reprendreImages", "CONSOLES", "VEDETTES", "SYNONYMES", "cleNom", "jeuDepuisNom", "retirable", "vueDe", "normaliserDefis:()=>0",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
-  "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
+  "disposer", "poserBanque", "blason", "jetonDe", "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
 ];
 const A = new Function(source + "; return {" + EXPORTS.join(",") + "};")();
 
@@ -1618,6 +1618,31 @@ groupe("Charte visuelle");
   verifie("la page construite n'est pas signée", /<html lang="fr-CA">/.test(html));
   verifie("aucune dépendance externe",
           !/https?:\/\/[^"']*\.(css|js|woff2?)/.test(html), "CDN ou police distante détectée");
+}
+
+/* ── La première ouverture, et la télé vue du divan ─────────────────── */
+groupe("Première ouverture");
+{
+  egal("le code, puis deux blocs d'images", blocs.map((b) => /^poserBanque\((APERCUS|COUVERTURES), \{/.exec(b.replace(/^(\s*(\/\*[\s\S]*?\*\/|\/\/.*\n))+\s*/, ""))?.[1] || "code"), ["code", "APERCUS", "COUVERTURES"]);
+  verifie("aucune image de jeu ne retarde le code", !/data:image\/(webp|png|jpeg);base64,\w{99}/.test(blocs[0]) && blocs[0].length < 800e3, `${Math.round(blocs[0].length / 1000)} ko`);
+  verifie("un mot d'attente, et rien de l'écran de l'organisateur", /<body class="attente">/.test(html) && /id="attente"[^>]*>.*Un instant/.test(html) && /body\.attente > :not\(#attente\)/.test(html) && /classList\.remove\("attente"\)/.test(blocs[0]));
+  const nu = new Function(blocs[0] + "; return {blason,jeuDepuisNom,jetonDe,APERCUS,poserBanque};")(), jeu = nu.jeuDepuisNom("Poker");
+  verifie("sans ses images, un jeu montre son pictogramme", /<svg/.test(nu.blason(jeu, 20)) && !/<img/.test(nu.blason(jeu, 20)));
+  verifie("les personnages, eux, sont déjà là", /<img/.test(nu.jetonDe({ nom: "Ana", couleur: "#2F7FD1", portrait: ":renard" })));
+  nu.poserBanque(nu.APERCUS, { [jeu.icone]: "data:image/png;base64,AAAA" });
+  verifie("elles arrivent, il montre la sienne", /<img/.test(nu.blason(jeu, 20)));
+  // Sur la connexion de la page, nginx répondrait après la dernière image.
+  verifie("les demandes ont leur propre connexion", /credentials:"omit"/.test(blocs[0]));
+}
+groupe("La télé vue du divan");
+{
+  const vides = [];
+  for (let n = 1; n <= 24; n++) for (const f of [1.15, 1.45]) { const [c, r] = A.disposer(n, f).match(/\d+/g).map(Number); if (c * r < n || (r - 1) * c >= n) vides.push(n); }
+  egal("les cartes remplissent l'écran, sans rangée vide", vides, []);
+  const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>")).replace(/\/\*[\s\S]*?\*\//g, "");
+  // Un plafond en rem écrit deux fois plus petit sur un écran deux fois plus fin.
+  const fautes = [...css.matchAll(/([^{}]*\.(?:tv-|equipiers|clameur)[^{}]*)\{([^}]*)\}/g)].filter((m) => !/tv-cmd/.test(m[1]) && [...m[2].matchAll(/font-size:([^;]+)/g)].some((t) => !/var\(--(u|k|mini)\)|em$/.test(t[1]) || /clamp/.test(t[1]))).map((m) => m[1].trim());
+  egal("tout ce qui se lit suit la taille de l'écran", fautes, []);
 }
 
 /* ── Bilan ──────────────────────────────────────────────────────────── */

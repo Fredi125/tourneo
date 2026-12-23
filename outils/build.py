@@ -29,7 +29,7 @@ PERSO_UTILISES = []
 
 
 def banque_apercus():
-    """Encode les aperçus en une seule déclaration JS."""
+    """Encode les aperçus : une image par famille de jeux."""
     fichiers = sorted(f for f in APERCUS.iterdir() if f.suffix in TYPES)
     if not fichiers:
         sys.exit("Aucun aperçu dans assets/apercus — lancez outils/generer-apercus.py")
@@ -57,7 +57,7 @@ def banque_apercus():
             "   provenance dans assets/photos/SOURCES.md) : aucun visuel de jeu\n"
             "   sous licence.\n"
             "   ========================================================================== */\n"
-            "var APERCUS = {\n" + ",\n".join(lignes) + "\n};\n" + banque_couvertures())
+            "poserBanque(APERCUS, {\n" + ",\n".join(lignes) + "\n});")
 
 
 def banque_couvertures():
@@ -65,7 +65,7 @@ def banque_couvertures():
     lignes = [f'  "{f.stem}":"data:image/webp;base64,{base64.b64encode(f.read_bytes()).decode()}"'
               for f in sorted(COUVERTURES.glob("*.webp"))]
     return ("// Illustrations originales, une par jeu : assets/couvertures/.\n"
-            "var COUVERTURES = {\n" + ",\n".join(lignes) + "\n};\n" + banque_avatars())
+            "poserBanque(COUVERTURES, {\n" + ",\n".join(lignes) + "\n});")
 
 
 def banque_avatars():
@@ -77,7 +77,8 @@ def banque_avatars():
 
 
 def script():
-    parties = [banque_apercus()]
+    # Les personnages sont légers et choisis dès l'inscription : ils partent avec le code.
+    parties = [banque_avatars()]
     for f in sorted((SRC / "js").glob("*.js")):
         parties.append(f.read_text(encoding="utf-8").rstrip())
     # 00-entete.js porte le "use strict" : il doit rester en tête.
@@ -88,12 +89,19 @@ def script():
     return "\n\n".join(parties)
 
 
+def banques_images():
+    """Les images, chacune dans son bloc, après le code. Elles font les trois
+    quarts du fichier : sur un réseau faible, la page s'affiche et marche
+    pendant qu'elles arrivent encore. Les familles d'abord, plus légères."""
+    return "\n".join("<script>\n" + b + "\n</script>" for b in (banque_apercus(), banque_couvertures()))
+
+
 def main():
     DIST.mkdir(exist_ok=True)
     html = (SRC / "index.html").read_text(encoding="utf-8")
     css = (SRC / "styles.css").read_text(encoding="utf-8").rstrip()
 
-    for marque, contenu in (("/* @@STYLES@@ */", css), ("/* @@SCRIPT@@ */", script())):
+    for marque, contenu in (("/* @@STYLES@@ */", css), ("/* @@SCRIPT@@ */", script()), ("<!-- @@IMAGES@@ -->", banques_images())):
         if marque not in html:
             sys.exit(f"Marqueur absent de src/index.html : {marque}")
         html = html.replace(marque, contenu)

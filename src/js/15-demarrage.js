@@ -1,6 +1,7 @@
 /* ==========================================================================
    14. DÉMARRAGE
    ========================================================================== */
+document.body.classList.remove("attente");
 if (TELEPHONE){
   demarrerTelephone();
 } else if (!MIROIR){

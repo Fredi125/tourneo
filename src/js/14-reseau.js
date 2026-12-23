@@ -5,8 +5,12 @@
    applique avec les mêmes règles que ses propres boutons, et répond. Ce qui
    ne sert qu'en ligne est dans 14-enligne.js.
    ========================================================================== */
+/* Sans témoin de connexion : on n'en a aucun, et le navigateur ouvre alors une
+   deuxième ligne pour ces demandes. Sur la même que la page, nginx finirait
+   d'envoyer toutes les images avant d'y répondre : vingt secondes de rien sur un
+   réseau faible. */
 function appel(chemin, corps, signal){
-  var o = { headers:{ "X-Tourneo":"1" }, cache:"no-store", signal:signal };
+  var o = { headers:{ "X-Tourneo":"1" }, cache:"no-store", credentials:"omit", signal:signal };
   if (cleOrganisateur && chemin.indexOf("/api/hote/") === 0) o.headers["X-Tourneo-Cle"] = cleOrganisateur;
   if (corps){ o.method = "POST"; o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(corps); }
   return fetch(chemin, o).then(function(r){

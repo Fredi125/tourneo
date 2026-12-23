@@ -655,6 +655,34 @@ la retrouve sur sa page jusqu'au premier jeu de la soirée suivante, avec la lig
 (`telLigue`), que `etatPublic()` n'envoie qu'à ce moment-là. L'écran principal les montre
 dans *La ligue*. La date est celle de la soirée (`dateSoiree`), pas celle de l'archivage.
 
+### La première ouverture
+
+Les images font les trois quarts du fichier. Avant, rien ne s'affichait tant qu'elles
+n'étaient pas toutes là : 21 secondes sur un réseau de sous-sol, devant une page vide qui
+portait les boutons de Fred. Le même fichier unique s'affiche maintenant en 4.
+
+- **Le code d'abord, les images dans leurs propres blocs, à la fin** (`banques_images()`
+  dans `build.py`). Chacun appelle `poserBanque()`, qui redessine. Ne rien remettre de
+  lourd dans le premier bloc : un test garde sa taille. Les personnages y restent, ils sont
+  légers et se choisissent dès l'inscription.
+- Tout ce qui montre une image doit vivre sans : `balise()` rend `""`, `blason()` met le
+  pictogramme.
+- **Les demandes ont leur propre connexion** (`credentials:"omit"` dans `appel`). Sur celle
+  de la page, nginx finit d'envoyer les images avant de répondre, et tout le gain disparaît.
+  Ça ne se voit qu'à travers un vrai nginx en HTTP/2 : ne pas s'y fier sans l'essayer là.
+- `body.attente` cache l'écran de l'organisateur jusqu'au démarrage.
+
+### Lire la télé du divan
+
+Des lettres de 5 mm sur un écran de 55 pouces ne se lisent pas à trois mètres.
+
+- **Une seule unité, `--u`** : un centième de la hauteur de l'écran. Tout ce qui se lit à la
+  télé s'en sert, avec `--mini` comme plancher. **Jamais de plafond en `rem`** : un écran
+  deux fois plus fin écrirait deux fois plus petit. Un test refuse les deux fautes.
+- **Rien ne reste dans le haut de l'écran.** Les cartes passent par `tuilesTV()`, qui choisit
+  la disposition la plus grande (`disposer`), et se mesurent à elles-mêmes (`--k`).
+- Un jeu sans gagnant montre son image en grand ; un jeu joué, son podium.
+
 ### Les listes à la télé
 
 `rangees(n)` donne à chaque ligne la hauteur qui les fait toutes tenir, sur deux
@@ -744,7 +772,8 @@ que si la page est signée `data-serveur="ligne"`.
   navigateur est à jour ou en avance. Différente : on reprend celle du
   serveur, et ça s'annule.
 - **Une politique de contenu n'autorise que le script du fichier**, par son
-  empreinte. Donc aucun `onclick=` dans le HTML, jamais.
+  empreinte. Donc aucun `onclick=` dans le HTML, jamais. Les blocs d'images y passent
+  aussi, chacun avec la sienne.
 
 ### Grand écran
 
@@ -876,8 +905,8 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 624 vérifications, sortie non nulle si échec
-python3 tests/relais.py          # 117 vérifications du relais, à la maison et en ligne
+node tests/moteur.mjs            # 633 vérifications, sortie non nulle si échec
+python3 tests/relais.py          # 118 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)
 python3 outils/jaquettes.py --essai  # la liste des jaquettes connues, sans rien télécharger
@@ -886,7 +915,7 @@ python3 outils/jaquettes.py --essai  # la liste des jaquettes connues, sans rien
 **Boucle obligatoire : modifier `src/` → build → tests.** Ne jamais
 éditer `dist/tourneo.html` directement, il est écrasé au build.
 
-`src/js/08-apercus.js` n'existe pas dans le dépôt : la banque d'images
+Aucune image dans `src/js/` : la banque
 est fabriquée au build à partir de `assets/apercus/` — les photos en
 `.webp`, les dessins en `.png`, une seule extension par clé — et de
 `assets/couvertures/`. Ne pas la

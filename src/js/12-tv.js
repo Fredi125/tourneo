@@ -174,7 +174,7 @@ function tvTables(){
       (!qui.length ? '<span class="creux">Qui joue ?</span>' : enEquipes(x)
         ? equipesPleines(x).map(function(q){ return '<div class="gens e'+q.k+'">'+gens(q.membres)+'</div>'; }).join('')
         : '<div class="gens">'+gens(qui)+'</div>')+'</div></section>'; }).join("")+'</div>'+
-    '<div class="tv-consigne">'+(ouvre.length ? '<b>'+esc(enumerer(ouvre.map(function(x){ return x.nom; })))+'.</b> Choisis'+(SERVEUR ? ' sur ton téléphone' : '')+' : jouer, suivre quelqu\'un, ou passer.'
+    '<div class="tv-consigne">'+(ouvre.length ? '<b>'+esc(enumerer(ouvre.map(function(x){ return x.nom; })).replace(/\.$/, ""))+'.</b> Choisis'+(SERVEUR ? ' sur ton téléphone' : '')+' : jouer, suivre quelqu\'un, ou passer.'
       : libres.length > 1 ? '<b>Libres pour une autre partie :</b> '+esc(enumerer(libres.map(function(j){ return j.nom; })))+'.' : '&#160;')+'</div>';
 }
 
@@ -185,12 +185,13 @@ function tvDefi(x){
     return '<div class="tv-camp">'+jeton(q, true)+'<div class="nm">'+esc(j.nom)+'</div><div class="cri">'+
       (j.cri ? '&#171;&#160;'+esc(j.cri)+'&#160;&#187;' : (i ? 'relève le défi' : 'lance le défi'))+'</div></div>';
   }).join('<span class="contre">contre</span>')+'</div>'+
-  '<div class="tv-consigne"><b>'+esc(x.nom.replace(/^Défi : /, ""))+'.</b> Préparez-vous à choisir votre camp.</div>';
+  '<div class="tv-consigne"><b>'+esc(x.nom.replace(/^Défi : /, "").replace(/\.$/, ""))+'.</b> Préparez-vous à choisir votre camp.</div>';
 }
 
 /* La remise : les prix sortent un à un, le temps de lire et d'applaudir. */
 function tvPrix(entre){
-  return '<div class="tv-prix'+(entre ? ' entre' : '')+'">'+lesPrix().map(function(p, i){
+  var l = lesPrix();
+  return '<div class="tv-prix n'+l.length+(entre ? ' entre' : '')+'">'+l.map(function(p, i){
     return '<div class="tv-un-prix '+p.ton+'" style="animation-delay:'+(0.3 + i*1.5).toFixed(1)+'s">'+
       '<span class="sceau-prix">'+svgIcone("trophee", 30)+'</span><span class="etiq">'+esc(p.nom)+'</span>'+
       '<span class="laureats">'+p.qui.map(function(j){ return jeton(j, true); }).join("")+'</span>'+
@@ -277,21 +278,30 @@ function tvDerniere(x){
   }).join("") + '</div>';
 }
 
+/* La disposition qui fait les plus grandes cartes, pour qu'elles remplissent
+   l'écran. `forme` : la largeur d'une carte quand sa hauteur vaut un. */
+function disposer(n, forme){
+  var L = (window.innerWidth || 1920) * .93, H = (window.innerHeight || 1080) * .78, mieux = null;
+  for (var r = 1; r <= Math.max(1, n); r++){
+    var c = Math.ceil(n / r), t = Math.min(L / c / forme, H / r);
+    if (!mieux || t > mieux.t) mieux = { r:r, c:c, t:t };
+  }
+  return "--c:"+mieux.c+";--r:"+mieux.r;
+}
+function tuilesTV(l, forme){ return '<div class="tv-tuiles" style="'+disposer(l.length, forme)+'"><div>'+l.join("")+'</div></div>'; }
+
 function tvJeux(){
   if (!E.epreuves.length) return '<div class="tv-vide">Aucun jeu au programme.</div>';
-  return '<div class="tv-jeux">' + E.epreuves.map(function(x){
-    var p = podium(x, 3);
-    var c = '<div class="tv-jeu"><div class="en">'+ blason(x, 22, 'mini')+
-      '<span class="nm">'+esc(x.nom)+'</span>'+
-      (fois(x) ? '<span class="creux">'+fois(x)+'</span>' : '')+'</div>';
-    if (p.length){
-      c += p.map(function(o,i){
-        return '<span class="pl'+(o.v.role==="suit"?" suit":"")+'"><span class="n">'+marqueRang(x, i)+'</span>'+
-          '<span class="q">'+esc(nomPodium(o))+(o.v.role==="suit"?' &#8627;':'')+'</span></span>';
-      }).join("");
-    } else c += '<span class="creux">'+LIB_STATUT[x.statut]+'</span>';
-    return c + '</div>';
-  }).join("") + '</div>';
+  return tuilesTV(E.epreuves.map(function(x){
+    var p = podium(x, 3), vif = x.statut === "en_jeu" || x.statut === "declarations";
+    return '<div class="tv-jeu'+(vif ? ' vif' : '')+'"><div class="en">'+(p.length ? blason(x, 22, 'mini') : '')+
+      '<span class="nm">'+esc(x.nom)+'</span>'+(fois(x) ? '<span class="fois">'+fois(x)+'</span>' : '')+'</div>'+
+      (p.length ? '<div class="podium-jeu">'+p.map(function(o,i){
+          return '<span class="pl'+(o.v.role==="suit"?" suit":"")+'"><span class="n">'+marqueRang(x, i)+'</span>'+
+            '<span class="q">'+esc(nomPodium(o))+(o.v.role==="suit"?' &#8627;':'')+'</span></span>';
+        }).join("")+'</div>'
+      : '<div class="v">'+(balise(x) || svgIcone(x.icone, 40))+'<span class="etat">'+LIB_STATUT[x.statut]+'</span></div>')+'</div>';
+  }), 1.45);
 }
 
 /* Chaque joueur sur un cercle, une corde par équipe formée.
@@ -323,7 +333,7 @@ function tvAlliances(){
     var lx = cx + (p.x-cx)*1.17, ly = cy + (p.y-cy)*1.17;
     // Le joueur du haut porte son nom au-dessus de lui : sans ce cran, la
     // seconde ligne retombait sur sa pastille.
-    if (Math.sin(p.a) < -0.7) ly -= 26;
+    if (Math.sin(p.a) < -0.7) ly -= 28;
     var cosA = Math.cos(p.a);
     var anc = cosA > 0.3 ? "start" : (cosA < -0.3 ? "end" : "middle");
     s += '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="21" fill="'+esc(j.couleur)+'"/>'+
@@ -331,8 +341,8 @@ function tvAlliances(){
       'font-size="17" font-weight="800" fill="'+(estPale(j.couleur) ? jetonCSS("--texte","#15181D") : jetonCSS("--sur-encre","#FFFFFF"))+'">'+esc(initiales(j.nom))+'</text>'+portraitSVG(j, p.x, p.y, 21)+
       '<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="'+anc+'" dominant-baseline="middle" '+
       'font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="'+jetonCSS("--texte","#15181D")+'">'+esc(j.nom)+'</text>'+
-      '<text x="'+lx.toFixed(1)+'" y="'+(ly+22).toFixed(1)+'" text-anchor="'+anc+'" dominant-baseline="middle" '+
-      'font-family="system-ui,sans-serif" font-size="15" fill="'+jetonCSS("--sourdine","#5F6875")+'">'+liens+' lien'+(liens>1?'s':'')+'</text>';
+      '<text x="'+lx.toFixed(1)+'" y="'+(ly+24).toFixed(1)+'" text-anchor="'+anc+'" dominant-baseline="middle" '+
+      'font-family="system-ui,sans-serif" font-size="18" fill="'+jetonCSS("--sourdine","#5F6875")+'">'+liens+' lien'+(liens>1?'s':'')+'</text>';
   });
   return s + '</svg>';
 }
@@ -350,11 +360,11 @@ function portraitSVG(j, x, y, r){
 function tvSaillants(){
   var fs = faitsSaillants();
   if (!fs.length) return '<div class="tv-vide">Les faits saillants arrivent après le premier jeu.</div>';
-  return '<div class="tv-podium">' + fs.map(function(f){
+  return tuilesTV(fs.map(function(f){
     return '<div class="tv-carte '+f.ton+'"><span class="etiq">'+esc(f.etiq)+'</span>'+
       '<div class="gros">'+esc(f.v)+'</div><div class="qui">'+esc(f.q)+'</div>'+
       '<div class="quoi">'+esc(f.d)+'</div></div>';
-  }).join("") + '</div>';
+  }), 1.15);
 }
 
 function relancerProgres(){
@@ -375,6 +385,13 @@ function changerPanneau(d){
   rendreTV(true);
 }
 var tv = document.getElementById("tv");
+// Le nombre de cartes par rangée dépend de l'écran : plein écran, on recompte.
+var minuterieTaille = null;
+window.addEventListener("resize", function(){
+  if (!tv.classList.contains("actif")) return;
+  clearTimeout(minuterieTaille);
+  minuterieTaille = setTimeout(function(){ if (tv.classList.contains("actif")) rendreTV(); }, 150);
+});
 function ouvrirTV(){
   tv.classList.add("actif");
   iPanneau = 0;

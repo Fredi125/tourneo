@@ -1,6 +1,6 @@
 /* Service worker minimal — cache-first sur trois fichiers statiques.
    Changez CACHE à chaque déploiement pour forcer la mise à jour. */
-const CACHE = "tourneo-v26";
+const CACHE = "tourneo-v27";
 const FICHIERS = ["./tourneo.html", "./manifest.webmanifest", "./sw.js"];
 
 self.addEventListener("install", function (e) {

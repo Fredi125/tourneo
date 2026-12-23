@@ -843,12 +843,12 @@ def page():
 
 
 def politique(html):
-    """N'autorise que le script du fichier lui-même, reconnu à son empreinte.
+    """N'autorise que les scripts du fichier lui-même, reconnus à leur empreinte.
     Un nom de joueur qui cacherait du code resterait du texte, même si un
     échappement manquait un jour quelque part."""
-    script = re.search(r"<script>(.*?)</script>", html, re.S)
-    empreinte = base64.b64encode(hashlib.sha256(script.group(1).encode("utf-8")).digest()).decode() if script else ""
-    return ("default-src 'none'; script-src 'sha256-" + empreinte + "'; style-src 'unsafe-inline'; "
+    empreintes = ["'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'"
+                  for s in re.findall(r"<script>(.*?)</script>", html, re.S)] or ["'none'"]
+    return ("default-src 'none'; script-src " + " ".join(empreintes) + "; style-src 'unsafe-inline'; "
             "img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; "
             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
