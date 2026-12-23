@@ -46,16 +46,9 @@ function medaillon(c, j, x, y, r, image, T, police){
   c.textAlign = "left";
 }
 
-function dessinerRecap(tetes){
-  tetes = tetes || {};
-  var W = 1080, H = 1500;
-  var cv = document.createElement("canvas");
-  cv.width = W; cv.height = H;
-  var c = cv.getContext("2d");
-  var S = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
-  var M = "ui-monospace,Menlo,Consolas,monospace";
-
-  var T = {
+// Le canvas ne lit pas la feuille de style : on lui apporte ses jetons.
+function encresDuDessin(){
+  return {
     bg:     jetonCSS("--fond","#F1F3F6"),
     surf:   jetonCSS("--surface","#FFFFFF"),
     bord:   jetonCSS("--ligne-douce","#E2E6EC"),
@@ -72,6 +65,18 @@ function dessinerRecap(tetes){
     argent: jetonCSS("--argent","#BCC4CF"),
     bronze: jetonCSS("--bronze","#C98D5C")
   };
+}
+
+function dessinerRecap(tetes){
+  tetes = tetes || {};
+  var W = 1080, H = 1500;
+  var cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  var c = cv.getContext("2d");
+  var S = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  var M = "ui-monospace,Menlo,Consolas,monospace";
+
+  var T = encresDuDessin();
 
   c.fillStyle = T.bg;    c.fillRect(0,0,W,H);
   c.fillStyle = T.encre; c.fillRect(0,0,W,12);

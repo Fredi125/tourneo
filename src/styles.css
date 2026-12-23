@@ -712,6 +712,9 @@ a.btn{text-decoration:none}
 .tv-photos.n1{grid-template-columns:1fr} .tv-photos.n1 figure>img{object-fit:contain} .tv-photos.n2{grid-template-columns:1fr 1fr} .tv-photos.n2 figure{grid-row:1/3} .tv-photos.n3{grid-template-columns:2fr 1fr}
 .tv-photos.n4 figure:last-child{grid-column:2/4}
 
+#souvenir{position:fixed;inset:0;z-index:150;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;background:color-mix(in srgb,var(--encre-nuit) 88%,transparent)}
+#souvenir.actif{display:flex} #souvenir img{min-height:0;max-width:min(520px,100%);max-height:calc(100% - 70px);border-radius:20px;object-fit:contain} #souvenir .rangee{gap:10px}
+.tel-choix.souvenir{margin:12px 0} .tel-choix.souvenir .sceau-prix{flex:0 0 auto}
 #visionneuse{position:fixed;inset:0;z-index:150;display:none;flex-direction:column;background:var(--app-noir)}
 #visionneuse.actif{display:flex}
 #visionneuse .btn[hidden]{display:none}

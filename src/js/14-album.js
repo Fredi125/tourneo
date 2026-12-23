@@ -254,19 +254,31 @@ function clicVisionneuse(quoi){
 /* Un iPhone range un téléchargement dans Fichiers ; par la feuille de partage,
    la photo va dans Photos, où on la cherchera. Les autres la rangent d'eux-mêmes
    dans la galerie. */
-function garderPhoto(p){
+function garderPhoto(p){ garderImage(adressePhoto(p.r), "tourneo-" + p.r.slice(0, 6) + ".jpg", adressePhoto(p.r) + "?d=1"); }
+function garderImage(adresse, nom, telechargement){
   var iphone = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.platform || "") && navigator.maxTouchPoints > 1;
   function lien(){
     var a = document.createElement("a");
-    a.href = adressePhoto(p.r) + "?d=1"; a.download = "";
+    a.href = telechargement || adresse; a.download = telechargement ? "" : nom;
     document.body.appendChild(a); a.click(); a.remove();
   }
   if (!iphone || !navigator.canShare) return lien();
-  fetch(adressePhoto(p.r)).then(function(r){ return r.blob(); }).then(function(b){
-    var f = new File([b], "tourneo-" + p.r.slice(0, 6) + ".jpg", { type:"image/jpeg" });
+  imageEnBlob(adresse).then(function(b){
+    var f = new File([b], nom, { type:b.type });
     if (!navigator.canShare({ files:[f] })) return lien();
     return navigator.share({ files:[f] }).catch(function(e){ if (e.name !== "AbortError") lien(); });
   }).catch(lien);
+}
+
+// La politique de contenu interdit de relire une adresse « blob: » : l'image déjà
+// affichée se redessine plutôt.
+function imageEnBlob(adresse){
+  if (adresse.indexOf("blob:") !== 0) return fetch(adresse).then(function(r){ return r.blob(); });
+  return new Promise(function(oui, non){
+    var im = new Image();
+    im.onload = function(){ var c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext("2d").drawImage(im, 0, 0); c.toBlob(oui, "image/png"); };
+    im.onerror = non; im.src = adresse;
+  });
 }
 
 if (typeof document !== "undefined" && document.addEventListener){

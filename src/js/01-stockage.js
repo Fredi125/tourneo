@@ -14,7 +14,7 @@ var Stockage = (function(){
     window.localStorage.removeItem(t);
     dispo = true;
   } catch (e) { dispo = false; }
-  var memoire = {};
+  var memoire = {}, ferme = false;
   // L'application s'est appelée « Tournoi maison » avant Tourneo : on
   // récupère les soirées enregistrées sous l'ancien nom, une fois, sans
   // effacer l'original au cas où il faudrait revenir en arrière.
@@ -33,10 +33,14 @@ var Stockage = (function(){
       catch(e){ return memoire[cle] === undefined ? null : memoire[cle]; }
     },
     ecrire: function(cle, val){
+      if (ferme) return false;
       memoire[cle] = val;
       if (!dispo) return false;
       try { window.localStorage.setItem(cle, val); return true; } catch(e){ return false; }
     },
+    // L'appareil doit tout oublier. D'ici au rechargement, une réponse du serveur
+    // peut encore redessiner l'écran : elle ne doit rien réécrire.
+    oublier: function(cles){ cles.forEach(this.effacer); ferme = true; },
     effacer: function(cle){
       delete memoire[cle];
       if (dispo) { try { window.localStorage.removeItem(cle); } catch(e){} }

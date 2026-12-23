@@ -413,6 +413,7 @@ function traiterClic(a, b){
       break;
 
     case "photo-choisir": case "photo-renvoyer": case "album-vider": clicAlbum(a); return;
+    case "souvenir": ouvrirSouvenir(b.getAttribute("data-j")); return;
     case "copies": ouvrirCopies(); break;
     case "copie-reprendre": reprendreCopie(b.getAttribute("data-q")); return;
     case "exporte": exporter(); return;

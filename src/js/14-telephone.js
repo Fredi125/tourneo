@@ -21,7 +21,10 @@ function suivreSoiree(){
       clearTimeout(garde);
       var avant = tel.etat;
       tel.d = r.d;
-      if (r.a !== album.vu && !r.enFile && !r.inconnu && !r.attente && r.moi){ album.vu = r.a; chargerAlbum(); }
+      // Toujours retenir ce que le relais vient de dire, même sans pouvoir ouvrir
+      // l'album : sinon il répondrait aussitôt, et on redemanderait sans fin.
+      album.vu = r.a;
+      if (r.moi && !r.enFile && album.v !== r.a) chargerAlbum();
       direct.bravos = (r.direct && r.direct.bravos) || {};
       direct.clameur = (r.direct && r.direct.clameur) || null;
       if (r.etat){ tel.e = r.e; adopter(r.etat); appliquerFile(r.file); tel.moi = r.moi; tel.enFile = !!r.enFile; }
@@ -147,7 +150,7 @@ function vueTelephone(moi){
   else if (LIGNE) h += telAvantSoiree(moi, enJeu.length + ouverts.length + finis.length);
   else if (tel.etat === "absent")
     h += '<div class="avis grave" role="status">L\'écran principal est fermé. Tu peux regarder, tes choix devront attendre.</div>';
-  h += telScore(moi) + telMesPrix(moi) + defisPour(moi.id).map(telDefiRecu).join("");
+  h += telScore(moi) + telSouvenir(moi) + telMesPrix(moi) + defisPour(moi.id).map(telDefiRecu).join("");
 
   h += telVote(moi);
   if (ouverts.length) h += entete("À toi", ouverts.length > 1 ? "Fais tes choix." : "Fais ton choix.")+
@@ -540,6 +543,7 @@ function demarrerTelephone(){
       });
       return;
     }
+    if (type === "souvenir"){ ouvrirSouvenir(tel.moi); return; }
     if (/^(photo|album)-/.test(type)){ clicAlbum(type); return; }
     if (type === "cat-ouvrir"){ ouvrirCatalogueTel(); return; }
     if (type === "cat-fermer"){ if (history.state && history.state.catalogue) history.back(); else fermerCatalogueTel(); return; }

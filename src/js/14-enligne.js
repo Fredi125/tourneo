@@ -293,7 +293,7 @@ function quitterCetAppareil(){
   if (lien.etat !== "ok" || lien.enCours){ alert("Le lien avec le serveur est coupé : ce qui est ici n'y est peut-être pas encore. Réessayez une fois le lien revenu."); return; }
   if (!confirm("Oublier la soirée sur cet appareil ?\n\nElle reste sur le serveur. Il faudra votre lien d'organisateur pour la rouvrir.")) return;
   clearTimeout(minuterieSauvegarde);
-  [CLE, CLE_ARCHIVES, CLE_CODES, CLE_DIRECT, CLE_CLAMEUR, CLE_IMAGES, CLE_INVITATION, CLE_ACCORD, CLE_ORGANISATEUR].forEach(function(k){ Stockage.effacer(k); });
+  Stockage.oublier([CLE, CLE_ARCHIVES, CLE_CODES, CLE_DIRECT, CLE_CLAMEUR, CLE_IMAGES, CLE_INVITATION, CLE_ACCORD, CLE_ORGANISATEUR, CLE_COPIES]);
   location.reload();
 }
 

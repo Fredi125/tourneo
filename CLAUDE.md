@@ -345,6 +345,18 @@ tout est joué, ou quand Fred touche *Remettre les prix maintenant*.
 - `x.ordre` garde l'ordre réel des jeux, même après une correction ;
   `x.rangFin`, lui, suit la dernière clôture pour la télé.
 
+### Le souvenir
+
+`13-souvenir.js`. Une fois les prix sortis, chacun reçoit une image à garder : sa
+tête, ses chiffres, son meilleur moment, son prix.
+
+- **On n'y met que du bon.** Le rang n'y paraît que sur le podium, et pas s'il est
+  aussi le dernier ; un zéro ne s'écrit pas ; perdre à Jenga n'est le meilleur
+  moment de personne. Qui n'a rien marqué en a un quand même.
+- **Jamais une jaquette de Fred dessus** : cette image part chez les gens. Elle
+  montre nos illustrations, ou le visuel de la famille.
+- Mêmes conditions que les prix (`prixVisibles`), donc jamais sous le sceau.
+
 ### Façons de jouer
 
 `PROFILS` dans `02-etat.js` pose trois jeux de règles cohérents —
@@ -735,7 +747,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 479 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 488 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 113 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)

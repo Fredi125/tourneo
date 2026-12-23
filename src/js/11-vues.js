@@ -383,7 +383,7 @@ function vueCeSoir(){
     }).join("");
   }
 
-  h += blocPrix();
+  h += blocPrix() + blocSouvenirs();
 
   // Côte à côte sur grand écran quand les deux existent ; sinon chacun
   // prend la largeur qu'il trouve.

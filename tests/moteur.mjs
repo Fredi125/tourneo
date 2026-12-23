@@ -88,6 +88,7 @@ const EXPORTS = [
   "copies", "lireCopies", "copieAvant", "reprendreCopie", "archiverSoiree", "ecrireArchives", "momentDe",
   "lancerVote", "choixDuVote", "voter", "voixPour", "sansVoix", "meneurVote", "blocVote", "tvVote",
   "pasReglage", "limitePhotos", "avecAlbum", "album", "jourDe", "parDate", "telPhotos", "tvPhotos", "grillePhotos", "tel", "appareilPossible",
+  "souvenirDe", "souvenirPret", "meilleurMoment", "blocSouvenirs", "telSouvenir",
   "PETITS", "totaux", "horsCourse", "toucherPetit", "lancerPetit", "rouvrirPetit", "changerPetit", "verdictPetit", "direPetit", "tuilesRegles",
   "PERSONNAGES", "AVATARS", "portraitPropre", "choixPortrait", "refsDesJeux", "portraitSVG", "poserInscription",
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
@@ -1006,6 +1007,25 @@ groupe("L'album");
   verifie("rangées par jour, même quand l'auteur n'est plus là", (A.grillePhotos().match(/jour-album/g) || []).length === 2 && A.jourDe(t) === "aujourd'hui");
   A.tel.moi = "j0"; A.album.max = 0; A.album.liste = []; verifie("album fermé et vide : rien sur le téléphone", A.telPhotos() === ""); A.album.max = 30; A.tel.moi = null;
   verifie("sans HTTPS, c'est l'appareil du téléphone", !A.appareilPossible());
+}
+
+/* ── Le souvenir ────────────────────────────────────────────────────── */
+groupe("Le souvenir");
+{
+  const E = neuf(["Ariane", "Bruno", "Carmen", "Dorval", "Ema"]), jouer = (nom, rangs, plus = {}) => {
+    const x = Object.assign(A.jeuDepuisNom(nom), { statut: "terminee", ordre: E.epreuves.length + 1, participants: Object.keys(rangs), manches: [{ id: nom, rangs }] }, plus); E.epreuves.push(x); return x; };
+  jouer("Dards", { j0: 1, j1: 2, j2: 3, j3: 4 }, { affiliations: { j4: "j1" }, places: 0 });
+  verifie("pas avant la remise des prix", !A.souvenirPret() && A.telSouvenir({ id: "j0" }) === "" && A.blocSouvenirs() === "");
+  jouer("Jenga", { j0: 1, j3: 2, j4: 1 }); const c = jouer("Codenames", { j0: 1, j2: 1, j1: 2, j3: 2 }, { camps: { j0: 0, j2: 0, j1: 1, j3: 1 }, affiliations: { j4: "j2" } });
+  verifie("tout est joué : il est prêt", A.souvenirPret() && (A.blocSouvenirs().match(/data-act="souvenir"/g) || []).length === 5);
+  const s = Object.fromEntries(E.joueurs.map((j) => [j.id, A.souvenirDe(j.id)]));
+  egal("le podium porte son rang", [s.j0.place, s.j0.titre], [1, "1re place de la soirée"]);
+  verifie("la dernière place ne se dit pas", s.j3.place === 0 && !/5e|derni/i.test(JSON.stringify([s.j3.titre, s.j3.chiffres])));
+  egal("chacun son meilleur moment", [s.j0.moment.dit, s.j2.moment.dit, s.j4.moment.dit], ["Victoire", "Victoire avec les bleus", "En encourageant les bleus"].map((d, i) => i === 0 ? s.j0.moment.dit : d));
+  verifie("perdre à Jenga n'est le meilleur moment de personne", E.joueurs.every((j) => !(s[j.id].moment && s[j.id].moment.pts <= 0)));
+  verifie("aucun zéro parmi les chiffres", E.joueurs.every((j) => s[j.id].chiffres.every((k) => k[0] > 0) && s[j.id].chiffres.length <= 3));
+  E.joueurs.push({ id: "j9", nom: "Zed", couleur: "#2F7FD1" }); egal("qui n'a rien joué en a un quand même", [A.souvenirDe("j9").titre, A.souvenirDe("j9").moment], ["Était de la partie", null]);
+  E.reglages.aveugleActif = true; E.epreuves.push(A.jeuDepuisNom("Catan")); E.prixRemis = true; verifie("jamais sous le sceau", !A.souvenirPret());
 }
 
 /* ── Sauvegardes ────────────────────────────────────────────────────── */

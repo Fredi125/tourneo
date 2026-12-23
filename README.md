@@ -11,7 +11,9 @@ les noyaux à se dessiner.
 
 Dans un duel, tout le salon choisit qui encourager et touche les points
 de son joueur. Chacun peut avoir sa page sur son téléphone, d'un code QR,
-y lancer un défi à quelqu'un, et la soirée finit par une remise de prix.
+y lancer un défi à quelqu'un, voter pour le prochain jeu et prendre des photos
+que toute la gang partage. La soirée finit par une remise de prix, et chacun
+repart avec son souvenir.
 
 Une page. Aucune dépendance. Aucun compte. Aucune transaction.
 Rien ne quitte la maison.
@@ -55,7 +57,7 @@ dans les réglages du jeu, ou glissez-la sur sa tuile. Tout reste chez vous :
 
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
-node tests/moteur.mjs       # 479 vérifications de régression
+node tests/moteur.mjs       # 488 vérifications de régression
 python3 tests/relais.py     # 113 vérifications du relais
 ```
 
