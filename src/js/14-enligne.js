@@ -152,6 +152,8 @@ function poserInscription(g, j, identite){
   }
   // Une demande relue ne défait pas une photo changée depuis.
   if (!j.portrait) j.portrait = portraitPropre(g.portrait);
+  // S'inscrire à une soirée annoncée, c'est dire qu'on y sera.
+  if (soireeAnnoncee() && !presenceDe(j)) poserPresence(j.id, "oui");
   (g.envies || []).forEach(function(k){ var x = jeuOuPropose(k); if (x) declarerEnvie(x, j.id, true); });
   return j;
 }
@@ -159,6 +161,7 @@ function inscrire(g, j){
   var avant = instantane();
   j = poserInscription(g, j);
   if (portraitPropre(g.portrait)) j.portrait = g.portrait;       // la même personne, avec sa nouvelle tête
+  if (estParti(j.id)) poserPresence(j.id, "oui");               // on l'avait cru absent
   var c = lireCodes(); c[j.id] = g.code;
   Stockage.ecrire(CLE_CODES, JSON.stringify(c));
   file.nouveaux.push(j.id);
@@ -328,6 +331,10 @@ function ouvrirInvitation(){
     setTimeout(ouvrirInvitation, 2500);
   });
 }
+function invitesDeja(){
+  var oui = reponses().oui.length, n = presents().length;
+  return soireeAnnoncee() && oui ? pluriel(oui, "personne")+(oui > 1 ? " viennent déjà" : " vient déjà") : n ? pluriel(n, "personne")+" déjà dans la liste" : "On n'attend que toi";
+}
 function vueInvitation(){
   var deja = Stockage.lire(CLE_MON_CODE);
   if (deja && !inv.autre)
@@ -340,7 +347,7 @@ function vueInvitation(){
 
   var jeux = E.epreuves.filter(function(x){ return x.statut === "a_venir" && !x.defi; }).concat(soireeCommencee() ? [] : propositionsTriees());
   var h = '<header class="tel-tete"><div class="tel-qui"><span class="sigle">Tourneo</span><h1>'+esc(E.nom || "Tournoi maison")+'</h1>'+
-      '<span>'+(E.joueurs.length ? pluriel(E.joueurs.length, "personne")+" déjà dans la liste" : "On n'attend que toi")+'</span></div></header>'+telQuand(INVITATION)+
+      '<span>'+invitesDeja()+'</span></div></header>'+telQuand(INVITATION)+
     '<section class="carte tel-carte"><label class="champ"><span class="nom">Ton nom</span>'+
       '<input type="text" id="inv-nom" maxlength="'+LONGUEUR_NOM+'" value="'+esc(inv.nom)+'" autocomplete="given-name" enterkeyhint="done">'+
       '<span class="aide">Déjà venu ? Mets le même nom que d\'habitude, tes points de la ligue suivront.</span></label>'+
@@ -353,7 +360,7 @@ function vueInvitation(){
     '<div class="tel-liste">'+jeux.map(function(x){
       var veut = !!inv.envies[x.id], places = Number(x.places) || 0;
       return '<div class="tel-ligne">'+blason(x, 18, "mini")+'<span class="t"><b>'+esc(x.nom)+'</b><span>'+
-        esc((proposition(x.id) ? "Proposé, " : "")+(x.envies.length ? pluriel(x.envies.length, "intéressé") : (places ? places+" places" : proposition(x.id) ? "personne encore" : "Ouvert à tous")))+'</span></span>'+
+        esc((proposition(x.id) ? "Proposé, " : "")+(interesses(x).length ? pluriel(interesses(x).length, "intéressé") : (places ? places+" places" : proposition(x.id) ? "personne encore" : "Ouvert à tous")))+'</span></span>'+
         '<button class="tel-envie'+(veut?" actif":"")+'" data-inv="envie" data-val="'+esc(x.id)+'" aria-pressed="'+veut+'" aria-label="Je veux jouer à '+esc(x.nom)+'">'+
         (veut ? "&#10003; Je joue" : "Je veux jouer")+'</button></div>'; }).join("")+'</div>';
   if (enPreparation()) h += '<p class="tel-aide" style="margin:16px 0 0">Tu as une autre idée ? Tu pourras proposer tes jeux juste après.</p>';

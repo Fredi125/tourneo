@@ -20,7 +20,7 @@ function couleurReprise(c){
 }
 function normaliserJoueur(j){
   if (j && j.couleur) j.couleur = couleurReprise(j.couleur);
-  if (j) j.portrait = portraitPropre(j.portrait);
+  if (j){ j.portrait = portraitPropre(j.portrait); j.presence = presencePropre(j.presence); j.pourLe = /^\d{4}-\d\d-\d\d$/.test(j.pourLe) ? j.pourLe : ""; }
   return j;
 }
 
@@ -95,6 +95,7 @@ function etatVierge(){
            soiree:id(),        // étiquette ce qui se range à côté de la soirée
            quand:"", ou:"",    // annoncé sur l'invitation, voir 05-quand.js
            marqueur:"",        // qui note les résultats de son téléphone, voir 05-resultats.js
+           souvenirs:null,     // ceux de la dernière soirée archivée, voir 13-souvenir.js
            vote:null,          // les jeux qu'on départage en ce moment, voir 05-vote.js
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
            preparation:true }; // chacun peut proposer des jeux, jusqu'à ce que Fred ferme ou qu'on commence
@@ -129,7 +130,8 @@ function etatDepuis(o){
   if ((Number(o.version) || 0) < 6){ e.epreuves.concat(e.propositions).forEach(function(x){ var g = duCatalogue(x.nom);
     if (g && g.equipes && x.statut === "a_venir" && !x.defi && !x.petit && !x.places) x.equipes = g.equipes; }); e.version = 6; }
   rangerImages(e);
-  if (!TELEPHONE) delete e.jaquettes;   // l'écran principal a les siennes, voir jaquettesPubliques()
+  e.souvenirs = normaliserSouvenirs(o.souvenirs);
+  if (!TELEPHONE){ delete e.ligue; delete e.jaquettes; }   // l'écran principal a les siennes, voir jaquettesPubliques()
   return e;
 }
 
@@ -186,7 +188,7 @@ var LIB_ACTION = {
   "r-inter":"le changement de réglage", "profil":"le changement de règles",
   "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
-  "joueur-cri":"le changement de cri de ralliement", "portrait":"le changement de photo",
+  "joueur-cri":"le changement de cri de ralliement", "presence":"le changement de présence", "portrait":"le changement de photo",
   "equipe-bouge":"le changement d'équipe", "equipe-rang":"le résultat", "equipe-egalite":"le match nul", "ep-equipes":"le changement d'équipes",
   "rang-autres":"le classement des autres", "petit-toucher":"le résultat", "petit-lancer":"le lancement du jeu", "petit-rouvrir":"le retour à la préparation", "ep-petit":"la façon de compter",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",

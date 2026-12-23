@@ -3,7 +3,7 @@
    Trois gestes : qui joue, qui a perdu, terminé. Rien d'autre à lire.
    ========================================================================== */
 function cartePetit(x){
-  var h = teteJeu(x), T = PETITS[x.petit], res = calculerPetit(x), nbM = x.manches.length, qui = quiLance(x), n = qui.length, pris = x.envies.filter(function(j){ return trouverJoueur(j) && qui.indexOf(j) === -1; });
+  var h = teteJeu(x), T = PETITS[x.petit], res = calculerPetit(x), nbM = x.manches.length, qui = quiLance(x), n = qui.length, pris = interesses(x).filter(function(j){ return qui.indexOf(j) === -1; });
   if (x.statut === "a_venir")
     return h + '<div class="etiq" style="margin-bottom:8px">Qui joue ?</div>'+puces(x, "envie", qui)+(vientDailleurs(x) ? blocApport(x) : '')+
       '<p class="petit sourdine" style="margin:0 0 13px">'+(pris.length ? esc(direPris(pris, x))+'. Touchez '+(pris.length > 1 ? 'leur nom pour les' : 'son nom pour l\'')+(pris.length > 1 ? ' inscrire' : 'inscrire')+' quand même.' : 'Ceux qui ne jouent pas n\'y perdent rien.')+'</p>'+
@@ -19,7 +19,7 @@ function cartePetit(x){
   h += '<div class="question-petit">'+T.question+'</div><div class="grille-petit">'+x.participants.filter(trouverJoueur).map(function(p){
     var touche = estTouche(x, m, p), v = res.parJoueur[p];
     return '<button class="petit-joueur'+(touche ? ' '+x.petit : '')+'" data-act="petit-toucher" data-ep="'+x.id+'" data-j="'+p+'" aria-pressed="'+touche+'">'+
-      jeton(p, true)+'<b>'+esc(nomDe(p))+'</b><span class="chiffre">'+(v.pts === null ? '&#160;' : signe(v.pts))+'</span></button>'; }).join("")+'</div>';
+      jeton(p, true)+'<b>'+esc(nomDe(p))+'</b>'+marqueParti(p)+'<span class="chiffre">'+(v.pts === null ? '&#160;' : signe(v.pts))+'</span></button>'; }).join("")+'</div>';
 
   var pret = x.statut === "en_jeu" && res.classee;
   h += '<div class="rangee actions-jeu'+(pret ? ' pret' : '')+'" style="gap:9px;margin-top:15px;flex-wrap:wrap">'+(x.statut === "en_jeu"

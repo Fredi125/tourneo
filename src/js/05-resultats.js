@@ -20,7 +20,7 @@ function prochainRangLibre(m){
 }
 function classerLesAutres(x, m){
   var k = prochainRangLibre(m);
-  x.participants.forEach(function(q){ if (!m.rangs[q]) m.rangs[q] = k; });
+  x.participants.forEach(function(q){ if (!m.rangs[q] && !estParti(q)) m.rangs[q] = k; });
 }
 function matchNul(x, m){ x.participants.forEach(function(q){ m.rangs[q] = 1; }); }
 
@@ -71,7 +71,7 @@ function dernierClos(){
 /* --- La personne de confiance ----------------------------------------------- */
 function marqueur(){ return trouverJoueur(E.marqueur) || null; }
 function estMarqueur(j){ return !!j && E.marqueur === j && !!trouverJoueur(j); }
-function confierResultats(j){ E.marqueur = j && trouverJoueur(j) ? j : ""; }
+function confierResultats(j){ E.marqueur = j && estLa(j) ? j : ""; }
 
 /* Une demande du téléphone qui note. Elle dit ce qu'elle veut — noté, ou pas —
    et sur quelle manche, par son étiquette : partie deux fois ou en retard d'un

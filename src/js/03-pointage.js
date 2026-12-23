@@ -63,7 +63,7 @@ function barmeAutoPour(N){
 function mancheClassee(m){
   return Object.keys(m.rangs || {}).some(function(k){ return m.rangs[k] > 0; });
 }
-function manchePleine(x, m){ return mancheClassee(m) && x.participants.every(function(p){ return m.rangs[p] > 0 || !trouverJoueur(p); }); }
+function manchePleine(x, m){ return mancheClassee(m) && x.participants.every(function(p){ return m.rangs[p] > 0 || !estLa(p); }); }
 function manchesSansResultat(x){
   return x.manches.map(function(m, i){ return mancheClassee(m) ? -1 : i; }).filter(function(i){ return i !== -1; });
 }
@@ -213,7 +213,7 @@ function criteresTous(exclureId){
 function classement(exclureId){
   var t = totaux(exclureId);
   var c = criteresTous(exclureId);
-  var out = E.joueurs.map(function(j){
+  var out = deLaSoiree().map(function(j){
     return { joueur:j, total:t[j.id].total, detail:t[j.id].detail, crit:c[j.id], departage:null };
   }).sort(function(a,b){
     if (b.total !== a.total) return b.total - a.total;

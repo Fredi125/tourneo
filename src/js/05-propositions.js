@@ -20,7 +20,7 @@ function jeuNomme(nom){
 }
 function propositionsTriees(){
   return E.propositions.map(function(x, i){ return { x:x, i:i }; })
-    .sort(function(a, b){ return b.x.envies.length - a.x.envies.length || a.i - b.i; })
+    .sort(function(a, b){ return interesses(b.x).length - interesses(a.x).length || a.i - b.i; })
     .map(function(o){ return o.x; });
 }
 function propositionsDe(j){
@@ -103,9 +103,9 @@ function oublierJoueurDesPropositions(j){
 // Un jeu que Fred a choisi lui-même est chez lui. Un jeu proposé doit venir
 // de quelque part, et c'est le genre de chose qu'on découvre trop tard.
 function vientDailleurs(x){ return x.propose !== null || x.apporte.length > 0; }
-function manqueApport(x){ return x.statut === "a_venir" && x.propose !== null && !x.apporte.length; }
+function manqueApport(x){ return x.statut === "a_venir" && x.propose !== null && !quiApporte(x).length; }
 function apportTexte(x, moi){
-  var qui = x.apporte.filter(trouverJoueur);
+  var qui = quiApporte(x);
   if (!qui.length) return "Personne ne l'apporte encore";
   if (moi && qui.indexOf(moi) !== -1){
     var autres = qui.filter(function(j){ return j !== moi; }).map(nomDe);

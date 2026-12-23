@@ -58,7 +58,7 @@ GESTES_EN_ATTENTE = 200
 ECOUTES_MAX = 300     # au-delà, ce n'est plus une soirée d'amis
 
 # Ce qui peut attendre l'ouverture de la soirée : rien qui touche une partie.
-DIFFERABLES = ("envie", "apporte", "propose", "propose-retire", "nom", "couleur", "cri", "portrait")
+DIFFERABLES = ("envie", "apporte", "propose", "propose-retire", "nom", "couleur", "cri", "portrait", "presence")
 INSCRIPTIONS_EN_ATTENTE = 60
 # Les copies de sûreté : une aux dix minutes au plus, les dernières au complet,
 # puis une par jour.

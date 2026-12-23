@@ -49,7 +49,7 @@ function prixVisibles(){
 // La place de chacun après chaque jeu, égalités partagées.
 function placesAuFil(){
   var t = {}, fil = [];
-  E.joueurs.forEach(function(j){ t[j.id] = 0; });
+  deLaSoiree().forEach(function(j){ t[j.id] = 0; });
   jeuxFinis().forEach(function(x){
     var r = calculerEpreuve(x).parJoueur;
     Object.keys(r).forEach(function(j){ if (t[j] !== undefined && typeof r[j].pts === "number") t[j] = arrondir(t[j] + r[j].pts); });
@@ -77,7 +77,7 @@ function lesPrix(){
     if (x.defi){ ajoute(culot, x.defi.de, 1); ajoute(culot, x.defi.a, 1); }
   });
   var fil = placesAuFil(), fin = fil[fil.length-1];
-  E.joueurs.forEach(function(j){
+  deLaSoiree().forEach(function(j){
     pire[j.id] = Math.max.apply(null, fil.map(function(p){ return p[j.id]; }));
     if (pire[j.id] - fin[j.id] >= 2) remontee[j.id] = pire[j.id] - fin[j.id];
   });

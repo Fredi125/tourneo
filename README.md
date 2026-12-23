@@ -58,8 +58,8 @@ dans les réglages du jeu, ou glissez-la sur sa tuile. Tout reste chez vous :
 
 ```bash
 python3 outils/build.py     # src/ → dist/tourneo.html
-node tests/moteur.mjs       # 582 vérifications de régression
-python3 tests/relais.py     # 116 vérifications du relais
+node tests/moteur.mjs       # 624 vérifications de régression
+python3 tests/relais.py     # 117 vérifications du relais
 ```
 
 Python 3 et Node suffisent. `cairosvg` et `Pillow` ne sont nécessaires

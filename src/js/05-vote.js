@@ -16,10 +16,10 @@ function normaliserVote(v){
 // défi ne se met pas aux voix : deux personnes se le sont déjà promis.
 function candidatsVote(){
   return E.epreuves.map(function(x, i){ return { x:x, i:i }; }).filter(function(o){ return o.x.statut === "a_venir" && !o.x.defi; })
-    .sort(function(a, b){ return b.x.envies.length - a.x.envies.length || a.i - b.i; }).map(function(o){ return o.x; });
+    .sort(function(a, b){ return interesses(b.x).length - interesses(a.x).length || a.i - b.i; }).map(function(o){ return o.x; });
 }
 function entreDeuxJeux(){ return !E.epreuves.some(function(x){ return x.statut === "declarations" || x.statut === "en_jeu"; }); }
-function peutVoter(){ return entreDeuxJeux() && E.joueurs.length > 1 && candidatsVote().length > 1; }
+function peutVoter(){ return entreDeuxJeux() && presents().length > 1 && candidatsVote().length > 1; }
 // Les jeux encore à départager ; vide quand il n'y a pas de vote.
 function choixDuVote(){
   if (!E.vote || !entreDeuxJeux()) return [];
@@ -41,7 +41,7 @@ function voter(j, k){
 function voixPour(k){ return E.joueurs.filter(function(j){ return E.vote && E.vote.voix[j.id] === k; }).map(function(j){ return j.id; }); }
 function sansVoix(){
   var l = choixDuVote();
-  return E.joueurs.filter(function(j){ return !l.some(function(x){ return x.id === E.vote.voix[j.id]; }); });
+  return presents().filter(function(j){ return !l.some(function(x){ return x.id === E.vote.voix[j.id]; }); });
 }
 // En tête, ou rien tant que c'est égal : la télé n'invente pas de gagnant.
 function meneurVote(){

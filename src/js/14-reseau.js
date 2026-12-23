@@ -72,6 +72,9 @@ function etatPublic(){
   delete o.onglet;
   var j = jaquettesPubliques();
   if (j) o.jaquettes = j;
+  // Entre deux soirées, de quoi se situer. Seulement ce qui est archivé.
+  var l = soireeCommencee() ? [] : ligue(false);
+  if (l.length) o.ligue = l;
   return o;
 }
 function publier(prise){
@@ -185,7 +188,9 @@ function recevoir(r){
    Retourne null, ou le motif du refus. */
 var ACTION_GESTE = { envie:"envie", vote:"vote-pour", joue:"declare-joue", suit:"choisir-porteur", parie:"choisir-pari",
                      passe:"declare-passe", vide:"declare-vide", propose:"proposer", apporte:"apport", "propose-retire":"prop-ecarter", defier:"defi-lancer", "defi-oui":"defi-oui",
-                     "defi-non":"defi-non", "defi-retirer":"defi-retirer", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri", portrait:"portrait" };
+                     "defi-non":"defi-non", "defi-retirer":"defi-retirer", nom:"joueur-nom", couleur:"joueur-couleur", cri:"joueur-cri", portrait:"portrait", presence:"presence" };
+// Qui choisit pour une partie est forcément là, même si on l'avait cru parti.
+var PROUVE_LA = ["vote", "joue", "suit", "parie", "passe", "defier", "defi-oui"];
 function traiterGeste(g){
   var j = trouverJoueur(g.j);
   if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
@@ -196,6 +201,7 @@ function traiterGeste(g){
   if (surJeu && !x) return "Ce jeu n'est plus au programme.";
 
   var avant = instantane(), auteur = j.nom, refus = null, v;
+  if (PROUVE_LA.indexOf(g.type) !== -1 && estParti(j.id)) poserPresence(j.id, "oui");
   if (note) refus = noterResultat(x, g.type, String(g.p || ""), String(g.val || ""));
   else switch(g.type){
     case "vote":  refus = voter(j.id, String(g.ep)); break;
@@ -218,6 +224,11 @@ function traiterGeste(g){
       break;
     case "couleur":
       if (/^#[0-9a-f]{6}$/i.test(String(g.val))) j.couleur = String(g.val); else refus = "Couleur inconnue.";
+      break;
+    case "presence":
+      if (!presencePropre(g.val)) refus = "Réponse inconnue.";
+      else if (g.val === "non" && soireeCommencee()) refus = "La soirée est commencée : dis-le à l'organisateur.";
+      else poserPresence(j.id, g.val);
       break;
     case "cri": j.cri = texteCourt(g.val, LONGUEUR_CRI); break;
     case "portrait":

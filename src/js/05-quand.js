@@ -59,11 +59,11 @@ function plierLigne(l){
 }
 
 /* Sur l'invitation et sur la page de chacun, jusqu'à ce que ça commence. */
-function telQuand(cle){
+function telQuand(cle, moi){
   if (!soireeAnnoncee()) return "";
   return '<section class="carte tel-carte tel-quand"><span class="etiq">'+esc(dansCombien(E.quand))+'</span><b>'+esc(direQuand(E.quand))+'</b>'+
     (E.ou ? '<span class="ou">'+esc(E.ou)+'</span>' : '')+
-    (LIGNE && cle ? '<a class="btn" href="/api/agenda/'+esc(cle)+'.ics">Mettre à mon calendrier</a>' : '')+'</section>';
+    (LIGNE && cle ? '<a class="btn" href="/api/agenda/'+esc(cle)+'.ics">Mettre à mon calendrier</a>' : '')+(moi ? telReponse(moi) : '')+'</section>';
 }
 function champsQuand(){
   var n = joursAvant(E.quand);

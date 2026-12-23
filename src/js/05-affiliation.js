@@ -231,14 +231,14 @@ function declarerEnvie(x, j, veut){
 // À l'ouverture, ceux qui voulaient jouer sont inscrits d'office, dans l'ordre
 // où ils l'ont dit et dans la limite des places. Ils peuvent changer d'avis.
 function ouvrirDeclarations(x){
-  var veulent = x.envies.filter(function(j){ return trouverJoueur(j); });
+  var veulent = interesses(x), absents = x.envies.filter(estParti);
   // Qui joue déjà à une autre table choisira lui-même. Un défi, lui, attend ses
   // deux joueurs, et personne d'autre.
   var pris = x.defi ? [] : veulent.filter(function(j){ return tableDe(j, x); });
   var voulus = veulent.filter(function(j){ return pris.indexOf(j) === -1; });
   if (Number(x.places) > 0) voulus = voulus.slice(0, Number(x.places));
   x.participants = voulus;
-  x.envies = pris; x.abstentions = [];    // son envie tient encore si Fred revient à la préparation
+  x.envies = pris.concat(absents); x.abstentions = [];    // son envie tient encore si Fred revient à la préparation
   if (enEquipes(x)) former(x);
   var joue = function(j){ return voulus.indexOf(j) !== -1; };
   Object.keys(x.affiliations).forEach(function(a){ if (joue(a) || !joue(x.affiliations[a])) delete x.affiliations[a]; });
@@ -283,7 +283,7 @@ function suivreEstrades(x, avant){
 function estradesASuggerer(x){
   var n = x.participants.length;
   return x.statut === "declarations" && !aEstrades(x) &&
-         n >= 2 && n <= PLACES_ESTRADES && E.joueurs.length - n >= 2;
+         n >= 2 && n <= PLACES_ESTRADES && presents().length - n >= 2;
 }
 function partisansDe(x, p){
   return Object.keys(x.affiliations || {}).filter(function(a){ return x.affiliations[a] === p && trouverJoueur(a); });

@@ -55,7 +55,8 @@ function horsCourse(cl){
   // faire, pas seulement ce qu'on peut gagner.
   var reste = E.epreuves.filter(function(ep){ return ep.statut !== "terminee"; })
     .reduce(function(s, ep){ return s + (ep.petit ? ecartPetit(ep) : maxPointsEpreuve(ep)); }, 0), meneur = cl[0].total;
-  cl.forEach(function(r){ out[r.joueur.id] = (r.total + reste) < meneur; });
+  // Qui est parti ne marquera plus rien, sauf dans une partie déjà lancée.
+  cl.forEach(function(r){ var j = r.joueur.id; out[j] = (r.total + (estLa(j) || E.epreuves.some(function(ep){ return ep.statut === "en_jeu" && roleDans(ep, j) !== "absent"; }) ? reste : 0)) < meneur; });
   return out;
 }
 

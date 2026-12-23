@@ -20,10 +20,12 @@ function rangTouche(x){ return x.petit === "gagnant" ? 1 : 2; }
 function estTouche(x, m, j){ return m.rangs[j] === rangTouche(x); }
 function toucherPetit(x, m, j){
   var touches = x.participants.filter(function(p){ return estTouche(x, m, p) !== (p === j); });
+  var avant = m.rangs;
   m.rangs = {};
   // Plus personne de désigné : la partie redevient à noter.
-  if (touches.length) x.participants.forEach(function(p){
-    m.rangs[p] = touches.indexOf(p) !== -1 ? rangTouche(x) : 3 - rangTouche(x); });
+  // Qui est parti avant cette partie-ci n'y gagne rien, et n'y perd rien.
+  if (touches.length) x.participants.forEach(function(p){ var touche = touches.indexOf(p) !== -1;
+    if (touche || avant[p] || !estParti(p)) m.rangs[p] = touche ? rangTouche(x) : 3 - rangTouche(x); });
 }
 
 function calculerPetit(x){

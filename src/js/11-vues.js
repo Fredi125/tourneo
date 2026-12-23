@@ -96,7 +96,7 @@ function vueTournoi(){
     } else {
       t += '<span class="creux">'+(x.statut==="declarations"
         ? resumeInscrits(x)
-        : (x.defi ? esc(affiche(x)) : x.envies.length ? pluriel(x.envies.length, "intéressé") : 'Podium à venir')+
+        : (x.defi ? esc(affiche(x)) : interesses(x).length ? pluriel(interesses(x).length, "intéressé") : 'Podium à venir')+
           (manqueApport(x) ? '<br>Personne ne l\'apporte' : ''))+'</span>';
     }
     t += '</div></button><button class="reglage-jeu" data-act="ouvrir-epreuve" data-ep="'+x.id+'" '+
@@ -119,17 +119,18 @@ function blocPropositions(){
     ? "La soirée est commencée, plus personne ne propose. Vous pouvez encore puiser dans ce qui reste."
     : "Chacun propose des jeux, dit s'il les apporte et s'inscrit à ceux des autres. Vous choisissez ce qui se joue.");
 
-  var manque = E.epreuves.filter(manqueApport), apports = E.joueurs.filter(function(j){ return apportsDe(j.id).length; });
+  if (onSeDemande()) h += '<p class="qui-vient"><strong>'+esc(direQuiVient())+'.</strong> <button class="btn lien" data-act="voir-qui-vient">Voir qui</button></p>';
+  var manque = E.epreuves.filter(manqueApport), apports = presents().filter(function(j){ return apportsDe(j.id).length; });
   if (!commence && manque.length) h += '<div class="avis grave"><strong>Au programme, mais personne ne l\'apporte :</strong> '+
     esc(enumerer(manque.map(function(x){ return x.nom; })))+'.</div>';
 
   h += l.map(function(x){
-    var n = x.envies.length;
+    var n = interesses(x).length;
     return '<div class="carte mince proposition"><div class="rangee" style="gap:11px">'+blason(x, 20, "mini")+
       '<div style="flex:1;min-width:0"><strong>'+esc(x.nom)+'</strong><div class="petit sourdine">'+
-        (x.propose ? 'Idée '+esc(deNom(nomDe(x.propose)))+' &middot; ' : '')+'<span class="apport'+(x.apporte.length ? '' : ' manque')+'">'+esc(apportTexte(x))+'</span></div></div>'+
+        (x.propose ? 'Idée '+esc(deNom(nomDe(x.propose)))+' &middot; ' : '')+'<span class="apport'+(quiApporte(x).length ? '' : ' manque')+'">'+esc(apportTexte(x))+'</span></div></div>'+
       '<button class="btn mini primaire" data-act="prop-retenir" data-ep="'+x.id+'">Ajouter au programme</button></div>'+
-      '<div class="rangee" style="gap:9px;flex-wrap:wrap;margin-top:10px"><span class="interesses">'+x.envies.map(function(j){ return jeton(j); }).join("")+'</span>'+
+      '<div class="rangee" style="gap:9px;flex-wrap:wrap;margin-top:10px"><span class="interesses">'+interesses(x).map(function(j){ return jeton(j); }).join("")+'</span>'+
         '<span class="petit sourdine">'+(n ? pluriel(n, "intéressé") : "personne pour l'instant")+'</span>'+
         '<button class="btn mini pousse" data-act="prop-panneau" data-ep="'+x.id+'" aria-expanded="'+(propOuverte === x.id)+'">Inscrire quelqu\'un</button>'+
         '<button class="btn mini danger" data-act="prop-ecarter" data-ep="'+x.id+'">Écarter</button></div>'+
@@ -142,7 +143,7 @@ function blocPropositions(){
 
   if (ouvert && brouillonJeu)
     h += '<div class="carte"><div class="etiq" style="margin-bottom:9px">Une idée de la gang</div><div class="trois-choix">'+
-      '<select data-act="prop-champ" aria-label="De qui vient l\'idée ?"><option value="">De qui vient l\'idée ?</option>'+E.joueurs.map(function(j){
+      '<select data-act="prop-champ" aria-label="De qui vient l\'idée ?"><option value="">De qui vient l\'idée ?</option>'+presents().map(function(j){
         return '<option value="'+j.id+'"'+(brouillonJeu.j === j.id ? ' selected' : '')+'>'+esc(j.nom)+'</option>'; }).join("")+'</select>'+
       '<input type="text" id="nouvelle-proposition" data-focus="nouvelle-proposition" maxlength="'+LONGUEUR_JEU+'" placeholder="Quel jeu ?" autocomplete="off"></div>'+
       (motifJeu ? '<div class="petit" role="alert" style="color:var(--alerte);margin-top:9px">'+esc(motifJeu)+'</div>' : '')+
@@ -155,7 +156,7 @@ function blocPropositions(){
   return h;
 }
 function puces(x, action, qui){
-  return '<div class="envies">'+E.joueurs.map(function(j){
+  return '<div class="envies">'+presents().map(function(j){
     var oui = qui.indexOf(j.id) !== -1;
     return '<button class="puce-envie'+(oui?' actif':'')+'" data-act="'+action+'" data-ep="'+x.id+'" data-j="'+j.id+'" aria-pressed="'+oui+'">'+
       jeton(j.id)+esc(j.nom)+(action === "envie" && x.statut === "a_venir" ? marquePris(j.id, x) : '')+(oui?' &#10003;':'')+'</button>'; }).join("")+'</div>';
@@ -330,7 +331,7 @@ function vueCeSoir(){
       return '<div class="ligne-classement'+(i===0 && r.total>0?' tete':'')+(hc[r.joueur.id]?' horscourse':'')+'">'+
         '<div class="jauge" style="width:'+largeur+'%"></div>'+
         '<span class="place chiffre">'+(i+1)+'</span>'+ jeton(r.joueur.id)+
-        '<span class="bloc-nom"><span class="nom">'+esc(r.joueur.nom)+'</span><span class="sous">'+ badgeDelta(d)+
+        '<span class="bloc-nom"><span class="nom">'+esc(r.joueur.nom)+'</span><span class="sous">'+ badgeDelta(d)+marqueParti(r.joueur.id)+
           (ecart !== null && ecart > 0 ? '<span class="chiffre">&#8722;'+fmt(ecart)+' du meneur</span>' : '')+
           (r.departage ? '<span class="motif-departage">devance '+esc(r.departage.sur)+' '+esc(r.departage.long)+'</span>' : '')+
           (hc[r.joueur.id] ? '<span class="pastille horscourse">hors course</span>' : '')+
@@ -372,7 +373,7 @@ function vueCeSoir(){
   if (plafond || Object.keys(pairesAlliance()).length){
     alliances += entete("Alliances", "Qui suit qui.");
     if (plafond) alliances += '<div class="petit sourdine" style="margin:-6px 0 11px">'+pluriel(plafond, "coéquipier")+' au plus par personne.</div>';
-    alliances += E.joueurs.slice().sort(function(a,b){ return a.nom.localeCompare(b.nom,"fr"); }).filter(function(j){ return plafond || partenairesDe(j.id).length; }).map(function(j){
+    alliances += deLaSoiree().sort(function(a,b){ return a.nom.localeCompare(b.nom,"fr"); }).filter(function(j){ return plafond || partenairesDe(j.id).length; }).map(function(j){
       var p = partenairesDe(j.id);
       var libres = Math.max(0, plafond - p.length);
       return '<div class="carte mince rangee" style="gap:10px">'+ jeton(j.id)+
@@ -431,7 +432,7 @@ function vueCeSoir(){
       ? '<button class="btn" data-act="prix-remettre">'+(E.prixRemis ? 'Reprendre la soirée' : 'Remettre les prix maintenant')+'</button>' : '')+
     '<button class="btn" data-act="archiver">Clore et archiver la soirée</button></div>'+
     '<div class="petit sourdine" style="margin-top:9px">L\'archivage verse le classement dans la ligue, '+
-    'puis efface les résultats en gardant les joueurs et les jeux pour la prochaine fois.</div></div>';
+    'puis efface les résultats en gardant les joueurs et les jeux pour la prochaine fois. Chacun garde son souvenir.</div></div>';
   return h;
 }
 
@@ -443,7 +444,7 @@ function vueLigue(){
       'Archivez une première soirée depuis l\'onglet « Ce soir » et le cumul démarrera ici.</div></div>';
   }
   var tete = L[0].total;
-  var h = entete("La ligue", "Le cumul des soirées.");
+  var h = blocSouvenirsGardes() + entete("La ligue", "Le cumul des soirées.");
   h += '<div class="carte mince petit sourdine" style="margin-bottom:10px">'+
     arch.length+' soirée'+(arch.length>1?'s':'')+' archivée'+(arch.length>1?'s':'')+
     ', plus celle en cours. Le cumul se fait par nom : gardez les mêmes orthographes d\'une fois à l\'autre.</div>';
@@ -500,7 +501,7 @@ function blocDefisRecus(){
   }).join("") + (motifDefi && !brouillonDefi ? '<div class="avis grave" role="alert">'+esc(motifDefi)+'</div>' : '');
 }
 function blocLancerDefi(){
-  if (E.joueurs.length < 2) return "";
+  if (presents().length < 2) return "";
   var ferme = defisFermes();
   if (ferme) return '<div class="petit sourdine" style="margin-top:14px">'+esc(ferme)+'</div>';
   if (!brouillonDefi)
@@ -509,7 +510,7 @@ function blocLancerDefi(){
     return '<select data-act="defi-champ" data-k="'+cle+'" aria-label="'+vide+'"><option value="">'+vide+'</option>'+options.map(function(o){
       return '<option value="'+esc(o[0])+'"'+(brouillonDefi[cle]===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'; }).join("")+'</select>';
   }
-  var gens = E.joueurs.map(function(j){ return [j.id, j.nom]; });
+  var gens = presents().map(function(j){ return [j.id, j.nom]; });
   return '<div class="carte" style="margin-top:14px"><div class="etiq" style="margin-bottom:9px">Lancer un défi</div><div class="trois-choix">'+
     liste("de", "Qui défie ?", gens)+liste("a", "Défie qui ?", gens.filter(function(g){ return g[0] !== brouillonDefi.de; }))+
     liste("jeu", "À quel jeu ?", jeuxDefiables().map(function(g){ return [g.nom, g.nom]; }))+'</div>'+
@@ -540,7 +541,7 @@ function resumeInscrits(x){
 function resumeJeu(x){
   if (x.statut === "a_venir" && x.defi) return esc(affiche(x));
   if (x.statut === "a_venir")
-    return x.envies.length ? pluriel(x.envies.length, "intéressé")+" déjà" : x.petit ? "Petit jeu" : "Déclarations pas encore ouvertes";
+    return interesses(x).length ? pluriel(interesses(x).length, "intéressé")+" déjà" : x.petit ? "Petit jeu" : "Déclarations pas encore ouvertes";
   if (x.statut === "declarations") return resumeInscrits(x);
   if (x.petit) return esc(direPetit(x)) || "Partie en cours";
   var p = podium(x, 1);
@@ -636,14 +637,14 @@ function carteJeu(x){
   var res = calculerEpreuve(x), nbM = (x.manches||[]).length, h = teteJeu(x);
 
   if (x.statut === "a_venir"){
-    var pris = x.envies.filter(function(j){ return tableDe(j, x); });
+    var pris = interesses(x).filter(function(j){ return tableDe(j, x); });
     if (x.defi)
       return h + '<p style="margin:0 0 13px"><strong>'+esc(affiche(x))+'.</strong> Ouvrez les déclarations : le salon choisira son camp. '+
         '<span class="sourdine">Un défi vaut la moitié d\'un jeu.</span></p>'+
         '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="declarations">Ouvrir les déclarations</button></div>';
     return h + (E.joueurs.length ? '<div class="etiq" style="margin-bottom:8px">Qui veut jouer ?</div>'+puces(x, "envie", x.envies)+(vientDailleurs(x) ? blocApport(x) : '') : '')+
       '<p class="petit sourdine" style="margin:0 0 13px">'+(enEquipes(x) ? 'Répartis en '+x.equipes+' équipes à l\'ouverture ; vous pourrez les changer' : 'Ils seront inscrits d\'office à l\'ouverture')+
-        (Number(x.places) && x.envies.length > Number(x.places) ? ', les '+x.places+' premiers seulement : ce jeu a '+x.places+' places' : '')+
+        (Number(x.places) && interesses(x).length > Number(x.places) ? ', les '+x.places+' premiers seulement : ce jeu a '+x.places+' places' : '')+
         '. Les camps et les paris se choisissent ensuite.'+(pris.length ? ' <strong>'+esc(direPris(pris, x))+'</strong>, donc pas d\'inscription d\'office.' : '')+'</p>'+
       '<button class="btn primaire" data-act="statut" data-ep="'+x.id+'" data-val="declarations">Ouvrir les déclarations</button></div>';
   }
@@ -656,8 +657,8 @@ function carteJeu(x){
         'Une fois le jeu lancé, tout est figé. <button class="btn lien" data-act="fermer-estrades" data-ep="'+x.id+'">Laisser jouer plus de monde</button></div>'
       : '<div class="avis">Les affiliations et les paris se déclarent <strong>maintenant</strong>, avant que la partie commence. '+
         'Une fois le jeu lancé, tout est figé.</div>';
-    h += '<div class="pile">' + E.joueurs.map(function(j){ return carteDeclaration(x, j); }).join("") + '</div>';
-    var sans = E.joueurs.filter(function(j){ return roleDans(x, j.id) === "absent" && !x.paris[j.id]; });
+    h += '<div class="pile">' + autourDe(x).map(function(j){ return carteDeclaration(x, j); }).join("") + '</div>';
+    var sans = presents().filter(function(j){ return roleDans(x, j.id) === "absent" && !x.paris[j.id]; });
     h += blocSansCamp(x, sans);
     if (estradesASuggerer(x))
       h += '<div class="avis info" style="margin-top:13px">Ils ne sont que '+(x.participants.length===2?'deux':'trois')+' à jouer. '+
@@ -695,7 +696,8 @@ function carteJeu(x){
       'aria-label="Rang de '+esc(nomDe(p))+'">'+opts.join("")+'</select></div>';
   }).join("") + '</div>';
   // Catan n'a qu'un gagnant : on le touche, et les autres en un seul geste.
-  if (N && parts.length - N > 1) h += '<button class="btn mini" style="margin-top:10px" data-act="rang-autres" data-ep="'+x.id+'">Les '+(parts.length - N)+' autres sont ex æquo</button>';
+  var suivants = parts.filter(function(p){ return !m.rangs[p] && !estParti(p); }).length;
+  if (N && suivants > 1) h += '<button class="btn mini" style="margin-top:10px" data-act="rang-autres" data-ep="'+x.id+'">Les '+suivants+' autres sont ex æquo</button>';
 
   var orphelins = porteursSansRang(x, res);
   if (orphelins.length){
@@ -842,10 +844,11 @@ function vueJoueurs(){
     return h + '<div class="carte"><div class="vide-etat"><strong>Personne autour de la table.</strong>Ajoutez au moins deux personnes pour commencer.'+
       '<div style="margin-top:18px"><button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocTelephones();
 
+  h += carteQuiVient();
   if (relie) h += blocTelephones() + carteMarqueur();
   h += '<div class="fiches">'+E.joueurs.map(function(j){
-    var la = estConnecte(j.id);
-    return '<div class="carte fiche-joueur">'+
+    var la = estConnecte(j.id), hors = direPresence(j);
+    return '<div class="carte fiche-joueur'+(hors ? ' absente' : '')+'">'+
       (relie ? '<button class="code-joueur" data-act="montrer-code" data-j="'+j.id+'" aria-label="Agrandir le code de '+esc(j.nom)+'">'+
         qrSVG(urlJoueur(j.id), "Code de "+j.nom)+'</button>' : '')+
       '<div class="fiche-champs"><div class="rangee" style="gap:10px">'+
@@ -853,8 +856,8 @@ function vueJoueurs(){
         '<input type="text" value="'+esc(j.nom)+'" data-act="joueur-nom" data-j="'+j.id+'" data-focus="jn-'+j.id+'" aria-label="Nom"></div>'+
       '<input type="text" value="'+esc(j.cri||"")+'" maxlength="'+LONGUEUR_CRI+'" data-act="joueur-cri" data-j="'+j.id+'" data-focus="jc-'+j.id+'" '+
         'placeholder="Cri de ralliement (facultatif)" aria-label="Cri de ralliement de '+esc(j.nom)+'">'+
-      '<div class="rangee entre">'+(relie ? '<span class="presence'+(la?' la':'')+'">'+(la ? 'téléphone relié' : 'pas encore relié')+'</span>' : '<span></span>')+
-        '<button class="btn mini danger" data-act="joueur-retire" data-j="'+j.id+'">Retirer</button></div></div>'+
+      '<div class="rangee entre">'+(hors ? '<span class="presence hors">'+hors+'</span>' : relie ? '<span class="presence'+(la?' la':'')+'">'+(la ? 'téléphone relié' : 'pas encore relié')+'</span>' : '<span></span>')+
+        '<button class="btn mini danger" data-act="joueur-retire" data-j="'+j.id+'">Retirer</button></div><div class="rangee">'+boutonsPresence(j)+'</div></div>'+
       (portraitOuvert !== j.id ? '' : '<div class="fiche-portrait">'+choixPortrait(j, "data-act", ' data-j="'+j.id+'"')+
         '<label class="rangee entre"><span>Sa couleur</span><input type="color" value="'+esc(j.couleur)+'" data-act="joueur-couleur" data-j="'+j.id+'" aria-label="Couleur de '+esc(j.nom)+'"></label></div>')+'</div>';
   }).join("")+'</div>';

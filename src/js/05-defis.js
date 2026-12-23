@@ -56,6 +56,7 @@ function lancerDefi(de, a, nomJeu){
   if (refus) return refus;
   if (!trouverJoueur(de) || !trouverJoueur(a)) return "Il faut deux joueurs.";
   if (de === a) return "On ne se défie pas soi-même.";
+  if (!estLa(a)) return nomDe(a)+" n'est pas là ce soir.";
   if (E.defis.some(function(d){ return d.de === de && d.a === a && d.statut === "refuse"; }))
     return nomDe(a)+" a déjà passé son tour ce soir.";
   if (defisEnAttente().some(function(d){ return d.de === a && d.a === de; }))

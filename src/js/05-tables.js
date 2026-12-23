@@ -11,7 +11,7 @@ function tableDe(j, sauf){
   return E.epreuves.filter(function(x){
     return x !== sauf && x.statut === "en_jeu" && x.participants.indexOf(j) !== -1 && !toutNote(x); })[0] || null;
 }
-function joueursLibres(){ return E.joueurs.filter(function(j){ return !tableDe(j.id); }); }
+function joueursLibres(){ return presents().filter(function(j){ return !tableDe(j.id); }); }
 // « Marie et Luc jouent déjà : Catan »
 function direPris(l, sauf){
   var par = {}, ordre = [];
@@ -32,7 +32,7 @@ function marquePris(j, sauf){
    ailleurs n'y est donc pas, sauf si Fred le touche exprès. */
 var quandMeme = {};      // { "jeu|joueur": true } — à l'écran seulement, jamais gardé
 function quiLance(x){
-  return x.envies.filter(function(j){ return trouverJoueur(j) && (!tableDe(j, x) || quandMeme[x.id+"|"+j]); });
+  return x.envies.filter(function(j){ return estLa(j) && (!tableDe(j, x) || quandMeme[x.id+"|"+j]); });
 }
 function basculerEnvie(x, j){
   var oui = (x.petit ? quiLance(x) : x.envies).indexOf(j) === -1;

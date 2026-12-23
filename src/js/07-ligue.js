@@ -25,7 +25,7 @@ function archiverSoiree(){
     id: id(),
     soiree: E.soiree,
     nom: E.nom,
-    date: new Date().toISOString().slice(0,10),
+    date: dateSoiree(),
     nbJeux: E.epreuves.filter(function(x){ return calculerEpreuve(x).classee; }).length,
     classement: cl.map(function(r){ return { nom:r.joueur.nom, total:r.total }; }),
     prix: lesPrix().map(function(p){ return { nom:p.nom, qui:nomsPrix(p) }; })
@@ -34,11 +34,12 @@ function archiverSoiree(){
   return true;
 }
 
+function cleLigue(nom){ return String(nom).trim().toLowerCase(); }
 // Cumul par nom : c'est le seul identifiant stable d'une soirée à l'autre.
 function ligue(inclureCourante){
   var t = {};
   function ajouter(nom, pts, place){
-    var k = nom.trim().toLowerCase();
+    var k = cleLigue(nom);
     if (!t[k]) t[k] = { nom:nom.trim(), total:0, soirees:0, victoires:0, podiums:0 };
     t[k].total += pts; t[k].soirees++;
     if (place === 1) t[k].victoires++;

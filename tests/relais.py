@@ -276,6 +276,11 @@ verifie("puis se vide", ligne("GET", "/api/hote/ecouter?session=B&v=-1", cle=CLE
         and ligne("GET", f"/api/joueur/suivre?code={code}&e=-1&d=-1")[1]["moi"] == "z")
 r = [ligne("POST", "/api/joueur/geste", {"code": "CA", "type": t, "ep": "g", "val": True})[1]["ok"] for t in ("envie", "joue")]
 verifie("un choix fait juste après la fermeture n'est pas perdu", r == [True, False] and srv.relais.file[-1]["type"] == "envie", r)
+n0 = len(srv.relais.file)
+for k in ("oui", "non"):
+    ligne("POST", "/api/joueur/geste", {"code": "CA", "type": "presence", "val": k})
+pub = ligne("GET", "/api/joueur/suivre?code=CA&e=-1&d=-1")[1]["file"][-1]
+verifie("dire qu'on ne vient pas attend l'ouverture, et la dernière réponse compte", len(srv.relais.file) == n0 + 1 and (pub["type"], pub["val"], pub["j"]) == ("presence", "non", "a") and "code" not in pub, pub)
 ligne("POST", "/api/hote/publier", {"session": "B", "invitation": ""}, CLE)
 verifie("fermer les inscriptions les ferme", not ligne("POST", "/api/invite/inscrire", {"invitation": "INV", "nom": "T"})[1]["ok"])
 ligne("POST", "/api/hote/publier", {"session": "B", "invitation": "INV"}, CLE)

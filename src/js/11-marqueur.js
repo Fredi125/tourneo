@@ -13,7 +13,7 @@ function choixMarqueur(ep){
     return '<button class="puce-envie'+(oui ? ' actif' : '')+'" data-act="marqueur"'+(ep ? ' data-ep="'+ep+'"' : '')+' data-j="'+j+'" aria-pressed="'+oui+'">'+dedans+(oui ? ' &#10003;' : '')+'</button>';
   }
   return '<div class="envies qui-note-choix">'+puce("", '<span class="jeton moi-seul">'+svgIcone("trophee", 17)+'</span>Vous')+
-    E.joueurs.map(function(j){ return puce(j.id, jeton(j.id)+esc(j.nom)); }).join("")+'</div>';
+    presents().map(function(j){ return puce(j.id, jeton(j.id)+esc(j.nom)); }).join("")+'</div>';
 }
 // Dans l'onglet Joueurs, pour y penser avant que ça commence.
 function carteMarqueur(){

@@ -573,6 +573,8 @@ body.releve main{opacity:.38;filter:grayscale(1)} body.releve #btn-annuler{displ
 #tv-sous.perdue{color:var(--alerte);font-weight:800}
 .deux-champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px} .deux-champs .champ{margin:0}
 .tel-quand{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border-color:var(--encre-pale)} .tel-quand b{font-size:1.36rem;font-weight:800;letter-spacing:-.03em;line-height:1.15} .tel-quand b::first-letter{text-transform:uppercase}
+.tel-reponse{width:100%;margin-top:13px;padding-top:13px;border-top:1px solid var(--ligne-douce)} .tel-reponse .tel-dit{margin:0 0 9px} .tel-reponse .deux{display:grid;grid-template-columns:1fr 1.2fr;gap:9px} .tel-reponse .tel-choix{justify-content:center;text-align:center;padding:10px 6px;white-space:nowrap} .tel-reponse .tel-choix .t{flex:0 1 auto} .tel-reponse .coche{display:none} .tel-reponse b{font-size:clamp(.9rem,4.4vw,1.06rem)}
+.tel-choix.non.actif{background:var(--sourdine);border-color:var(--sourdine);color:var(--surface)}
 .tel-quand .ou{color:var(--sourdine);overflow-wrap:anywhere} .tel-quand .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:11px}
 .bandeau code{font-family:var(--mono);font-size:.94em}
 .grille-bareme{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
@@ -699,6 +701,18 @@ body.releve main{opacity:.38;filter:grayscale(1)} body.releve #btn-annuler{displ
 .presence::before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid var(--sourdine)}
 .presence.la{color:var(--joue);font-weight:650}
 .presence.la::before{background:var(--joue);border-color:var(--joue)}
+/* Qui n'est pas là s'efface sans bouger : la fiche garde sa place et sa taille. */
+.presence.hors{font-weight:650}
+.fiche-joueur.absente .code-joueur,.fiche-joueur.absente .portrait-bouton,.fiche-joueur.absente .fiche-champs>input,.fiche-joueur.absente .fiche-champs input[type=text]{opacity:.42}
+.fiche-joueur [data-act=presence]{min-height:var(--tap);flex:1} .deux-reponses{display:flex;gap:7px;width:100%}
+.fiche-joueur [data-act=presence].actif{border-color:var(--joue);background:var(--teinte-joue);color:var(--joue)}
+.fiche-joueur.absente [data-act=presence].actif{border-color:var(--sourdine);background:var(--sourdine);color:var(--surface)}
+.reponses{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.reponse{display:inline-flex;align-items:center;gap:7px;padding:4px 11px 4px 5px;border-radius:999px;border:1px solid var(--ligne-douce);font-size:.84rem;font-weight:650}
+.reponse i{font-style:normal;font-weight:800;color:var(--sourdine)} .reponse.oui i{color:var(--joue)}
+.reponse.non{color:var(--sourdine)} .reponse.non .jeton{opacity:.42} .reponse.attend{border-style:dashed;border-color:var(--ligne)}
+.qui-vient{margin:-4px 0 12px;font-size:.9rem}
+.pastille.a-quitte{font-size:.72rem;padding:2px 8px}
 
 /* --- L'album -------------------------------------------------------------- */
 .grille-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px} @media (min-width:700px){.grille-photos{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}}

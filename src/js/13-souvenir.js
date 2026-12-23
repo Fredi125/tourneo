@@ -9,6 +9,54 @@
    ========================================================================== */
 function souvenirPret(){ return prixVisibles(); }
 
+/* La date d'une soirée est celle qu'on a annoncée : on archive souvent passé
+   minuit, ou le lendemain. */
+function jourLocal(d){ return d.getFullYear()+"-"+("0"+(d.getMonth() + 1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+function dateSoiree(){
+  var n = joursAvant(E.quand);
+  return n !== null && n <= 0 && n > -8 ? dateSeule(E.quand) : jourLocal(new Date());
+}
+function dateLongue(jour, options){
+  var d = dateDe(jour+"T12:00");
+  return d ? d.toLocaleDateString("fr-CA", options || { year:"numeric", month:"long", day:"numeric" }) : "";
+}
+
+/* --- Entre deux soirées ----------------------------------------------------
+   Archiver efface les résultats, donc de quoi refaire l'image. On garde ce
+   qu'elle dit, pas l'image : quelques mots par personne. */
+function garderSouvenirs(){
+  if (!jeuxFinis().length) return;                 // rien ne s'est joué : ceux d'avant restent
+  var par = {};
+  deLaSoiree().forEach(function(j){
+    var s = souvenirDe(j.id), m = s && s.moment;
+    if (s) par[j.id] = { place:s.place, titre:s.titre, chiffres:s.chiffres, prix:s.prix.map(function(p){ return { nom:p.nom, d:p.d }; }),
+                         moment:m ? { nom:m.x.nom, icone:m.x.icone, defi:!!m.x.defi, manuel:!!m.x.blasonManuel, pts:m.pts, dit:m.dit } : null };
+  });
+  E.souvenirs = { nom:E.nom, date:dateSoiree(), par:par };
+}
+function normaliserSouvenirs(g){
+  if (!g || typeof g !== "object" || !g.par || typeof g.par !== "object") return null;
+  function t(v){ return texteCourt(v, 160); }
+  function l(v){ return Array.isArray(v) ? v : []; }
+  var out = { nom:t(g.nom), date:dateSeule(g.date), par:{} };
+  Object.keys(g.par).forEach(function(j){
+    var s = g.par[j], m = s && s.moment;
+    if (s) out.par[j] = { place:Math.max(0, Math.min(3, Number(s.place) || 0)), titre:t(s.titre),
+      chiffres:l(s.chiffres).slice(0, 3).map(function(c){ return [Number(l(c)[0]) || 0, t(l(c)[1])]; }),
+      prix:l(s.prix).map(function(p){ return { nom:t(p && p.nom), d:t(p && p.d) }; }),
+      moment:m ? { nom:t(m.nom), icone:t(m.icone), defi:!!m.defi, manuel:!!m.manuel, pts:Number(m.pts) || 0, dit:t(m.dit) } : null };
+  });
+  return out;
+}
+// Ils se montrent jusqu'au premier jeu de la soirée suivante.
+function souvenirsGardes(){ return !soireeCommencee() && E.souvenirs ? E.souvenirs : null; }
+function souvenirGarde(j){
+  var g = souvenirsGardes(), s = g && g.par[j], q = trouverJoueur(j), m = s && s.moment;
+  return !s || !q ? null : { joueur:q, place:s.place, titre:s.titre, chiffres:s.chiffres, prix:s.prix, soiree:g.nom, date:g.date,
+    moment:m ? { x:{ nom:m.nom, icone:m.icone, defi:m.defi, blasonManuel:m.manuel }, pts:m.pts, dit:m.dit } : null };
+}
+function jourSouvenir(){ return dateLongue(souvenirsGardes().date, { month:"long", day:"numeric" }); }
+
 function meilleurMoment(j){
   var top = null;
   jeuxFinis().forEach(function(x){
@@ -124,9 +172,9 @@ function dessinerSouvenir(s, tete, image){
   });
 
   c.textAlign = "center"; c.fillStyle = T.fg;
-  c.fillText(ajuster(c, E.nom || "Tournoi maison", W - 160, 750, 34, 24, P), W/2, H - 94);
+  c.fillText(ajuster(c, s.soiree || E.nom || "Tournoi maison", W - 160, 750, 34, 24, P), W/2, H - 94);
   c.fillStyle = T.muet; c.font = "600 24px " + P;
-  c.fillText(new Date().toLocaleDateString("fr-CA", { year:"numeric", month:"long", day:"numeric" }) + "  ·  TOURNEO", W/2, H - 52);
+  c.fillText(dateLongue(s.date || dateSoiree()) + "  ·  TOURNEO", W/2, H - 52);
   c.textAlign = "left";
   return cv;
 }
@@ -152,7 +200,7 @@ function ecranSouvenir(){
   return v;
 }
 function ouvrirSouvenir(j){
-  var s = souvenirDe(j);
+  var s = souvenirPret() ? souvenirDe(j) : souvenirGarde(j);
   if (!s) return;
   chargerPortraits([s.joueur], function(tetes){
     var src = s.moment && (couvertureDe(s.moment.x) || vueGenerique(s.moment.x.icone)), im = new Image();
@@ -172,9 +220,17 @@ function ouvrirSouvenir(j){
 }
 
 function telSouvenir(moi){
-  return !souvenirPret() ? "" : '<button class="tel-choix photo souvenir" data-tel="souvenir"><span class="sceau-prix">'+svgIcone("trophee", 28)+'</span><span class="t"><b>Ton souvenir de la soirée</b><span>Une image à garder</span></span></button>';
+  var la = souvenirPret() && deLaSoiree().some(function(j){ return j.id === moi.id; });
+  if (!la && (souvenirPret() || !souvenirGarde(moi.id))) return "";
+  return '<button class="tel-choix photo souvenir" data-tel="souvenir"><span class="sceau-prix">'+svgIcone("trophee", 28)+'</span><span class="t"><b>'+
+    (la ? "Ton souvenir de la soirée" : "Ton souvenir du "+esc(jourSouvenir()))+'</b><span>Une image à garder</span></span></button>';
 }
-function blocSouvenirs(){
-  return !souvenirPret() ? "" : '<div class="carte" style="margin-top:12px"><div class="etiq" style="margin-bottom:9px">Un souvenir pour chacun</div><div class="envies">'+E.joueurs.map(function(j){
+function pucesSouvenirs(titre, gens){
+  return !gens.length ? "" : '<div class="carte" style="margin:12px 0"><div class="etiq" style="margin-bottom:9px">'+esc(titre)+'</div><div class="envies" style="margin-bottom:0">'+gens.map(function(j){
     return '<button class="puce-envie" data-act="souvenir" data-j="'+j.id+'" aria-label="Le souvenir '+esc(deNom(j.nom))+'">'+jeton(j.id)+esc(j.nom)+'</button>'; }).join("")+'</div></div>';
+}
+function blocSouvenirs(){ return !souvenirPret() ? "" : pucesSouvenirs("Un souvenir pour chacun", deLaSoiree()); }
+// Avec la ligue, une fois la soirée archivée.
+function blocSouvenirsGardes(){
+  return !souvenirsGardes() ? "" : pucesSouvenirs("Les souvenirs du "+jourSouvenir(), E.joueurs.filter(function(j){ return souvenirGarde(j.id); }));
 }

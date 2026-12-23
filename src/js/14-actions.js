@@ -62,9 +62,16 @@ function traiterClic(a, b){
         garderImages(); rendre(); memoriser(avant, "portrait");
       });
       return;
+    case "presence": poserPresence(b.getAttribute("data-j"), b.getAttribute("data-val")); break;
+    case "voir-qui-vient":
+      E.onglet = "joueurs"; rendre();
+      c2 = document.getElementById("qui-vient"); if (c2) c2.scrollIntoView({ block:"center" });
+      return;
     case "joueur-retire":
       j = trouverJoueur(b.getAttribute("data-j"));
-      if (!j || !confirm("Retirer " + j.nom + " du tournoi ? Ses résultats seront effacés.")) return;
+      // Le retrait refait les comptes de tout le monde : on le dit, avec l'autre chemin.
+      if (!j || !confirm(aLaisseTrace(j.id) ? "Retirer " + j.nom + " ? Ses résultats s'effacent, et les points de qui suivait " + j.nom + " aussi.\n\n" +
+          "Pour un simple départ, annulez et touchez plutôt « S'en va »." : "Retirer " + j.nom + " de la liste ?")) return;
       E.joueurs = E.joueurs.filter(function(x){ return x.id !== j.id; });
       if (E.marqueur === j.id) E.marqueur = "";
       E.defis = E.defis.filter(function(d){ return d.de !== j.id && d.a !== j.id; });
@@ -178,7 +185,7 @@ function traiterClic(a, b){
       fermerPanneaux();
       break;
     case "passer-les-autres":
-      E.joueurs.forEach(function(q){ if (roleDans(e, q.id) === "absent" && !e.paris[q.id]) declarerPasse(e, q.id); });
+      presents().forEach(function(q){ if (roleDans(e, q.id) === "absent" && !e.paris[q.id]) declarerPasse(e, q.id); });
       fermerPanneaux();
       break;
     case "declare-vide":
@@ -292,7 +299,7 @@ function traiterClic(a, b){
       break;
     case "lancer":
       if (E.reglages.affiliationObligatoire){
-        sans = E.joueurs.filter(function(q){ return roleDans(e, q.id) === "absent" && !e.paris[q.id]; })
+        sans = presents().filter(function(q){ return roleDans(e, q.id) === "absent" && !e.paris[q.id]; })
                         .map(function(q){ return q.nom; });
         if (sans.length && !confirm("Ces joueurs n'ont ni partie, ni porteur, ni pari et marqueront 0 :\n\n" +
             sans.join(", ") + "\n\nLancer quand même ?")) return;
@@ -372,6 +379,8 @@ function traiterClic(a, b){
                    "Les joueurs et les jeux sont conservés pour la prochaine fois.")) return;
       copieAvant();
       if (!archiverSoiree()){ alert("Rien à archiver : ajoutez des joueurs d'abord."); return; }
+      garderSouvenirs();                   // avant que tout s'efface
+      E.joueurs.forEach(function(q){ q.presence = ""; q.pourLe = ""; });     // une soirée neuve, une réponse neuve
       // Les défis appartiennent à la soirée, pas au programme.
       E.epreuves = E.epreuves.filter(function(x){ return !x.defi; });
       E.defis = []; E.vote = null; E.prixRemis = false; E.soiree = id();

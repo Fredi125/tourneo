@@ -16,7 +16,7 @@ function duelsEnCours(){
 // Ceux dont le téléphone n'est pas encore relié. Vide sans relais.
 function aRelier(){
   if (!RELIE || !direct.adresse) return [];
-  return E.joueurs.filter(function(j){ return !estConnecte(j.id); });
+  return presents().filter(function(j){ return !estConnecte(j.id); });
 }
 
 function panneauxDisponibles(){
@@ -133,7 +133,7 @@ function tvDuel(x){
   });
   for (var i = placesLibres(x); choix && i > 0; i--)
     cartes.push('<div class="tv-camp libre"><div class="nm">Place libre</div><div class="cri">Qui relève le défi ?</div></div>');
-  var sans = E.joueurs.filter(function(j){ return roleDans(x, j.id) === "absent"; });
+  var sans = presents().filter(function(j){ return roleDans(x, j.id) === "absent"; });
   return '<div class="tv-duel'+(cartes.length > 2 ? ' trois' : '')+'">'+cartes.join('<span class="contre">contre</span>')+'</div>'+
     '<div class="tv-consigne">'+(choix
       ? '<b>Choisis ton camp'+(SERVEUR ? ' sur ton téléphone' : '')+'.</b> Tu auras exactement les points de ton joueur.'+
@@ -297,7 +297,7 @@ function tvJeux(){
 /* Chaque joueur sur un cercle, une corde par équipe formée.
    L'épaisseur dit combien de fois le duo a joué ensemble. */
 function tvAlliances(){
-  var js = E.joueurs, n = js.length;
+  var js = deLaSoiree(), n = js.length;
   if (n < 2) return '<div class="tv-vide">Il faut au moins deux joueurs.</div>';
   var paires = pairesAlliance(), cles = Object.keys(paires);
   if (!cles.length) return '<div class="tv-vide">Aucune équipe formée pour l\'instant.</div>';

@@ -4,13 +4,13 @@
 function carteEquipes(x){
   var h = teteJeu(x), res = calculerEpreuve(x), pleines = equipesPleines(x);
   if (x.statut === "declarations"){
-    var sans = E.joueurs.filter(function(j){ return roleDans(x, j.id) === "absent"; });
+    var sans = presents().filter(function(j){ return roleDans(x, j.id) === "absent"; });
     h += '<div class="equipes n'+x.equipes+'">'+lesEquipes(x).map(function(q){
         return '<section class="equipe e'+q.k+'"><h3>'+esc(q.titre)+'</h3><div class="envies">'+(q.membres.length ? q.membres.map(function(j){
           return '<button class="puce-envie" data-act="equipe-bouge" data-ep="'+x.id+'" data-j="'+j+'" aria-label="Changer '+esc(nomDe(j))+' d\'équipe">'+jeton(j)+esc(nomDe(j))+'</button>'; }).join("")
           : '<span class="petit sourdine">Personne encore</span>')+'</div></section>'; }).join("")+'</div>'+
       '<p class="petit sourdine" style="margin:9px 0 14px">Touchez quelqu\'un pour le changer d\'équipe. Les autres encouragent une équipe et touchent ses points.</p>'+
-      '<div class="pile">'+E.joueurs.map(function(j){ return carteDeclaration(x, j); }).join("")+'</div>'+blocSansCamp(x, sans);
+      '<div class="pile">'+autourDe(x).map(function(j){ return carteDeclaration(x, j); }).join("")+'</div>'+blocSansCamp(x, sans);
     return h + '<div class="rangee" style="gap:9px;margin-top:14px;flex-wrap:wrap">'+
       '<button class="btn primaire" data-act="lancer" data-ep="'+x.id+'"'+(pleines.length < 2 ? ' disabled' : '')+'>Verrouiller et lancer</button>'+
       '<button class="btn lien" data-act="statut" data-ep="'+x.id+'" data-val="a_venir">Rouvrir la préparation</button></div></div>';

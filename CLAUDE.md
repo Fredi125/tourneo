@@ -627,6 +627,34 @@ chacun, jusqu'au premier jeu ; jamais sur l'accueil public.
 - Le champ de date se garde sans redessiner l'écran : il change à chaque chiffre de
   l'année, et le curseur retournerait au jour.
 
+### Qui est là
+
+`05-presence.js`. `j.presence` vaut `"oui"`, `"non"` ou rien. **Rien compte comme
+présent** : personne n'est écarté sans qu'on le dise.
+
+- **S'en aller n'est pas être retiré.** Retirer quelqu'un efface ses résultats et les
+  points de qui le suivait : dans une soirée simulée, une personne est tombée de 48 à 0.
+  *S'en va* garde tout et cesse seulement de l'attendre. Un autre toucher le ramène.
+- Une liste de gens **à attendre, à inscrire ou à défier** passe par `presents()` ; une
+  liste de gens **dont la soirée se souvient** — classement, prix, alliances, souvenirs —
+  par `deLaSoiree()`. Ne plus lire `E.joueurs` pour ça.
+- Les envies et les apports d'un absent restent notés, et se lisent par `interesses()` et
+  `quiApporte()` : s'il change d'avis, il retrouve tout.
+- On répond de son téléphone, même quand l'écran principal est fermé. Une réponse vaut
+  pour le jour annoncé (`pourLe`) : si la date change, on la redemande.
+- La soirée commencée, seul Fred note un départ, mais chacun peut dire qu'il est là. Et
+  qui fait un choix pour une partie l'est forcément.
+- Archiver remet toutes les réponses à neuf.
+- Les boutons disent *S'en va* et *De retour*, pas *Parti* : ça va à tout le monde.
+
+### Entre deux soirées
+
+Archiver efface les résultats, donc de quoi refaire l'image. `garderSouvenirs()` retient
+ce qu'elle dit — quelques mots par personne, jamais l'image — dans `E.souvenirs`. Chacun
+la retrouve sur sa page jusqu'au premier jeu de la soirée suivante, avec la ligue
+(`telLigue`), que `etatPublic()` n'envoie qu'à ce moment-là. L'écran principal les montre
+dans *La ligue*. La date est celle de la soirée (`dateSoiree`), pas celle de l'archivage.
+
 ### Les listes à la télé
 
 `rangees(n)` donne à chaque ligne la hauteur qui les fait toutes tenir, sur deux
@@ -781,7 +809,8 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 - **JavaScript simple, sans transpilation.** `var`, `function`, pas de
   modules ES, pas de classes, pas de `async` sauf nécessité. Les fichiers
   de `src/js/` sont concaténés dans l'ordre alphabétique et partagent la
-  portée globale. C'est volontaire : zéro outillage, zéro `node_modules`.
+  portée globale. C'est volontaire : zéro outillage, zéro `node_modules`. Deux fonctions du même nom ? La
+  deuxième gagne en silence : un test le refuse.
 - **Aucune dépendance d'exécution.** Ni au build (Python standard +
   `cairosvg` pour les images seulement), ni au runtime.
 - **Rendu complet à chaque changement.** `rendre()` réécrit toutes les
@@ -847,8 +876,8 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 582 vérifications, sortie non nulle si échec
-python3 tests/relais.py          # 116 vérifications du relais, à la maison et en ligne
+node tests/moteur.mjs            # 624 vérifications, sortie non nulle si échec
+python3 tests/relais.py          # 117 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)
 python3 outils/jaquettes.py --essai  # la liste des jaquettes connues, sans rien télécharger
