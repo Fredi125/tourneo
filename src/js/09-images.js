@@ -34,11 +34,11 @@ function refsDe(noms){
 }
 function refsDesJeux(){
   var out = [];
-  E.epreuves.concat(E.propositions).forEach(function(x){
+  tousLesJeux().forEach(function(x){
     [x.image, x.ecran].forEach(function(r){ if (r && r.charAt(0) === "@" && out.indexOf(r) === -1) out.push(r); }); });
   return out.concat(refsDesPortraits());
 }
-function refsDesPortraits(){ return E.joueurs.map(function(j){ return j.portrait || ""; }).filter(function(r){ return r.charAt(0) === "@"; }); }
+function refsDesPortraits(){ return tousLesJoueurs().map(function(j){ return j.portrait || ""; }).filter(function(r){ return r.charAt(0) === "@"; }); }
 // À l'ouverture, quand plus aucune annulation ne peut réclamer une vieille image.
 function elaguerImages(){
   var im = lireImages(), garde = {}, avant = Object.keys(im.vues).length;
@@ -72,7 +72,7 @@ function associer(nom, genre, ref){
   var im = lireImages(), k = cleNom(nom);
   im.noms[k] = im.noms[k] || {};
   if (ref) im.noms[k][genre] = ref; else delete im.noms[k][genre];
-  E.epreuves.concat(E.propositions).forEach(function(x){
+  tousLesJeux().forEach(function(x){
     if (cleNom(x.nom) === k) x[genre === "e" ? "ecran" : "image"] = ref || ""; });
 }
 // Un fichier exporté ailleurs apporte ses images ; celles d'ici restent.

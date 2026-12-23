@@ -24,7 +24,12 @@ function traiterClic(a, b){
   var e = b.getAttribute("data-ep") ? jeuOuPropose(b.getAttribute("data-ep")) : null;
   var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch, val;
 
+  if (E.vraie && PAS_EN_REPETITION.indexOf(a) !== -1) return;
   switch(a){
+    case "repet-ouvrir": case "repet-qui": case "repet-commencer": case "repet-joueur": case "repet-finir":
+      if (!clicRepetition(a, b)) return;
+      break;
+    case "retard": compterRetard(b.getAttribute("data-j")); break;
     case "exemple": chargerExemple(); return;
     case "onglet-rang": ongletRang = b.getAttribute("data-v"); break;
     case "profil":
@@ -72,26 +77,7 @@ function traiterClic(a, b){
       // Le retrait refait les comptes de tout le monde : on le dit, avec l'autre chemin.
       if (!j || !confirm(aLaisseTrace(j.id) ? "Retirer " + j.nom + " ? Ses résultats s'effacent, et les points de qui suivait " + j.nom + " aussi.\n\n" +
           "Pour un simple départ, annulez et touchez plutôt « S'en va »." : "Retirer " + j.nom + " de la liste ?")) return;
-      E.joueurs = E.joueurs.filter(function(x){ return x.id !== j.id; });
-      if (E.marqueur === j.id) E.marqueur = "";
-      E.defis = E.defis.filter(function(d){ return d.de !== j.id && d.a !== j.id; });
-      // Un défi pas encore joué n'a plus de sens à une seule personne.
-      E.epreuves = E.epreuves.filter(function(x){
-        return !(x.defi && x.statut === "a_venir" && (x.defi.de === j.id || x.defi.a === j.id)); });
-      E.epreuves.forEach(function(x){
-        if (enEquipes(x) && x.participants.indexOf(j.id) !== -1) laisserPartisans(x, j.id);
-        x.participants = x.participants.filter(function(q){ return q !== j.id; });
-        // Le gagnant d'un petit jeu qui s'en va ne laisse pas sa place aux autres.
-        x.manches.forEach(function(mm){ delete mm.rangs[j.id]; if (!x.petit) reindexerRangs(mm); });
-        x.abstentions = x.abstentions.filter(function(q){ return q !== j.id; });
-        if (E.vote) delete E.vote.voix[j.id];
-        delete x.camps[j.id];
-        delete x.affiliations[j.id];
-        delete x.paris[j.id];
-        Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === j.id) delete x.affiliations[q]; });
-        Object.keys(x.paris).forEach(function(q){ if (x.paris[q] === j.id) delete x.paris[q]; });
-      });
-      oublierJoueurDesPropositions(j.id);
+      retirerJoueur(j.id);
       break;
 
     case "epreuve-ajoute":

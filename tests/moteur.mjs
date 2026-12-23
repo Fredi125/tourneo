@@ -30,7 +30,7 @@ const source = blocs.join("\n");
 
 /* ── DOM minimal : assez pour que le module se charge sans navigateur ── */
 const faux = {
-  addEventListener() {}, click() {}, focus() {}, setAttribute() {}, scrollIntoView() {},
+  addEventListener() {}, click() {}, focus() {}, setAttribute() {}, getAttribute: () => null, scrollIntoView() {},
   classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
   style: {}, querySelectorAll: () => [], querySelector: () => null,
   hidden: false, textContent: "", innerHTML: "",
@@ -54,8 +54,8 @@ global.window = {
 };
 global.location = { hash: "", href: "http://local/t.html", protocol: "http:" };
 global.document = {
-  addEventListener() {}, getElementById: () => faux, querySelector: () => null, querySelectorAll: () => [],
-  documentElement: {}, body: { classList: { add() {}, remove() {} } },
+  addEventListener() {}, getElementById: () => faux, querySelector: (s) => (s === "main" ? faux : null), querySelectorAll: () => [],
+  documentElement: {}, body: { classList: { add() {}, remove() {}, toggle() {} } },
   activeElement: null, createElement: () => faux,
 };
 Object.defineProperty(global, "navigator", { value: {}, configurable: true });
@@ -97,6 +97,9 @@ const EXPORTS = [
   "reprendreImages", "CONSOLES", "VEDETTES", "SYNONYMES", "cleNom", "jeuDepuisNom", "retirable", "vueDe", "normaliserDefis:()=>0",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
   "dureeSoiree", "dureeJeu", "resteJeu", "direSoiree", "direDuree", "direHeure", "pasDuree", "carteDuree", "reglageDuree",
+  "commencerRepetition", "ligue", "telGererPages", "finirRepetition", "rejoindreRepetition", "dansLaVraie", "carteRepetition", "carteQuiEssaie", "repet:()=>repet", "avisRepetition", "choisirSoiree", "telEssai", "peutRepeter", "annuler",
+  "jeuxManques", "pointsRetard", "boutonRetard", "telScore",
+  "lirePages", "retenirPage", "oublierPage", "retenirInvitation", "quiEst", "telPages", "telGererPages", "vueInvitation",
   "disposer", "poserBanque", "blason", "jetonDe", "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
 ];
 const A = new Function(source + "; return {" + EXPORTS.join(",") + "};")();
@@ -1687,6 +1690,115 @@ groupe("La télé vue du divan");
   // Un plafond en rem écrit deux fois plus petit sur un écran deux fois plus fin.
   const fautes = [...css.matchAll(/([^{}]*\.(?:tv-|equipiers|clameur)[^{}]*)\{([^}]*)\}/g)].filter((m) => !/tv-cmd/.test(m[1]) && [...m[2].matchAll(/font-size:([^;]+)/g)].some((t) => !/var\(--(u|k|mini)\)|em$/.test(t[1]) || /clamp/.test(t[1]))).map((m) => m[1].trim());
   egal("tout ce qui se lit suit la taille de l'écran", fautes, []);
+}
+
+/* ── La répétition ───────────────────────────────────────────────────── */
+groupe("La répétition");
+{
+  let E = neuf(["Fred", "Maude", "Luc", "Ema"]); A.historique.length = 0; A.ecrireArchives([]);
+  const demain = new Date(Date.now() + 3 * 864e5), quand = demain.toISOString().slice(0, 10) + "T19:30";
+  E.quand = quand; E.ou = "chez nous";
+  E.epreuves = ["Mario Kart", "Échecs", "Jenga"].map((n) => A.jeuDepuisNom(n)); E.epreuves[0].envies = ["j1", "j2"]; E.epreuves[2].propose = "j2";
+  const catan = A.jeuDepuisNom("Catan"); catan.propose = "j2"; catan.envies = ["j2", "j3"]; E.propositions = [catan];
+  A.poserPresence("j1", "oui"); A.poserPresence("j3", "non"); E.joueurs[2].portrait = "@maudephoto1"; E.epreuves[1].image = "@jaquette001";
+  const avant = JSON.stringify(E), sansOnglet = (e) => JSON.stringify(Object.assign(JSON.parse(JSON.stringify(e)), { onglet: "" }));
+  verifie("proposée avant la soirée, pas après", /Faire une répétition/.test(A.vueTournoi()) && !A.avisRepetition());
+  geste("repet-ouvrir"); geste("repet-commencer");
+  verifie("sans personne, on le dit et rien ne bouge", /Touchez au moins un nom/.test(A.carteRepetition()) && !A.getE().vraie);
+  geste("repet-qui", { "data-j": "j0" }); geste("repet-qui", { "data-j": "j1" }); geste("repet-commencer"); E = A.getE();
+  egal("seuls ceux qui essaient sont dans l'essai", E.joueurs.map((j) => j.nom), ["Fred", "Maude"]);
+  egal("la vraie soirée attend, intacte", JSON.stringify(E.vraie), avant);
+  egal("les absents n'y laissent rien", [E.epreuves[0].envies, A.manqueApport(E.epreuves[2]), E.quand, A.aDecider(E.joueurs[1])], [["j1"], false, "", []]);
+  verifie("le bandeau le dit partout, avec la sortie", A.avisRepetition().act === "repet-finir" && /Répétition/.test(A.avisRepetition().titre));
+  verifie("on ne peut pas archiver, effacer ni importer pendant l'essai", !/data-act="archiver"/.test(A.vueCeSoir()) && !/data-act="(reinit|importe)"/.test(A.vueReglages()) && (geste("reinit"), geste("archiver"), !!A.getE().vraie));
+  const R = E.epreuves[0]; A.ouvrirDeclarations(R); R.participants = ["j0", "j1"]; R.statut = "terminee"; R.ordre = 1; E.compteurFin = 1; R.manches.forEach((m) => { m.rangs = { j0: 1, j1: 2 }; });
+  verifie("on y joue pour vrai", A.classement()[0].total > 0 && A.classement().length === 2);
+  verifie("sans toucher à la ligue", !/Fred/.test(A.vueLigue()));
+
+  // Les téléphones : la même publication, chacun la sienne.
+  const publie = JSON.parse(JSON.stringify(A.etatPublic())), vue = (moi) => A.choisirSoiree(A.etatDepuis(publie), moi);
+  egal("qui essaie voit l'essai", [vue("j1").joueurs.length, vue("j1").quand, A.tel.essai], [2, "", "dedans"]);
+  egal("les autres voient la vraie soirée", [vue("j2").joueurs.length, vue("j2").quand, vue("j2").epreuves[0].statut, A.tel.essai], [4, quand, "a_venir", "dehors"]);
+  egal("l'invitation aussi", [vue(undefined).propositions.length, A.tel.essai], [1, "dehors"]);
+  A.tel.etat = "ok"; A.tel.enFile = false; verifie("ils peuvent s'y joindre", /essaie aussi/.test(A.telEssai(E.vraie.joueurs[2])));
+  A.tel.essai = "dedans"; verifie("et en sortir", /Rien ne compte/.test(A.telEssai(E.joueurs[1])) && /Quitter/.test(A.telEssai(E.joueurs[1]))); A.tel.essai = "";
+  verifie("les images de la vraie soirée restent réclamées", ["@maudephoto1", "@jaquette001"].every((k) => A.refsDesJeux().includes(k)));
+
+  // Ce que demandent les autres vaut pour la vraie soirée, et s'annule sans perdre l'essai.
+  egal("un absent répond pour vrai", [A.traiterGeste({ type: "presence", val: "oui", j: "j2" }), A.getE().vraie.joueurs[2].presence, A.getE().joueurs.length], [null, "oui", 2]);
+  A.annuler(); E = A.getE(); egal("l'annuler laisse la répétition en place", [!!E.vraie, E.vraie.joueurs[2].presence || "", E.joueurs.length, E.epreuves[0].statut], [true, "", 2, "terminee"]);
+  A.recevoirFile([{ n: 901, type: "inscription", code: "ZOE1234567", nom: "Zoé", envies: [] }], "essai"); E = A.getE();
+  egal("s'inscrire vaut pour vrai", [E.vraie.joueurs.map((j) => j.nom).pop(), E.joueurs.length], ["Zoé", 2]); const zoe = E.vraie.joueurs[4].id;
+  verifie("son code part avec les autres", JSON.stringify(A.etatPublic().vraie.joueurs).includes(zoe));
+  A.recevoirFile([{ n: 902, type: "inscription", code: "FRED999999", nom: "Fred", envies: [] }], "essai"); egal("un homonyme de la vraie soirée attend la réponse", A.file().attente.length, 1);
+  A.trancherHomonyme(902, "autre"); egal("et entre dans la vraie", A.getE().vraie.joueurs.map((j) => j.nom).pop(), "Fred 2");
+  egal("elle peut se joindre à l'essai", [A.traiterGeste({ type: "essai", val: "1", j: zoe }), A.getE().joueurs.map((j) => j.nom)], [null, ["Fred", "Maude", "Zoé"]]);
+  A.traiterGeste({ type: "essai", val: "1", j: zoe }); egal("deux fois ne la double pas", A.getE().joueurs.length, 3);
+  egal("et en ressortir", [A.traiterGeste({ type: "essai", val: "", j: zoe }), A.getE().joueurs.length, A.getE().vraie.joueurs.length], [null, 2, 6]);
+  verifie("Fred ajoute quelqu'un d'un doigt", /Qui essaie/.test(A.vueJoueurs()) && (geste("repet-joueur", { "data-j": "j3" }), A.getE().joueurs.length === 3) && (geste("repet-joueur", { "data-j": "j3" }), A.getE().joueurs.length === 2));
+
+  // Relue du disque, au milieu.
+  const relue = A.etatDepuis(JSON.parse(JSON.stringify(A.getE()))); egal("une page rechargée garde les deux", [relue.joueurs.length, relue.vraie.joueurs.length, relue.vraie.vraie], [2, 6, null]);
+
+  // La fin.
+  E = A.getE(); E.joueurs[1].portrait = ":renard"; E.nom = "Soirée des Fêtes"; const attendue = JSON.parse(JSON.stringify(E.vraie));
+  const questions = [], ancien = global.confirm; global.confirm = (t) => { questions.push(t); return true; };
+  geste("repet-finir"); E = A.getE(); egal("une seule question quand les règles n'ont pas bougé", questions.length, 1);
+  attendue.nom = "Soirée des Fêtes"; attendue.joueurs[1].portrait = ":renard"; ["portrait", "cri"].forEach((k) => attendue.joueurs.forEach((j, i) => { if (E.joueurs[i][k] === "" && j[k] === undefined) j[k] = ""; }));
+  egal("tout revient, sauf la tête choisie et le nom de la soirée", sansOnglet(E), sansOnglet(attendue));
+  egal("rien dans la ligue ni dans les souvenirs", [A.ligue(true).length, E.souvenirs, E.vraie], [0, null, null]);
+  A.annuler(); egal("la fin s'annule", !!A.getE().vraie, true);
+  geste("r-inter", { "data-k": "parisActifs" }); questions.length = 0; const paris = A.getE().reglages.parisActifs;
+  geste("repet-finir"); egal("des règles changées : on demande, et on les garde", [questions.length, A.getE().reglages.parisActifs], [2, paris]);
+  A.annuler(); global.confirm = (t) => !/règles/.test(t); geste("repet-finir"); egal("ou on remet celles d'avant", A.getE().reglages.parisActifs, !paris); global.confirm = ancien;
+  A.getE().epreuves[0].statut = "terminee"; verifie("la vraie soirée commencée, on ne répète plus", !A.peutRepeter() && A.carteRepetition() === "" && !A.commencerRepetition(["j0"]));
+  A.file().attente = []; A.file().nouveaux = [];
+}
+
+/* ── Arriver en retard ───────────────────────────────────────────────── */
+groupe("Arriver en retard");
+{
+  const E = neuf(["Fred", "Maude", "Luc", "Ema", "Karine", "Tom", "Zoé"]), z = "j6";
+  E.epreuves = ["Mario Kart", "Jenga", "Fléchettes", "Catan", "Uno"].map((n) => A.jeuDepuisNom(n));
+  const jouer = (i, qui = ["j0", "j1", "j2", "j3", "j4", "j5"]) => { const x = E.epreuves[i]; x.participants = qui; x.statut = "terminee"; x.ordre = E.compteurFin = i + 1; x.manches.forEach((m) => { m.rangs = {}; qui.forEach((q, k) => { m.rangs[q] = x.petit ? (k ? 1 : 2) : k + 1; }); }); };
+  egal("rien de joué, rien à rattraper", [A.jeuxManques(z).length, A.boutonRetard(E.joueurs[6])], [0, ""]);
+  jouer(0); jouer(1); jouer(2);
+  egal("les jeux manqués, sans le petit jeu", A.jeuxManques(z).map((x) => x.nom), ["Mario Kart", "Fléchettes"]);
+  egal("autant qu'en passant son tour", A.pointsRetard(z), Math.floor(E.epreuves[0].manches.length * 10 / 2) + 5);
+  verifie("le bouton dit combien, sur sa fiche", /Compter les 2 jeux manqués<b>\+20/.test(A.boutonRetard(E.joueurs[6])) && (A.vueJoueurs().match(/data-act="retard"/g) || []).length === 1);
+  verifie("son téléphone ne lui dit pas qu'elle est dernière", /À toi de jouer/.test(A.telScore(E.joueurs[6])) && /Il reste 2 jeux/.test(A.telScore(E.joueurs[6])) && !/7e sur 7/.test(A.telScore(E.joueurs[6])));
+  const autres = A.classement().filter((r) => r.joueur.id !== z).map((r) => r.total), crit = A.classement().map((r) => r.crit.joues);
+  geste("retard", { "data-j": z }); const r = A.classement().find((q) => q.joueur.id === z);
+  egal("les points arrivent, sans rien changer aux autres", [r.total, A.classement().filter((q) => q.joueur.id !== z).map((q) => q.total)], [20, autres]);
+  egal("elle n'a gagné ni joué aucun jeu pour autant", [r.crit.victoires, r.crit.joues, r.crit.meilleur], [0, 0, 0]);
+  egal("un deuxième toucher ne redonne rien", [(geste("retard", { "data-j": z }), A.totaux()[z].total), A.boutonRetard(E.joueurs[6])], [20, ""]);
+  jouer(3); egal("le jeu qui finissait à son arrivée se compte aussi", A.jeuxManques(z).map((x) => x.nom), ["Catan"]);
+  A.getE().epreuves[3].participants.push(z); egal("dès son premier vrai choix, plus rien à rattraper", A.jeuxManques(z), []);
+  egal("qui a joué au premier jeu et oublié le deuxième garde son zéro", (E.epreuves[2].participants = ["j0", "j1"], E.epreuves[2].manches[0].rangs = { j0: 1, j1: 2 }, A.jeuxManques("j5").length), 0);
+  E.epreuves[3].participants.pop(); E.reglages.abstentionActive = false; egal("si on ne passe pas son tour ce soir, on ne le compte pas non plus", A.jeuxManques(z), []); E.reglages.abstentionActive = true;
+  A.poserPresence(z, "non"); egal("ni à qui est parti", A.jeuxManques(z), []); A.poserPresence(z, "oui");
+  E.epreuves[4].statut = "terminee"; egal("ni une fois tout joué", A.jeuxManques(z), []);
+  egal("un téléphone ne peut pas le demander", A.traiterGeste({ type: "retard", j: z }), "Geste inconnu.");
+}
+
+/* ── Un téléphone pour deux ──────────────────────────────────────────── */
+groupe("Un téléphone pour deux");
+{
+  const E = neuf(["Fred", "Sophie", "Léo"]), sauf = global.window.localStorage._["tourneo-mes-pages"]; delete global.window.localStorage._["tourneo-mes-pages"];
+  A.tel.etat = "ok"; A.tel.moi = "j1"; A.tel.enFile = false;
+  A.retenirPage("SOPHIE2345", "j1", "Sophie"); egal("une seule page : aucune rangée", A.telPages(), "");
+  A.retenirPage("LEOOOO2345", "i12", "Léo"); A.retenirPage("SOPHIE2345", "j1", "Sophie");
+  egal("chacun garde sa place", A.lirePages().l.map((p) => p.n), ["Sophie", "Léo"]);
+  egal("pas encore accueilli, on le reconnaît à son nom", A.quiEst(A.lirePages().l[1]).id, "j2");
+  verifie("les deux têtes en haut", (A.telPages().match(/data-tel="page"/g) || []).length === 2 && A.vueTelephone(E.joueurs[1]).indexOf("tel-pages") < A.vueTelephone(E.joueurs[1]).indexOf("tel-tete"));
+  const x = A.jeuDepuisNom("Mario Kart"); E.epreuves = [x]; A.ouvrirDeclarations(x);
+  verifie("on voit que l'autre a un choix à faire", /Léo<i>À toi !<\/i>/.test(A.telPages()));
+  A.tel.etat = "absent"; verifie("sauf quand son choix ne passerait pas", !/À toi !/.test(A.telPages())); A.tel.etat = "ok";
+  A.declarerJoue(x, "j2"); verifie("ni quand il est fait", !/Léo<i>/.test(A.telPages()));
+  A.retenirPage("BALISE2345", "", "<b>Zoé</b>"); verifie("un nom ne devient pas du HTML", !/<b>Zoé/.test(A.telPages())); A.oublierPage("BALISE2345");
+  verifie("on retire une page ouverte par erreur", /Retirer la page de Sophie/.test(A.telGererPages(E.joueurs[1]))); A.oublierPage("SOPHIE2345"); egal("l'autre reste", A.lirePages().l.map((p) => p.c), ["LEOOOO2345"]);
+  global.window.localStorage._["tourneo-mes-pages"] = '{"i":"<script>","l":[{"c":"a b"},null,{"c":"BON2345678"}]}'; egal("un stockage abîmé ne casse rien", A.lirePages(), { i: "", l: [{ c: "BON2345678" }] });
+  if (sauf === undefined) delete global.window.localStorage._["tourneo-mes-pages"]; else global.window.localStorage._["tourneo-mes-pages"] = sauf; A.tel.moi = null; A.tel.etat = "attente";
 }
 
 /* ── Bilan ──────────────────────────────────────────────────────────── */

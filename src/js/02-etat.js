@@ -97,6 +97,7 @@ function etatVierge(){
            marqueur:"",        // qui note les résultats de son téléphone, voir 05-resultats.js
            souvenirs:null,     // ceux de la dernière soirée archivée, voir 13-souvenir.js
            vote:null,          // les jeux qu'on départage en ce moment, voir 05-vote.js
+           vraie:null,         // pendant une répétition, la vraie soirée qui attend (05-repetition.js)
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
            preparation:true }; // chacun peut proposer des jeux, jusqu'à ce que Fred ferme ou qu'on commence
 }
@@ -131,6 +132,7 @@ function etatDepuis(o){
     if (g && g.equipes && x.statut === "a_venir" && !x.defi && !x.petit && !x.places) x.equipes = g.equipes; }); e.version = 6; }
   rangerImages(e);
   e.souvenirs = normaliserSouvenirs(o.souvenirs);
+  e.vraie = o.vraie && typeof o.vraie === "object" ? etatDepuis(o.vraie) : null;
   if (!TELEPHONE){ delete e.ligue; delete e.jaquettes; }   // l'écran principal a les siennes, voir jaquettesPubliques()
   return e;
 }
@@ -188,7 +190,8 @@ var LIB_ACTION = {
   "r-inter":"le changement de réglage", "profil":"le changement de règles",
   "ep-places":"le changement du nombre de places", "ep-duree":"le changement de durée", "ep-duree-auto":"le retour à l'estimation", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
-  "joueur-cri":"le changement de cri de ralliement", "presence":"le changement de présence", "portrait":"le changement de photo",
+  "joueur-cri":"le changement de cri de ralliement", "presence":"le changement de présence", "retard":"les jeux comptés",
+  "repet-commencer":"le début de la répétition", "repet-finir":"la fin de la répétition", "repet-joueur":"le changement de qui essaie", "portrait":"le changement de photo",
   "equipe-bouge":"le changement d'équipe", "equipe-rang":"le résultat", "equipe-egalite":"le match nul", "ep-equipes":"le changement d'équipes",
   "rang-autres":"le classement des autres", "petit-toucher":"le résultat", "petit-lancer":"le lancement du jeu", "petit-rouvrir":"le retour à la préparation", "ep-petit":"la façon de compter",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
@@ -204,7 +207,7 @@ var LIB_ACTION = {
 var PROFONDEUR_HISTORIQUE = 40;
 
 function instantane(){
-  try { return JSON.stringify({ e:E, a:lireArchives() }); } catch(err){ return null; }
+  try { return JSON.stringify({ e:enCoulisse || E, a:lireArchives() }); } catch(err){ return null; }
 }
 /* `auteur` et `serie` ne servent qu'aux gestes venus d'un téléphone. Une
    personne qui hésite entre deux camps ne doit pas remplir la pile à elle

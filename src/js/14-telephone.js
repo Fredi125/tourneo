@@ -6,6 +6,7 @@
    ========================================================================== */
 var tel = { cible:"", moi:null, etat:"attente", e:-1, d:-1, envoi:null, message:"", bon:false,
             vus:0, bravosAEnvoyer:{}, coupure:null, profil:false, enFile:false, jeu:"",
+            essai:"", essayeurs:[],                        // de la répétition, ou pas (05-repetition.js)
             catalogue:false, choisi:"", defile:0 };   // le catalogue ouvert, le jeu touché dedans, où l'on était rendu
 
 /* --- Suivre la soirée ---------------------------------------------------- */
@@ -27,9 +28,9 @@ function suivreSoiree(){
       if (r.moi && !r.enFile && album.v !== r.a) chargerAlbum();
       direct.bravos = (r.direct && r.direct.bravos) || {};
       direct.clameur = (r.direct && r.direct.clameur) || null;
-      if (r.etat){ tel.e = r.e; adopter(r.etat); appliquerFile(r.file); tel.moi = r.moi; tel.enFile = !!r.enFile; }
-      if (r.inconnu && Stockage.lire(CLE_MON_CODE) === CODE_JOUEUR) Stockage.effacer(CLE_MON_CODE);
-      else if (tel.moi && !r.inconnu) Stockage.ecrire(CLE_MON_CODE, CODE_JOUEUR);
+      if (r.etat){ tel.e = r.e; adopter(r.etat, r.moi); appliquerFile(r.file); tel.moi = r.moi; tel.enFile = !!r.enFile; }
+      if (r.inconnu) oublierPage(CODE_JOUEUR);
+      else if (tel.moi) retenirPage(CODE_JOUEUR, tel.moi, (trouverJoueur(tel.moi) || {}).nom);
       tel.etat = r.attente ? "attente" : (r.inconnu ? "inconnu" : (r.hote ? "ok" : "absent"));
       if (r.inconnu || r.attente) tel.e = -1;
       if (r.etat || avant !== tel.etat) rendreDoux(); else majBravos();
@@ -42,11 +43,11 @@ function suivreSoiree(){
       setTimeout(function(){ if (tel.coupure === controle) suivreSoiree(); }, 1500);
     });
 }
-function adopter(o){
+function adopter(o, moi){
   var avant = E.epreuves.filter(function(x){ return x.statut === "declarations"; }).map(function(x){ return x.id; });
   var connu = tel.moi !== null, defisAvant = connu ? defisPour(tel.moi).map(function(d){ return d.id; }) : [];
   var notait = estMarqueur(tel.moi);
-  E = etatDepuis(o);
+  E = choisirSoiree(etatDepuis(o), moi);
   reposerNotes();
   var confie = connu && !notait && estMarqueur(tel.moi);
   if (confie) annoncer("L'organisateur te confie les résultats.", true);
@@ -127,7 +128,7 @@ function rendreTelephone(){
     "Chaque joueur a le sien, à côté de son nom sur l'écran principal et sur la télé. Ouvre l'appareil photo et vise-le.");
   else if (tel.etat === "inconnu") racine.innerHTML = telPorte("Ce code ne sert plus",
     "Demande à l'organisateur de te montrer le nouveau, à côté de ton nom dans l'onglet Joueurs.",
-    LIGNE ? '<button class="btn lien" data-inv="accueil">Entrer le code d\'une soirée</button>' : "");
+    telPages(1) + (LIGNE ? '<button class="btn lien" data-inv="accueil">Entrer le code d\'une soirée</button>' : ""));
   else if (!moi) racine.innerHTML = telPorte(tel.etat === "coupe" ? "Pas de lien pour l'instant" : "Un instant",
     tel.etat === "coupe" ? CONSEIL_LIEN+" On réessaie tout seul."
                          : "On attend l'écran principal. Ta page s'ouvrira toute seule.");
@@ -143,7 +144,7 @@ function rendreTelephone(){
    alors en haut, et s'efface dès que la question elle-même est à l'écran. On ne
    fait jamais défiler la page tout seul : ça bougerait sous le doigt. */
 function aDecider(moi){
-  if (!moi || tel.enFile) return [];
+  if (!moi || tel.enFile && moi.id === tel.moi) return [];
   if (estParti(moi.id)) return [];
   var l = soireeAnnoncee() && !presenceDe(moi) ? [{ id:"presence", dit:"Tu viens ?", reponse:true }] : [];
   l = l.concat(defisPour(moi.id).map(function(d){ return { id:"defi-"+d.id, dit:nomDe(d.de)+" te défie" }; }));
@@ -194,9 +195,10 @@ function vueTelephone(moi){
   var finis    = E.epreuves.filter(function(x){ return x.statut === "terminee"; })
                            .sort(function(a,b){ return (b.rangFin||0) - (a.rangFin||0); });
 
-  var h = '<header class="tel-tete"><button class="portrait-bouton" data-tel="profil" aria-label="Changer ta photo">'+jeton(moi.id, true)+'<span class="insigne">'+APPAREIL+'</span></button>'+
+  var h = telPages() + '<header class="tel-tete"><button class="portrait-bouton" data-tel="profil" aria-label="Changer ta photo">'+jeton(moi.id, true)+'<span class="insigne">'+APPAREIL+'</span></button>'+
     '<div class="tel-qui"><h1>'+esc(moi.nom)+'</h1><span>'+esc(E.nom || "Tournoi maison")+'</span></div>'+
     (album.max && !tel.enFile ? '<button class="tel-photo" data-tel="photo-prendre" aria-label="Prendre une photo">'+APPAREIL+'</button>' : '')+'</header>';
+  h += telEssai(moi);
   if (tel.etat === "coupe")
     h += '<div class="avis grave" role="status">Le lien est coupé. '+CONSEIL_LIEN+' Ça reviendra tout seul.</div>';
   else if (LIGNE) h += telAvantSoiree(moi, enJeu.length + ouverts.length + finis.length);
@@ -258,6 +260,8 @@ function telScore(moi){
   var detail = !commence ? "Tes points s'afficheront ici en direct."
     : (i === 0 ? (cl[1] ? (arrondir(r.total - cl[1].total) > 0 ? avanceTexte(arrondir(r.total - cl[1].total))+" d'avance sur "+cl[1].joueur.nom : "à égalité avec "+cl[1].joueur.nom) : "")
                : (ecart > 0 ? "à "+avanceTexte(ecart)+" "+deNom(cl[0].joueur.nom) : "à égalité avec "+cl[0].joueur.nom));
+  // Qui arrive au quatrième jeu n'a pas besoin de lire d'abord qu'il est dernier.
+  if (commence && !r.total && epreuvesRestantes() && !aLaisseTrace(moi.id)){ place = "À toi de jouer"; detail = "Il reste "+pluriel(epreuvesRestantes(), "jeu", "x")+" ce soir."; }
   return '<section class="tel-score" aria-label="Ton score"><div class="gros chiffre">'+fmt(r.total)+'<small>pts</small></div>'+
     '<div><b>'+esc(place)+'</b><span>'+esc(detail)+'</span></div></section>';
 }
@@ -584,7 +588,7 @@ function telProfil(moi){
       PALETTE.map(function(c, i){
         return '<button data-tel="couleur" data-val="'+c+'" data-cle="couleur'+i+'" style="background:'+c+'" aria-label="Couleur '+(i+1)+'" aria-pressed="'+(c.toUpperCase()===actuelle)+'"></button>';
       }).join("")+'</div></section>'+
-    '<p class="tel-pied">Tourneo &middot; '+(LIGNE ? "ton nom, ta photo et tes points restent sur le serveur de l\'organisateur" : "rien ne sort de la maison")+'.</p>';
+    '<p class="tel-pied">Tourneo &middot; '+(LIGNE ? "ton nom, ta photo et tes points restent sur le serveur de l\'organisateur" : "rien ne sort de la maison")+'.</p>'+telGererPages(moi);
 }
 
 // On la montre tout de suite ; si elle ne passe pas, l'ancienne revient.
@@ -622,6 +626,7 @@ function demarrerTelephone(){
       return;
     }
     if (type === "appel"){ allerAuChoix(); return; }
+    if (/^page/.test(type)){ clicPages(type, b.getAttribute("data-val")); return; }
     if (/^note/.test(type)){ clicNote(b); return; }
     if (type === "souvenir"){ ouvrirSouvenir(tel.moi); return; }
     if (/^(photo|album)-/.test(type)){ clicAlbum(type); return; }
@@ -647,7 +652,7 @@ function demarrerTelephone(){
     }
     if (type === "pari-retire"){ type = "parie"; o.p = null; }
     if (type === "envie" || type === "apporte") o.val = !!b.getAttribute("data-val");
-    if (type === "couleur" || type === "presence" || type.indexOf("defi") === 0) o.val = b.getAttribute("data-val");
+    if (type === "couleur" || type === "presence" || type === "essai" || type.indexOf("defi") === 0) o.val = b.getAttribute("data-val");
     demander(type, o, b.getAttribute("data-cle"));
   });
   // Les idées suivent la frappe, sans redessiner la page sous le clavier.

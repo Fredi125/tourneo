@@ -13,7 +13,7 @@ var copies = { ouvert:false, liste:null, message:"" };
 function resumeSoiree(e){
   var jeux = (e.epreuves || []).length, joues = (e.epreuves || []).filter(function(x){ return x.statut === "terminee"; }).length, j = (e.joueurs || []).length;
   if (!j && !jeux && !(e.propositions || []).length) return "";       // rien à garder
-  return pluriel(j, "joueur") + " · " + (joues ? pluriel(joues, "jeu", "x") + " sur " + jeux : pluriel(jeux, "jeu", "x"));
+  return (e.vraie ? "Répétition · " : "") + pluriel(j, "joueur") + " · " + (joues ? pluriel(joues, "jeu", "x") + " sur " + jeux : pluriel(jeux, "jeu", "x"));
 }
 function lireCopies(){
   try { var l = JSON.parse(Stockage.lire(CLE_COPIES) || "[]"); return Array.isArray(l) ? l : []; } catch(e){ return []; }

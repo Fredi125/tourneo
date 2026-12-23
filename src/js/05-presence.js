@@ -51,6 +51,30 @@ function laisserPartir(jid){
   if (E.marqueur === jid) E.marqueur = "";
 }
 
+// Retirer quelqu'un efface tout ce qu'il a fait, et ce que les autres en tenaient.
+function retirerJoueur(jid){
+  E.joueurs = E.joueurs.filter(function(x){ return x.id !== jid; });
+  if (E.marqueur === jid) E.marqueur = "";
+  E.defis = E.defis.filter(function(d){ return d.de !== jid && d.a !== jid; });
+  // Un défi pas encore joué n'a plus de sens à une seule personne.
+  E.epreuves = E.epreuves.filter(function(x){
+    return !(x.defi && x.statut === "a_venir" && (x.defi.de === jid || x.defi.a === jid)); });
+  E.epreuves.forEach(function(x){
+    if (enEquipes(x) && x.participants.indexOf(jid) !== -1) laisserPartisans(x, jid);
+    x.participants = x.participants.filter(function(q){ return q !== jid; });
+    // Le gagnant d'un petit jeu qui s'en va ne laisse pas sa place aux autres.
+    x.manches.forEach(function(mm){ delete mm.rangs[jid]; if (!x.petit) reindexerRangs(mm); });
+    x.abstentions = x.abstentions.filter(function(q){ return q !== jid; });
+    if (E.vote) delete E.vote.voix[jid];
+    delete x.camps[jid];
+    delete x.affiliations[jid];
+    delete x.paris[jid];
+    Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === jid) delete x.affiliations[q]; });
+    Object.keys(x.paris).forEach(function(q){ if (x.paris[q] === jid) delete x.paris[q]; });
+  });
+  oublierJoueurDesPropositions(jid);
+}
+
 /* --- À l'écran principal -------------------------------------------------- */
 function reponses(){
   var r = { oui:[], non:[], "":[] };

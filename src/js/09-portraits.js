@@ -72,7 +72,7 @@ function demanderPhoto(selfie, fait){
 var rapatriements = {};
 function rapatrierPortraits(){
   if (!HOTE || !SERVEUR) return;
-  E.joueurs.forEach(function(j){
+  tousLesJoueurs().forEach(function(j){
     var r = j.portrait || "";
     if (r.charAt(0) !== "@" || lireImages().vues[r] || (rapatriements[r] || 0) > 2) return;
     rapatriements[r] = (rapatriements[r] || 0) + 1;

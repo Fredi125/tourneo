@@ -76,7 +76,7 @@ function vueTournoi(){
       'Choisissez vos jeux dans le catalogue : Mario Kart, Catan, baby-foot, dards&hellip; chacun devient une manche notée à part.'+
       '<div style="margin-top:18px;display:flex;gap:9px;justify-content:center;flex-wrap:wrap">'+
       '<button class="btn primaire" data-act="ouvrir-preset">Ouvrir le catalogue</button>'+
-      '<button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocPropositions();
+      (E.vraie ? '' : '<button class="btn" data-act="exemple">Soirée d\'exemple</button>')+'</div></div></div>'+blocPropositions()+carteRepetition();
   }
 
   h += carteDuree() + '<div class="grille-jeux">' + E.epreuves.map(function(x){
@@ -107,7 +107,7 @@ function vueTournoi(){
     '<span class="plus">+</span><span style="font-size:.84rem;font-weight:650">Ajouter un jeu</span></button></div>';
 
   h += '<div class="petit sourdine">&#8627; signale un podium obtenu par affiliation.</div>';
-  return h + blocPropositions();
+  return h + blocPropositions() + carteRepetition();
 }
 
 /* La phase préparatoire, côté Fred. Rien n'entre au programme sans lui ; le
@@ -430,15 +430,15 @@ function vueCeSoir(){
     '<button class="btn primaire" data-act="recap">Récapitulatif partageable</button>'+
     (prixPossibles() && epreuvesRestantes() > 0
       ? '<button class="btn" data-act="prix-remettre">'+(E.prixRemis ? 'Reprendre la soirée' : 'Remettre les prix maintenant')+'</button>' : '')+
-    '<button class="btn" data-act="archiver">Clore et archiver la soirée</button></div>'+
-    '<div class="petit sourdine" style="margin-top:9px">L\'archivage verse le classement dans la ligue, '+
-    'puis efface les résultats en gardant les joueurs et les jeux pour la prochaine fois. Chacun garde son souvenir.</div></div>';
+    (E.vraie ? '' : '<button class="btn" data-act="archiver">Clore et archiver la soirée</button>')+'</div>'+
+    (E.vraie ? '</div>' : '<div class="petit sourdine" style="margin-top:9px">L\'archivage verse le classement dans la ligue, '+
+    'puis efface les résultats en gardant les joueurs et les jeux pour la prochaine fois. Chacun garde son souvenir.</div></div>');
   return h;
 }
 
 function vueLigue(){
   var arch = lireArchives();
-  var L = ligue(true);
+  var L = ligue(!E.vraie);                 // une répétition ne pèse pas dans la ligue
   if (!L.length){
     return '<div class="carte"><div class="vide-etat"><strong>Aucune soirée archivée.</strong>'+
       'Archivez une première soirée depuis l\'onglet « Ce soir » et le cumul démarrera ici.</div></div>';
@@ -447,7 +447,7 @@ function vueLigue(){
   var h = blocSouvenirsGardes() + entete("La ligue", "Le cumul des soirées.");
   h += '<div class="carte mince petit sourdine" style="margin-bottom:10px">'+
     arch.length+' soirée'+(arch.length>1?'s':'')+' archivée'+(arch.length>1?'s':'')+
-    ', plus celle en cours. Le cumul se fait par nom : gardez les mêmes orthographes d\'une fois à l\'autre.</div>';
+    (E.vraie ? '' : ', plus celle en cours')+'. Le cumul se fait par nom : gardez les mêmes orthographes d\'une fois à l\'autre.</div>';
 
   h += L.map(function(r,i){
     var largeur = tete > 0 ? Math.max(0,(r.total/tete)*100) : 0;
@@ -836,13 +836,13 @@ function vueJoueurs(){
   var h = entete("Autour de la table", "Qui est là.", relie
     ? (LIGNE ? "Chacun s'inscrit par l'invitation, ou vise le code à côté de son nom. Ensuite, il choisit ses parties et suit son score lui-même."
              : "Chacun vise son code avec l'appareil photo de son téléphone : il choisit ses parties et suit son score lui-même.")
-    : null) + blocInvitation();
+    : null) + carteQuiEssaie() + blocInvitation();
   h += '<div class="carte"><div class="rangee" style="gap:9px">'+
     '<input type="text" id="nouveau-joueur" data-focus="nouveau-joueur" placeholder="Nom du joueur" autocomplete="off">'+
     '<button class="btn primaire" data-act="joueur-ajoute" style="flex:0 0 auto">Ajouter</button></div></div>';
   if (!E.joueurs.length)
     return h + '<div class="carte"><div class="vide-etat"><strong>Personne autour de la table.</strong>Ajoutez au moins deux personnes pour commencer.'+
-      '<div style="margin-top:18px"><button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocTelephones();
+      (E.vraie ? '' : '<div style="margin-top:18px"><button class="btn" data-act="exemple">Soirée d\'exemple</button></div>')+'</div></div>'+blocTelephones();
 
   h += carteQuiVient();
   if (relie) h += blocTelephones() + carteMarqueur();
@@ -857,7 +857,7 @@ function vueJoueurs(){
       '<input type="text" value="'+esc(j.cri||"")+'" maxlength="'+LONGUEUR_CRI+'" data-act="joueur-cri" data-j="'+j.id+'" data-focus="jc-'+j.id+'" '+
         'placeholder="Cri de ralliement (facultatif)" aria-label="Cri de ralliement de '+esc(j.nom)+'">'+
       '<div class="rangee entre">'+(hors ? '<span class="presence hors">'+hors+'</span>' : relie ? '<span class="presence'+(la?' la':'')+'">'+(la ? 'téléphone relié' : 'pas encore relié')+'</span>' : '<span></span>')+
-        '<button class="btn mini danger" data-act="joueur-retire" data-j="'+j.id+'">Retirer</button></div><div class="rangee">'+boutonsPresence(j)+'</div></div>'+
+        '<button class="btn mini danger" data-act="joueur-retire" data-j="'+j.id+'">Retirer</button></div><div class="rangee">'+boutonsPresence(j)+'</div>'+boutonRetard(j)+'</div>'+
       (portraitOuvert !== j.id ? '' : '<div class="fiche-portrait">'+choixPortrait(j, "data-act", ' data-j="'+j.id+'"')+
         '<label class="rangee entre"><span>Sa couleur</span><input type="color" value="'+esc(j.couleur)+'" data-act="joueur-couleur" data-j="'+j.id+'" aria-label="Couleur de '+esc(j.nom)+'"></label></div>')+'</div>';
   }).join("")+'</div>';

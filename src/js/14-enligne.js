@@ -128,11 +128,12 @@ function recevoirFile(recue, instance){
   var suspens = {};       // les jeux proposés par quelqu'un dont l'inscription n'est pas tranchée
   recue.forEach(function(g){
     if (file.traites[g.n]) return;
-    var j = joueurDuCode(g.code);
+    var j = joueurDuCode(g.code) || dansLaVraie(function(){ return joueurDuCode(g.code); });
     if (g.ep && suspens[g.ep]) return;
     if (g.type === "inscription"){
-      if (!j && homonyme(g.nom)){ file.attente.push(g); return; }   // à Fred de dire si c'est la même personne
-      if (!j) inscrire(g, null);
+      // On s'inscrit toujours à la vraie soirée, même pendant une répétition.
+      if (!j && dansLaVraie(function(){ return homonyme(g.nom); })){ file.attente.push(g); return; }   // à Fred de dire si c'est la même personne
+      if (!j) dansLaVraie(function(){ inscrire(g, null); });
     } else {
       if (!j){ if (g.cle) suspens[g.cle] = 1; return; }             // son inscription n'est pas tranchée
       try { traiterGeste({ type:g.type, ep:g.ep, val:g.val, p:g.p, cle:g.cle, j:j.id }); } catch(e){}
@@ -171,11 +172,13 @@ function inscrire(g, j){
 function trancherHomonyme(n, reponse){
   var g = file.attente.filter(function(q){ return String(q.n) === String(n); })[0];
   if (!g) return;
-  if (reponse === "meme") inscrire(g, homonyme(g.nom));
-  else if (reponse === "autre"){
-    for (var k=2; homonyme(g.nom+" "+k); k++);
-    inscrire(Object.assign({}, g, { nom:texteCourt(g.nom, LONGUEUR_NOM-3)+" "+k }), null);
-  }
+  dansLaVraie(function(){
+    if (reponse === "meme") inscrire(g, homonyme(g.nom));
+    else if (reponse === "autre"){
+      for (var k=2; homonyme(g.nom+" "+k); k++);
+      inscrire(Object.assign({}, g, { nom:texteCourt(g.nom, LONGUEUR_NOM-3)+" "+k }), null);
+    }
+  });
   faitDansLaFile(g);
   recevoirFile(file.recue, file.instance);      // ses autres demandes attendaient derrière
   Stockage.ecrire(CLE, JSON.stringify(E));
@@ -192,10 +195,10 @@ function blocInvitation(){
       '<button class="btn mini primaire" data-act="homonyme" data-v="meme" data-n="'+esc(g.n)+'">Oui, la même</button>'+
       '<button class="btn mini" data-act="homonyme" data-v="autre" data-n="'+esc(g.n)+'">Non, quelqu\'un d\'autre</button>'+
       '<button class="btn mini danger" data-act="homonyme" data-v="refus" data-n="'+esc(g.n)+'">Refuser</button></div></div>'; }).join("");
-  var venus = file.nouveaux.map(trouverJoueur).filter(Boolean).map(function(j){ return j.nom; });
+  var venus = file.nouveaux.map(function(k){ return dansLaVraie(function(){ return trouverJoueur(k); }); }).filter(Boolean).map(function(j){ return j.nom; });
   h += '<div class="carte invitation">'+(o.ouverte
       ? '<button class="code-joueur" data-act="montrer-invitation" aria-label="Agrandir le code d\'invitation">'+qrSVG(u, "Code d'invitation")+'</button>' : '')+
-    '<div class="fiche-champs">'+(soireeCommencee() ? '' : champsQuand())+'<div class="etiq">'+(o.ouverte ? "Lien d'invitation" : "Inscriptions fermées")+'</div>'+
+    '<div class="fiche-champs">'+(soireeCommencee() || E.vraie ? '' : champsQuand())+'<div class="etiq">'+(o.ouverte ? "Lien d'invitation" : "Inscriptions fermées")+'</div>'+
     '<p class="petit" style="margin:0">'+(o.ouverte
       ? 'Envoyez-le à votre gang, même des jours avant. Chacun s\'inscrit et dit ce qui le tente, que cette page soit ouverte ou non.'
       : 'Personne ne peut plus s\'inscrire. Ceux qui le sont déjà gardent leur page.')+'</p>'+
@@ -306,8 +309,10 @@ function quitterCetAppareil(){
    ordre, donc le même résultat que celui que l'écran principal obtiendra. */
 function appliquerFile(demandes){
   (demandes || []).forEach(function(g){
+    // Ce que demandent ceux qui répètent ne touche pas à la vraie soirée.
+    if (tel.essai === "dehors" && tel.essayeurs.indexOf(g.j) !== -1) return;
     try {
-      if (g.type === "inscription") poserInscription(g, trouverJoueur(g.j), g.j);
+      if (g.type === "inscription") dansLaVraie(function(){ poserInscription(g, trouverJoueur(g.j), g.j); });
       else traiterGeste(g);
     } catch(e){}
   });
@@ -316,11 +321,12 @@ function appliquerFile(demandes){
 /* ==========================================================================
    LA PAGE D'INVITATION — sur le téléphone de quelqu'un qu'on attend
    ========================================================================== */
-var inv = { etat:"attente", nom:"", couleur:"", couleurChoisie:false, portrait:"", envies:{}, envoi:false, message:"", autre:false };
+var inv = { etat:"attente", nom:"", couleur:"", couleurChoisie:false, portrait:"", envies:{}, envoi:false, message:"", autre:/&autre$/.test(location.hash) };
 
 function ouvrirInvitation(){
   appel("/api/invite/programme?i=" + INVITATION).then(function(r){
     inv.etat = r.ferme ? "ferme" : "ok";
+    if (!r.ferme) retenirInvitation(INVITATION);
     if (r.etat){
       adopter(r.etat); appliquerFile(r.file);
       if (!inv.couleurChoisie) inv.couleur = couleurLibre();
@@ -336,7 +342,11 @@ function invitesDeja(){
   return soireeAnnoncee() && oui ? pluriel(oui, "personne")+(oui > 1 ? " viennent déjà" : " vient déjà") : n ? pluriel(n, "personne")+" déjà dans la liste" : "On n'attend que toi";
 }
 function vueInvitation(){
-  var deja = Stockage.lire(CLE_MON_CODE);
+  var deja = Stockage.lire(CLE_MON_CODE), pages = lirePages().l;
+  if (pages.length > 1 && !inv.autre)
+    return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>Te revoilà.</h1><p>À qui le tour ?</p>'+
+      pages.map(function(p){ return '<button class="tel-choix joue" data-inv="ma-page" data-val="'+esc(p.c)+'">'+jetonDe(quiEst(p))+'<span class="t"><b>'+esc(quiEst(p).nom)+'</b></span></button>'; }).join("")+
+      '<button class="btn lien" data-inv="autre">Inscrire quelqu\'un d\'autre</button></div>';
   if (deja && !inv.autre)
     return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>Te revoilà.</h1><p>Tu as déjà ta page sur ce téléphone.</p>'+
       '<button class="tel-choix joue plein" data-inv="ma-page"><span class="t"><b>Ouvrir ma page</b></span></button>'+
@@ -373,7 +383,7 @@ function clicInvitation(b){
   var quoi = b.getAttribute("data-inv"), v = b.getAttribute("data-val"), champ = document.getElementById("inv-nom");
   if (champ) inv.nom = champ.value;
   inv.message = "";
-  if (quoi === "ma-page"){ location.hash = "#j=" + Stockage.lire(CLE_MON_CODE); return; }
+  if (quoi === "ma-page"){ allerPage(v || Stockage.lire(CLE_MON_CODE)); return; }
   if (quoi === "accueil"){ history.replaceState(null, "", "/"); location.reload(); return; }
   if (quoi === "admin"){ location.hash = "#admin"; return; }
   if (quoi === "autre") inv.autre = true;
@@ -400,8 +410,8 @@ function clicInvitation(b){
       envies:Object.keys(inv.envies).filter(function(k){ return inv.envies[k]; }) }).then(function(r){
       inv.envoi = false;
       if (!r.ok){ inv.message = r.texte || "Ça n'a pas passé. Réessaie."; rendreTelephone(); return; }
-      Stockage.ecrire(CLE_MON_CODE, r.code);
-      location.hash = "#j=" + r.code;                                // la page se recharge sur la sienne
+      retenirPage(r.code, "", inv.nom);
+      allerPage(r.code);
     }).catch(function(){ inv.envoi = false; inv.message = "Ça n'a pas passé. " + CONSEIL_LIEN; rendreTelephone(); });
   }
   rendreTelephone();

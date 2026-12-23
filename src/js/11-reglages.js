@@ -56,10 +56,10 @@ function vueReglages(){
       ? 'La sauvegarde est bloquée dans ce navigateur. Exportez régulièrement, ou téléchargez ce fichier et ouvrez-le directement.'
       : LIGNE ? 'Gardées ici et sur votre serveur.' : 'Gardées dans ce navigateur. Exportez avant de changer d\'appareil.')+'</p>'+
     '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+
-      '<button class="btn" data-act="exporte">Exporter</button><button class="btn" data-act="importe">Importer</button>'+
+      '<button class="btn" data-act="exporte">Exporter</button>'+(E.vraie ? '' : '<button class="btn" data-act="importe">Importer</button>')+
       (MIROIR ? '' : '<button class="btn" data-act="copies" data-focus="copies" aria-expanded="'+copies.ouvert+'">'+(copies.ouvert ? 'Fermer les copies' : 'Revenir en arrière')+'</button>')+
       (LIGNE && HOTE ? '<button class="btn" data-act="quitter-appareil">Oublier sur cet appareil</button>' : '')+
-      '<button class="btn danger pousse" data-act="reinit">Tout effacer</button></div>'+listeCopies()+
+      (E.vraie ? '' : '<button class="btn danger pousse" data-act="reinit">Tout effacer</button>')+'</div>'+listeCopies()+
     '<input type="file" id="fichier-import" accept="application/json,.json" hidden></div>';
 
   return h + '<div class="petit sourdine" style="text-align:center;padding:10px 0 20px">'+

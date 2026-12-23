@@ -71,7 +71,13 @@ function urlJoueur(jid){ return direct.adresse ? direct.adresse + "/#j=" + codeD
    Sans minuterie : le navigateur les endort quand la fenêtre passe derrière
    celle du téléviseur, et c'est justement la disposition d'une vraie soirée.
    Une publication à la fois ; ce qui change entre-temps part à la suite. */
+// Pendant une répétition, les deux partent : chaque page prend la sienne.
 function etatPublic(){
+  var o = versionPublique();
+  if (E.vraie) o.vraie = dansLaVraie(versionPublique); else delete o.vraie;
+  return o;
+}
+function versionPublique(){
   var o = Object.assign({}, E);
   delete o.onglet;
   var j = jaquettesPubliques();
@@ -86,7 +92,7 @@ function publier(prise){
   if (LIGNE && !lien.repris) return;       // on ne parle pas avant d'avoir lu ce que le serveur garde
   if (lien.enCours){ lien.sale = true; return; }
   var etat = etatPublic(), codes = {};
-  E.joueurs.forEach(function(j){ codes[codeDe(j.id)] = j.id; });
+  tousLesJoueurs().forEach(function(j){ codes[codeDe(j.id)] = j.id; });
   var empreinte = JSON.stringify([etat, codes]);
   var plus = LIGNE ? supplementEnLigne(prise) : null, jalon = !!lien.jalon;
   var paquet = paquetImages();
@@ -94,7 +100,7 @@ function publier(prise){
   bravosPublies = JSON.stringify(direct.bravos);
   etiqueterClameur();
   envoyer(Object.assign({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur },
-                          album:{ soiree:E.soiree, max:limitePhotos() }, refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon, agenda:fichierCalendrier() } : null),
+                          album:{ soiree:E.soiree, max:limitePhotos() }, refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon, agenda:dansLaVraie(fichierCalendrier) } : null),
           function(r){ lien.publie = empreinte; if (jalon) lien.jalon = false; if (imagesRecues(paquet, r.manque)) lien.sale = true; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
 }
 function envoyer(corps, fait){
@@ -196,6 +202,9 @@ var ACTION_GESTE = { envie:"envie", vote:"vote-pour", joue:"declare-joue", suit:
 // Qui choisit pour une partie est forcément là, même si on l'avait cru parti.
 var PROUVE_LA = ["vote", "joue", "suit", "parie", "passe", "defier", "defi-oui"];
 function traiterGeste(g){
+  if (g.type === "essai") return gesteEssai(g);
+  // Qui n'est pas de la répétition parle de la vraie soirée.
+  if (E.vraie && !trouverJoueur(g.j)) return dansLaVraie(function(){ return traiterGeste(g); });
   var j = trouverJoueur(g.j);
   if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
   var davance = g.type === "envie" || g.type === "apporte";

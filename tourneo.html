@@ -594,7 +594,13 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .bandeau-lien.fige{z-index:110;background:var(--alerte);color:var(--sur-encre);font-size:1rem;padding:15px 18px} .bandeau-lien.fige .btn{background:var(--sur-encre);border-color:var(--sur-encre);color:var(--alerte)}
 @media (max-width:560px){.bandeau-lien.fige{flex-direction:column;align-items:stretch}}
 body.releve main{opacity:.38;filter:grayscale(1)} body.releve #btn-annuler{display:none}
-#tv-sous.perdue{color:var(--alerte);font-weight:800}
+#tv-sous.perdue,#tv-sous.essai{color:var(--alerte);font-weight:800}
+.bandeau-lien.essai{border-color:var(--encre)}
+.repetition .petit{margin:3px 0 0} .repetition .petit.grave{color:var(--alerte);font-weight:650} .repetition.entre{gap:14px;flex-wrap:wrap} .repetition .rangee{margin-top:12px}
+.choix-qui{display:flex;flex-wrap:wrap;gap:8px;margin:11px 0 9px}
+.choix-qui .reponse{min-height:var(--tap);padding:5px 15px 5px 7px;background:var(--surface);color:var(--texte);font-family:inherit;font-size:.92rem;cursor:pointer}
+.choix-qui .reponse.oui{border:2px solid var(--joue);background:var(--teinte-joue)} .choix-qui .reponse:active{transform:scale(.97)}
+.retard{align-self:stretch;min-height:var(--tap);display:flex;justify-content:space-between;align-items:center;gap:10px} .retard b{color:var(--joue)}
 .deux-champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px} .deux-champs .champ{margin:0}
 .tel-quand{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border-color:var(--encre-pale)} .tel-quand b{font-size:1.36rem;font-weight:800;letter-spacing:-.03em;line-height:1.15} .tel-quand b::first-letter{text-transform:uppercase}
 .tel-reponse{width:100%;margin-top:13px;padding-top:13px;border-top:1px solid var(--ligne-douce)} .tel-reponse .tel-dit{margin:0 0 9px} .tel-reponse .deux{display:grid;grid-template-columns:1fr 1.2fr;gap:9px} .tel-reponse .tel-choix{justify-content:center;text-align:center;padding:10px 6px;white-space:nowrap} .tel-reponse .tel-choix .t{flex:0 1 auto} .tel-reponse .coche{display:none} .tel-reponse b{font-size:clamp(.9rem,4.4vw,1.06rem)}
@@ -939,6 +945,13 @@ body.telephone #telephone{display:block;max-width:560px;margin:0 auto;
 #tel-profil{scroll-margin-top:8px}
 .tel-carte .portraits{margin-bottom:20px}
 .tel-qui{min-width:0}
+.tel-pages{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:16px}
+.tel-pages button{flex:1 1 40%;min-width:0;min-height:60px;display:flex;align-items:center;gap:10px;padding:7px 12px 7px 8px;border-radius:18px;border:2px solid var(--ligne-douce);background:var(--surface);color:var(--texte);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.tel-pages button[aria-current]{border-color:var(--encre);background:var(--teinte-encre)} .tel-pages button:active{transform:scale(.98)}
+.tel-pages .jeton{width:40px;height:40px;flex:0 0 auto} .tel-pages button>span:last-child{min-width:0;overflow-wrap:anywhere;line-height:1.2}
+.tel-pages button>span>i{display:block;white-space:nowrap;font-style:normal;font-size:.84rem;font-weight:800;color:var(--encre)} .tel-pages .jeton>i{color:inherit;font-size:inherit}
+.tel-gerer{display:flex;flex-direction:column;align-items:center;margin-top:10px} .tel-gerer .btn{min-height:var(--tap);white-space:normal}
+.tel-essai{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:9px 9px 9px 16px;border-radius:16px;border:2px solid var(--encre);background:var(--teinte-encre)} .tel-essai .btn{min-height:var(--tap);flex:0 0 auto}
 .tel-qui h1{margin:0;font-size:1.55rem;font-weight:800;letter-spacing:-.035em;line-height:1.1;overflow-wrap:anywhere}
 .tel-qui span{color:var(--sourdine);font-size:.88rem}
 .tel-score{display:flex;align-items:center;gap:18px;padding:19px 20px;border-radius:22px;color:var(--sur-encre);
@@ -1385,7 +1398,7 @@ function dansLAdresse(motif){ return (motif.exec(location.hash) || [])[1] || "";
 
 // Le code personnel porté par le lien du QR, sinon une chaîne vide.
 var CODE_JOUEUR = SERVEUR ? dansLAdresse(/^#j=([A-Za-z0-9]+)$/) : "";
-var INVITATION  = LIGNE ? dansLAdresse(/^#i=([A-Za-z0-9]+)$/) : "";
+var INVITATION  = LIGNE ? dansLAdresse(/^#i=([A-Za-z0-9]+)(?:&autre)?$/) : "";
 var ADMIN = LIGNE && location.hash === "#admin";      // tourneo.fmpinfo.ca/admin
 /* En ligne, l'organisateur se reconnaît à une clé, reçue une fois par son lien
    secret ou en échange de son mot de passe, puis gardée dans ce navigateur.
@@ -1508,6 +1521,7 @@ function etatVierge(){
            marqueur:"",        // qui note les résultats de son téléphone, voir 05-resultats.js
            souvenirs:null,     // ceux de la dernière soirée archivée, voir 13-souvenir.js
            vote:null,          // les jeux qu'on départage en ce moment, voir 05-vote.js
+           vraie:null,         // pendant une répétition, la vraie soirée qui attend (05-repetition.js)
            prixRemis:false,    // Fred a sonné la fin avant que tout soit joué
            preparation:true }; // chacun peut proposer des jeux, jusqu'à ce que Fred ferme ou qu'on commence
 }
@@ -1542,6 +1556,7 @@ function etatDepuis(o){
     if (g && g.equipes && x.statut === "a_venir" && !x.defi && !x.petit && !x.places) x.equipes = g.equipes; }); e.version = 6; }
   rangerImages(e);
   e.souvenirs = normaliserSouvenirs(o.souvenirs);
+  e.vraie = o.vraie && typeof o.vraie === "object" ? etatDepuis(o.vraie) : null;
   if (!TELEPHONE){ delete e.ligue; delete e.jaquettes; }   // l'écran principal a les siennes, voir jaquettesPubliques()
   return e;
 }
@@ -1599,7 +1614,8 @@ var LIB_ACTION = {
   "r-inter":"le changement de réglage", "profil":"le changement de règles",
   "ep-places":"le changement du nombre de places", "ep-duree":"le changement de durée", "ep-duree-auto":"le retour à l'estimation", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
-  "joueur-cri":"le changement de cri de ralliement", "presence":"le changement de présence", "portrait":"le changement de photo",
+  "joueur-cri":"le changement de cri de ralliement", "presence":"le changement de présence", "retard":"les jeux comptés",
+  "repet-commencer":"le début de la répétition", "repet-finir":"la fin de la répétition", "repet-joueur":"le changement de qui essaie", "portrait":"le changement de photo",
   "equipe-bouge":"le changement d'équipe", "equipe-rang":"le résultat", "equipe-egalite":"le match nul", "ep-equipes":"le changement d'équipes",
   "rang-autres":"le classement des autres", "petit-toucher":"le résultat", "petit-lancer":"le lancement du jeu", "petit-rouvrir":"le retour à la préparation", "ep-petit":"la façon de compter",
   "defi-lancer":"le défi", "defi-oui":"l'acceptation du défi", "defi-non":"la réponse au défi",
@@ -1615,7 +1631,7 @@ var LIB_ACTION = {
 var PROFONDEUR_HISTORIQUE = 40;
 
 function instantane(){
-  try { return JSON.stringify({ e:E, a:lireArchives() }); } catch(err){ return null; }
+  try { return JSON.stringify({ e:enCoulisse || E, a:lireArchives() }); } catch(err){ return null; }
 }
 /* `auteur` et `serie` ne servent qu'aux gestes venus d'un téléphone. Une
    personne qui hésite entre deux camps ne doit pas remplir la pile à elle
@@ -2816,6 +2832,30 @@ function laisserPartir(jid){
   if (E.marqueur === jid) E.marqueur = "";
 }
 
+// Retirer quelqu'un efface tout ce qu'il a fait, et ce que les autres en tenaient.
+function retirerJoueur(jid){
+  E.joueurs = E.joueurs.filter(function(x){ return x.id !== jid; });
+  if (E.marqueur === jid) E.marqueur = "";
+  E.defis = E.defis.filter(function(d){ return d.de !== jid && d.a !== jid; });
+  // Un défi pas encore joué n'a plus de sens à une seule personne.
+  E.epreuves = E.epreuves.filter(function(x){
+    return !(x.defi && x.statut === "a_venir" && (x.defi.de === jid || x.defi.a === jid)); });
+  E.epreuves.forEach(function(x){
+    if (enEquipes(x) && x.participants.indexOf(jid) !== -1) laisserPartisans(x, jid);
+    x.participants = x.participants.filter(function(q){ return q !== jid; });
+    // Le gagnant d'un petit jeu qui s'en va ne laisse pas sa place aux autres.
+    x.manches.forEach(function(mm){ delete mm.rangs[jid]; if (!x.petit) reindexerRangs(mm); });
+    x.abstentions = x.abstentions.filter(function(q){ return q !== jid; });
+    if (E.vote) delete E.vote.voix[jid];
+    delete x.camps[jid];
+    delete x.affiliations[jid];
+    delete x.paris[jid];
+    Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === jid) delete x.affiliations[q]; });
+    Object.keys(x.paris).forEach(function(q){ if (x.paris[q] === jid) delete x.paris[q]; });
+  });
+  oublierJoueurDesPropositions(jid);
+}
+
 /* --- À l'écran principal -------------------------------------------------- */
 function reponses(){
   var r = { oui:[], non:[], "":[] };
@@ -3068,6 +3108,149 @@ function champsQuand(){
 }
 
 /* ==========================================================================
+   5 quaterdecies. LA RÉPÉTITION
+   Essayer la soirée quelques jours avant, avec de vrais téléphones, sans rien
+   abîmer de ce qui est prêt. Pendant ce temps, `E` est l'essai, et la vraie
+   soirée attend dans `E.vraie`, intacte. Elle voyage avec lui : on peut fermer
+   la page, changer d'ordinateur ou annuler sans la perdre.
+   Seuls ceux qui essaient sont dans l'essai. Les autres, chez eux, continuent
+   de voir la vraie soirée et d'y répondre.
+   ========================================================================== */
+var repet = { ouvert:false, qui:{}, message:"" };
+// Ce qui remplace la soirée d'un coup emporterait la vraie avec l'essai.
+var PAS_EN_REPETITION = ["archiver", "reinit", "importe", "exemple"];
+
+/* Faire quelque chose dans la vraie soirée pendant un essai. `enCoulisse` garde
+   l'essai : l'annulation photographie toujours les deux ensemble. */
+var enCoulisse = null;
+function dansLaVraie(f){
+  if (!E.vraie) return f();
+  enCoulisse = E; E = E.vraie;
+  try { return f(); } finally { enCoulisse.vraie = E; E = enCoulisse; enCoulisse = null; }
+}
+function tousLesJoueurs(){ return E.joueurs.concat(E.vraie ? E.vraie.joueurs : []); }
+function tousLesJeux(){ return E.epreuves.concat(E.propositions, E.vraie ? E.vraie.epreuves.concat(E.vraie.propositions) : []); }
+
+function peutRepeter(){ return !E.vraie && !soireeCommencee() && E.joueurs.length > 0; }
+function commencerRepetition(ids){
+  if (!peutRepeter() || !ids.length) return false;
+  var vraie = E;
+  E = etatDepuis(JSON.parse(JSON.stringify(vraie)));
+  E.vraie = vraie; E.soiree = id();          // ses photos et ses bravos se comptent à part
+  E.quand = E.ou = "";                       // on ne demande pas « tu viens ? » à qui est déjà là
+  E.joueurs.slice().forEach(function(j){ if (ids.indexOf(j.id) === -1) retirerJoueur(j.id); });
+  E.joueurs.forEach(function(j){ j.presence = j.pourLe = ""; });
+  E.epreuves.forEach(function(x){ x.propose = null; });       // inutile de chercher qui apporte
+  return true;
+}
+function rejoindreRepetition(jid){
+  var j = dansLaVraie(function(){ return trouverJoueur(jid); });
+  if (!E.vraie || !j || trouverJoueur(jid)) return;
+  E.joueurs.push(Object.assign({}, j, { presence:"", pourLe:"" }));
+}
+/* Tout revient comme avant. On garde seulement ce qui n'était pas un essai : le
+   nom de la soirée, la tête et le nom que chacun s'est choisis, et les règles si
+   Fred le veut. */
+function finirRepetition(garderRegles){
+  var essai = E, vraie = E.vraie;
+  if (!vraie) return;
+  E = vraie; E.onglet = essai.onglet; E.nom = essai.nom;
+  essai.joueurs.forEach(function(q){
+    var j = trouverJoueur(q.id);
+    if (j) ["nom", "couleur", "portrait", "cri"].forEach(function(k){ if (q[k] !== undefined) j[k] = q[k]; });
+  });
+  if (garderRegles) E.reglages = essai.reglages;
+}
+function reglesChangees(){ return !!E.vraie && JSON.stringify(E.reglages) !== JSON.stringify(E.vraie.reglages); }
+
+// Seulement celles des gens de l'essai : quelqu'un, chez lui, a pu en envoyer une pour vrai.
+function photosDeLEssai(soiree){
+  return album.liste.filter(function(p){ return p.s === soiree && (!p.j || trouverJoueur(p.j)); }).map(function(p){ return p.r; });
+}
+function retirerPhotos(refs){
+  if (!refs.length){ chargerAlbum(); return; }
+  appel("/api/hote/photo-retirer", { r:refs[0] }).then(function(){ retirerPhotos(refs.slice(1)); })
+    .catch(function(){ alert("Certaines photos n'ont pas pu être retirées. Vous pouvez le faire dans l'album."); chargerAlbum(); });
+}
+
+/* --- À l'écran principal -------------------------------------------------- */
+function choixDeQui(joueurs, action, pris){
+  return '<div class="choix-qui" role="group" aria-label="Qui est là pour essayer ?">'+joueurs.map(function(j){
+    return '<button class="reponse '+(pris(j) ? "oui" : "attend")+'" data-act="'+action+'" data-j="'+j.id+'" data-focus="'+action+j.id+'" aria-pressed="'+!!pris(j)+'">'+jetonDe(j)+esc(j.nom)+(pris(j) ? '<i aria-hidden="true">&#10003;</i>' : '')+'</button>'; }).join("")+'</div>';
+}
+// Au bas du programme, tant que la soirée n'est pas commencée.
+function carteRepetition(){
+  if (!peutRepeter()) return "";
+  if (!repet.ouvert) return '<div class="carte mince rangee entre repetition"><div><strong>Envie d\'essayer avant ?</strong><div class="petit sourdine">Jouez pour vrai, rien ne comptera.</div></div>'+
+    '<button class="btn" data-act="repet-ouvrir">Faire une répétition</button></div>';
+  return '<div class="carte repetition" id="repetition"><strong>Qui est là pour essayer ?</strong>'+
+    choixDeQui(E.joueurs, "repet-qui", function(j){ return repet.qui[j.id]; })+
+    '<p class="petit '+(repet.message ? 'grave" role="alert' : 'sourdine')+'">'+esc(repet.message || "À la fin, tout reviendra comme maintenant.")+'</p>'+
+    '<div class="rangee" style="gap:9px"><button class="btn primaire" data-act="repet-commencer">Commencer la répétition</button>'+
+      '<button class="btn lien" data-act="repet-ouvrir">Laisser faire</button></div></div>';
+}
+// Pendant l'essai, dans Joueurs : qui en est, qui vient de s'inscrire pour vrai.
+function carteQuiEssaie(){
+  return !E.vraie ? "" : '<div class="carte mince repetition"><strong>Qui essaie ?</strong>'+
+    choixDeQui(E.vraie.joueurs, "repet-joueur", function(j){ return trouverJoueur(j.id); })+
+    '<p class="petit sourdine">Les autres voient toujours la vraie soirée sur leur téléphone.</p></div>';
+}
+function avisRepetition(){
+  return !E.vraie ? null : { essai:true, titre:"Répétition.", texte:"Rien ne compte. À la fin, tout revient comme avant.", bouton:"Terminer la répétition", act:"repet-finir" };
+}
+// Rend vrai quand il ne reste qu'à redessiner.
+function clicRepetition(a, b){
+  var jid = b.getAttribute("data-j"), ids, garder, soiree, photos;
+  if (a === "repet-ouvrir"){
+    repet.ouvert = !repet.ouvert; repet.message = ""; repet.qui = {};
+    // Un téléphone allumé dans la maison est sans doute de l'essai.
+    direct.presents.forEach(function(j){ if (trouverJoueur(j)) repet.qui[j] = 1; });
+  }
+  if (a === "repet-qui"){ repet.message = ""; if (repet.qui[jid]) delete repet.qui[jid]; else repet.qui[jid] = 1; }
+  if (a === "repet-commencer"){
+    ids = Object.keys(repet.qui).filter(trouverJoueur);
+    if (!ids.length){ repet.message = "Touchez au moins un nom."; return true; }
+    copieAvant();
+    if (commencerRepetition(ids)){ remettreAZeroLEcran(); repet = { ouvert:false, qui:{}, message:"" }; }
+  }
+  if (a === "repet-joueur"){ if (trouverJoueur(jid)) retirerJoueur(jid); else rejoindreRepetition(jid); }
+  if (a === "repet-finir"){
+    if (!E.vraie || !confirm("Terminer la répétition ?\n\nLes joueurs, les jeux et les points reviennent comme avant.")) return false;
+    garder = reglesChangees() && confirm("Vous avez changé des règles pendant la répétition.\n\nOK les garde pour la vraie soirée. Annuler remet celles d'avant.");
+    soiree = E.soiree; photos = photosDeLEssai(soiree);
+    copieAvant();
+    finirRepetition(garder);
+    remettreAZeroLEcran();
+    if (photos.length && confirm("Retirer aussi "+(photos.length > 1 ? "les "+photos.length+" photos prises" : "la photo prise")+" pendant la répétition ?\n\nÇa ne s'annule pas.")) retirerPhotos(photos);
+  }
+  return true;
+}
+function remettreAZeroLEcran(){ window.scrollTo(0, 0); fermerPanneaux(); epreuveOuverte = null; choixPreset = false; mancheActive = {}; jeuDeploye = null; ongletRang = "soir"; }
+
+/* --- Sur les téléphones -----------------------------------------------------
+   La publication porte les deux soirées ; chaque page prend la sienne. */
+function choisirSoiree(e, moi){
+  tel.essayeurs = e.vraie ? e.joueurs.map(function(j){ return j.id; }) : [];
+  tel.essai = !e.vraie ? "" : tel.essayeurs.indexOf(moi) !== -1 ? "dedans" : "dehors";
+  return tel.essai === "dehors" ? e.vraie : e;
+}
+function telEssai(moi){
+  if (tel.essai === "dedans") return '<div class="tel-essai"><span><b>Répétition.</b> Rien ne compte.</span>'+
+    '<button class="btn mini" data-tel="essai" data-val="" data-cle="essai0">Quitter l\'essai</button></div>';
+  if (tel.essai !== "dehors" || tel.enFile || tel.etat !== "ok") return "";
+  return '<section class="carte tel-carte"><p class="tel-dit" style="margin-top:0;color:var(--texte)">On répète la soirée en ce moment. Tu es sur place ?</p>'+
+    telBouton({ type:"essai", val:"1", cle:"essai1", ton:"joue", titre:"J'essaie aussi", note:"Rien ne compte" })+'</section>';
+}
+function gesteEssai(g){
+  var avant = instantane(), j = dansLaVraie(function(){ return trouverJoueur(g.j); }) || trouverJoueur(g.j);
+  if (!E.vraie) return "La répétition est terminée.";
+  if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
+  if (g.val) rejoindreRepetition(j.id); else retirerJoueur(j.id);
+  memoriser(avant, "repet-joueur", j.nom, j.id + "|essai");
+  return null;
+}
+
+/* ==========================================================================
    5 octies. NOTER LES RÉSULTATS
    À l'écran principal, ou au téléphone de la personne à qui Fred les confie
    (`E.marqueur`). Les deux passent par ici : une seule façon de classer. Le
@@ -3184,6 +3367,36 @@ function noterResultat(x, quoi, p, val){
   if (estNote(x, m, p) !== (quoi === "note-retire")) return null;
   basculerNote(x, m, p, quoi === "note-egal");
   return null;
+}
+
+/* ==========================================================================
+   5 quindecies. ARRIVER EN RETARD
+   Trois jeux sont joués, et quelqu'un arrive avec zéro. Fred peut lui compter
+   ce qu'il aurait eu en passant son tour : la moitié des points, rien pour les
+   petits jeux. Seulement les jeux finis avant son premier vrai choix, et
+   seulement par Fred : le résultat est connu, mais cette moitié-là ne dépend
+   d'aucun résultat, donc personne n'y gagne à l'avoir attendu.
+   ========================================================================== */
+function jeuxManques(jid){
+  if (!E.reglages.abstentionActive || !estLa(jid) || !epreuvesRestantes() || E.prixRemis) return [];
+  var finis = E.epreuves.filter(function(x){ return x.statut === "terminee"; })
+    .sort(function(a, b){ return (a.ordre || a.rangFin || 0) - (b.ordre || b.rangFin || 0); }), manques = [];
+  for (var i=0; i<finis.length; i++){
+    var x = finis[i], role = roleDans(x, jid);
+    if (role === "joue" || role === "suit" || x.paris[jid]) break;          // dès là, cette personne y était
+    if (role === "absent" && !x.petit && calculerEpreuve(x).classee) manques.push(x);
+  }
+  return manques;
+}
+function pointsRetard(jid){
+  return arrondir(jeuxManques(jid).reduce(function(s, x){
+    return s + calculerEpreuve(Object.assign({}, x, { abstentions:x.abstentions.concat(jid) })).parJoueur[jid].pts; }, 0));
+}
+function compterRetard(jid){ jeuxManques(jid).forEach(function(x){ x.abstentions.push(jid); }); }
+function boutonRetard(j){
+  var l = jeuxManques(j.id);
+  return !l.length ? "" : '<button class="btn mini retard" data-act="retard" data-j="'+j.id+'">'+
+    (l.length > 1 ? "Compter les "+l.length+" jeux manqués" : "Compter le jeu manqué")+'<b>+'+fmt(pointsRetard(j.id))+'</b></button>';
 }
 
 /* ==========================================================================
@@ -4138,11 +4351,11 @@ function refsDe(noms){
 }
 function refsDesJeux(){
   var out = [];
-  E.epreuves.concat(E.propositions).forEach(function(x){
+  tousLesJeux().forEach(function(x){
     [x.image, x.ecran].forEach(function(r){ if (r && r.charAt(0) === "@" && out.indexOf(r) === -1) out.push(r); }); });
   return out.concat(refsDesPortraits());
 }
-function refsDesPortraits(){ return E.joueurs.map(function(j){ return j.portrait || ""; }).filter(function(r){ return r.charAt(0) === "@"; }); }
+function refsDesPortraits(){ return tousLesJoueurs().map(function(j){ return j.portrait || ""; }).filter(function(r){ return r.charAt(0) === "@"; }); }
 // À l'ouverture, quand plus aucune annulation ne peut réclamer une vieille image.
 function elaguerImages(){
   var im = lireImages(), garde = {}, avant = Object.keys(im.vues).length;
@@ -4176,7 +4389,7 @@ function associer(nom, genre, ref){
   var im = lireImages(), k = cleNom(nom);
   im.noms[k] = im.noms[k] || {};
   if (ref) im.noms[k][genre] = ref; else delete im.noms[k][genre];
-  E.epreuves.concat(E.propositions).forEach(function(x){
+  tousLesJeux().forEach(function(x){
     if (cleNom(x.nom) === k) x[genre === "e" ? "ecran" : "image"] = ref || ""; });
 }
 // Un fichier exporté ailleurs apporte ses images ; celles d'ici restent.
@@ -4522,7 +4735,7 @@ function demanderPhoto(selfie, fait){
 var rapatriements = {};
 function rapatrierPortraits(){
   if (!HOTE || !SERVEUR) return;
-  E.joueurs.forEach(function(j){
+  tousLesJoueurs().forEach(function(j){
     var r = j.portrait || "";
     if (r.charAt(0) !== "@" || lireImages().vues[r] || (rapatriements[r] || 0) > 2) return;
     rapatriements[r] = (rapatriements[r] || 0) + 1;
@@ -5047,10 +5260,10 @@ function vueReglages(){
       ? 'La sauvegarde est bloquée dans ce navigateur. Exportez régulièrement, ou téléchargez ce fichier et ouvrez-le directement.'
       : LIGNE ? 'Gardées ici et sur votre serveur.' : 'Gardées dans ce navigateur. Exportez avant de changer d\'appareil.')+'</p>'+
     '<div class="rangee" style="gap:9px;flex-wrap:wrap">'+
-      '<button class="btn" data-act="exporte">Exporter</button><button class="btn" data-act="importe">Importer</button>'+
+      '<button class="btn" data-act="exporte">Exporter</button>'+(E.vraie ? '' : '<button class="btn" data-act="importe">Importer</button>')+
       (MIROIR ? '' : '<button class="btn" data-act="copies" data-focus="copies" aria-expanded="'+copies.ouvert+'">'+(copies.ouvert ? 'Fermer les copies' : 'Revenir en arrière')+'</button>')+
       (LIGNE && HOTE ? '<button class="btn" data-act="quitter-appareil">Oublier sur cet appareil</button>' : '')+
-      '<button class="btn danger pousse" data-act="reinit">Tout effacer</button></div>'+listeCopies()+
+      (E.vraie ? '' : '<button class="btn danger pousse" data-act="reinit">Tout effacer</button>')+'</div>'+listeCopies()+
     '<input type="file" id="fichier-import" accept="application/json,.json" hidden></div>';
 
   return h + '<div class="petit sourdine" style="text-align:center;padding:10px 0 20px">'+
@@ -5222,7 +5435,7 @@ function vueTournoi(){
       'Choisissez vos jeux dans le catalogue : Mario Kart, Catan, baby-foot, dards&hellip; chacun devient une manche notée à part.'+
       '<div style="margin-top:18px;display:flex;gap:9px;justify-content:center;flex-wrap:wrap">'+
       '<button class="btn primaire" data-act="ouvrir-preset">Ouvrir le catalogue</button>'+
-      '<button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocPropositions();
+      (E.vraie ? '' : '<button class="btn" data-act="exemple">Soirée d\'exemple</button>')+'</div></div></div>'+blocPropositions()+carteRepetition();
   }
 
   h += carteDuree() + '<div class="grille-jeux">' + E.epreuves.map(function(x){
@@ -5253,7 +5466,7 @@ function vueTournoi(){
     '<span class="plus">+</span><span style="font-size:.84rem;font-weight:650">Ajouter un jeu</span></button></div>';
 
   h += '<div class="petit sourdine">&#8627; signale un podium obtenu par affiliation.</div>';
-  return h + blocPropositions();
+  return h + blocPropositions() + carteRepetition();
 }
 
 /* La phase préparatoire, côté Fred. Rien n'entre au programme sans lui ; le
@@ -5576,15 +5789,15 @@ function vueCeSoir(){
     '<button class="btn primaire" data-act="recap">Récapitulatif partageable</button>'+
     (prixPossibles() && epreuvesRestantes() > 0
       ? '<button class="btn" data-act="prix-remettre">'+(E.prixRemis ? 'Reprendre la soirée' : 'Remettre les prix maintenant')+'</button>' : '')+
-    '<button class="btn" data-act="archiver">Clore et archiver la soirée</button></div>'+
-    '<div class="petit sourdine" style="margin-top:9px">L\'archivage verse le classement dans la ligue, '+
-    'puis efface les résultats en gardant les joueurs et les jeux pour la prochaine fois. Chacun garde son souvenir.</div></div>';
+    (E.vraie ? '' : '<button class="btn" data-act="archiver">Clore et archiver la soirée</button>')+'</div>'+
+    (E.vraie ? '</div>' : '<div class="petit sourdine" style="margin-top:9px">L\'archivage verse le classement dans la ligue, '+
+    'puis efface les résultats en gardant les joueurs et les jeux pour la prochaine fois. Chacun garde son souvenir.</div></div>');
   return h;
 }
 
 function vueLigue(){
   var arch = lireArchives();
-  var L = ligue(true);
+  var L = ligue(!E.vraie);                 // une répétition ne pèse pas dans la ligue
   if (!L.length){
     return '<div class="carte"><div class="vide-etat"><strong>Aucune soirée archivée.</strong>'+
       'Archivez une première soirée depuis l\'onglet « Ce soir » et le cumul démarrera ici.</div></div>';
@@ -5593,7 +5806,7 @@ function vueLigue(){
   var h = blocSouvenirsGardes() + entete("La ligue", "Le cumul des soirées.");
   h += '<div class="carte mince petit sourdine" style="margin-bottom:10px">'+
     arch.length+' soirée'+(arch.length>1?'s':'')+' archivée'+(arch.length>1?'s':'')+
-    ', plus celle en cours. Le cumul se fait par nom : gardez les mêmes orthographes d\'une fois à l\'autre.</div>';
+    (E.vraie ? '' : ', plus celle en cours')+'. Le cumul se fait par nom : gardez les mêmes orthographes d\'une fois à l\'autre.</div>';
 
   h += L.map(function(r,i){
     var largeur = tete > 0 ? Math.max(0,(r.total/tete)*100) : 0;
@@ -5982,13 +6195,13 @@ function vueJoueurs(){
   var h = entete("Autour de la table", "Qui est là.", relie
     ? (LIGNE ? "Chacun s'inscrit par l'invitation, ou vise le code à côté de son nom. Ensuite, il choisit ses parties et suit son score lui-même."
              : "Chacun vise son code avec l'appareil photo de son téléphone : il choisit ses parties et suit son score lui-même.")
-    : null) + blocInvitation();
+    : null) + carteQuiEssaie() + blocInvitation();
   h += '<div class="carte"><div class="rangee" style="gap:9px">'+
     '<input type="text" id="nouveau-joueur" data-focus="nouveau-joueur" placeholder="Nom du joueur" autocomplete="off">'+
     '<button class="btn primaire" data-act="joueur-ajoute" style="flex:0 0 auto">Ajouter</button></div></div>';
   if (!E.joueurs.length)
     return h + '<div class="carte"><div class="vide-etat"><strong>Personne autour de la table.</strong>Ajoutez au moins deux personnes pour commencer.'+
-      '<div style="margin-top:18px"><button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocTelephones();
+      (E.vraie ? '' : '<div style="margin-top:18px"><button class="btn" data-act="exemple">Soirée d\'exemple</button></div>')+'</div></div>'+blocTelephones();
 
   h += carteQuiVient();
   if (relie) h += blocTelephones() + carteMarqueur();
@@ -6003,7 +6216,7 @@ function vueJoueurs(){
       '<input type="text" value="'+esc(j.cri||"")+'" maxlength="'+LONGUEUR_CRI+'" data-act="joueur-cri" data-j="'+j.id+'" data-focus="jc-'+j.id+'" '+
         'placeholder="Cri de ralliement (facultatif)" aria-label="Cri de ralliement de '+esc(j.nom)+'">'+
       '<div class="rangee entre">'+(hors ? '<span class="presence hors">'+hors+'</span>' : relie ? '<span class="presence'+(la?' la':'')+'">'+(la ? 'téléphone relié' : 'pas encore relié')+'</span>' : '<span></span>')+
-        '<button class="btn mini danger" data-act="joueur-retire" data-j="'+j.id+'">Retirer</button></div><div class="rangee">'+boutonsPresence(j)+'</div></div>'+
+        '<button class="btn mini danger" data-act="joueur-retire" data-j="'+j.id+'">Retirer</button></div><div class="rangee">'+boutonsPresence(j)+'</div>'+boutonRetard(j)+'</div>'+
       (portraitOuvert !== j.id ? '' : '<div class="fiche-portrait">'+choixPortrait(j, "data-act", ' data-j="'+j.id+'"')+
         '<label class="rangee entre"><span>Sa couleur</span><input type="color" value="'+esc(j.couleur)+'" data-act="joueur-couleur" data-j="'+j.id+'" aria-label="Couleur de '+esc(j.nom)+'"></label></div>')+'</div>';
   }).join("")+'</div>';
@@ -6100,11 +6313,12 @@ function rendreTV(choisi){
 
   document.getElementById("tv-titre").textContent = p ? p.lib : (E.nom || "Classement");
   document.getElementById("tv-sous").textContent =
-    (E.nom ? E.nom.toUpperCase() + " · " : "") + finies + " / " + E.epreuves.length + " jeux" +
+    (E.vraie ? "RÉPÉTITION, RIEN NE COMPTE · " : E.nom ? E.nom.toUpperCase() + " · " : "") + finies + " / " + E.epreuves.length + " jeux" +
     (aVenir ? " · à suivre : " + aVenir.nom : "");
   // La télé d'une fenêtre remplacée montrerait un vieux classement sans rien dire.
   var perdue = MIROIR && !!direct.releve;
   document.getElementById("tv-sous").classList.toggle("perdue", perdue);
+  document.getElementById("tv-sous").classList.toggle("essai", !!E.vraie);
   if (perdue) document.getElementById("tv-sous").textContent = "Cette télé ne suit plus la soirée. À l'ordinateur, touchez « Reprendre ici ».";
   document.getElementById("tv-points").innerHTML =
     dispo.map(function(x,i){ return '<span class="'+(i===iPanneau?'on':'')+'"></span>'; }).join("");
@@ -7202,7 +7416,12 @@ function traiterClic(a, b){
   var e = b.getAttribute("data-ep") ? jeuOuPropose(b.getAttribute("data-ep")) : null;
   var j, p, i, k, m, b2, champ, nom, c2, sans, blocage, arch, val;
 
+  if (E.vraie && PAS_EN_REPETITION.indexOf(a) !== -1) return;
   switch(a){
+    case "repet-ouvrir": case "repet-qui": case "repet-commencer": case "repet-joueur": case "repet-finir":
+      if (!clicRepetition(a, b)) return;
+      break;
+    case "retard": compterRetard(b.getAttribute("data-j")); break;
     case "exemple": chargerExemple(); return;
     case "onglet-rang": ongletRang = b.getAttribute("data-v"); break;
     case "profil":
@@ -7250,26 +7469,7 @@ function traiterClic(a, b){
       // Le retrait refait les comptes de tout le monde : on le dit, avec l'autre chemin.
       if (!j || !confirm(aLaisseTrace(j.id) ? "Retirer " + j.nom + " ? Ses résultats s'effacent, et les points de qui suivait " + j.nom + " aussi.\n\n" +
           "Pour un simple départ, annulez et touchez plutôt « S'en va »." : "Retirer " + j.nom + " de la liste ?")) return;
-      E.joueurs = E.joueurs.filter(function(x){ return x.id !== j.id; });
-      if (E.marqueur === j.id) E.marqueur = "";
-      E.defis = E.defis.filter(function(d){ return d.de !== j.id && d.a !== j.id; });
-      // Un défi pas encore joué n'a plus de sens à une seule personne.
-      E.epreuves = E.epreuves.filter(function(x){
-        return !(x.defi && x.statut === "a_venir" && (x.defi.de === j.id || x.defi.a === j.id)); });
-      E.epreuves.forEach(function(x){
-        if (enEquipes(x) && x.participants.indexOf(j.id) !== -1) laisserPartisans(x, j.id);
-        x.participants = x.participants.filter(function(q){ return q !== j.id; });
-        // Le gagnant d'un petit jeu qui s'en va ne laisse pas sa place aux autres.
-        x.manches.forEach(function(mm){ delete mm.rangs[j.id]; if (!x.petit) reindexerRangs(mm); });
-        x.abstentions = x.abstentions.filter(function(q){ return q !== j.id; });
-        if (E.vote) delete E.vote.voix[j.id];
-        delete x.camps[j.id];
-        delete x.affiliations[j.id];
-        delete x.paris[j.id];
-        Object.keys(x.affiliations).forEach(function(q){ if (x.affiliations[q] === j.id) delete x.affiliations[q]; });
-        Object.keys(x.paris).forEach(function(q){ if (x.paris[q] === j.id) delete x.paris[q]; });
-      });
-      oublierJoueurDesPropositions(j.id);
+      retirerJoueur(j.id);
       break;
 
     case "epreuve-ajoute":
@@ -8192,7 +8392,7 @@ var DELAI_COUPURE = 4000;     // un redémarrage du serveur passe inaperçu
 function estReleve(){ return HOTE && lien.etat === "releve"; }
 
 function avisLien(){
-  if (!HOTE) return null;
+  if (!HOTE) return avisRepetition();
   if (lien.etat === "releve") return { fige:true, titre:LIGNE ? "La soirée est ouverte sur un autre appareil." : "Une autre fenêtre tient la soirée.",
     texte:"Ici, plus rien ne s'enregistre.", bouton:"Reprendre ici" };
   if (lien.etat === "refuse") return { titre:"Ce lien d'organisateur n'est plus bon.",
@@ -8200,14 +8400,14 @@ function avisLien(){
   if (lien.etat === "coupe" && Date.now() - (lien.depuis || 0) >= DELAI_COUPURE) return LIGNE
     ? { titre:"Le lien avec le serveur est coupé.", texte:"Les téléphones attendent. Continuez à pointer : tout est gardé ici et repartira tout seul. Ne fermez pas cette page." }
     : { titre:"Le lien avec les téléphones est coupé.", texte:"La fenêtre noire de Tourneo s'est-elle fermée ? Relancez-la : tout reprend où c'était, rien n'est perdu." };
-  return null;
+  return avisRepetition();
 }
 function majBandeauLien(){
-  if (!HOTE || MIROIR) return;
+  if (MIROIR || TELEPHONE) return;
   var b = document.getElementById("bandeau-lien"), a = avisLien(), h = "";
   if (!b) return;
-  if (a) h = '<span><strong>'+esc(a.titre)+'</strong> '+esc(a.texte)+'</span>'+(a.bouton ? '<button class="btn primaire" data-act="reprendre-main">'+esc(a.bouton)+'</button>' : '');
-  b.className = "bandeau-lien"+(a && a.fige ? " fige" : "");
+  if (a) h = '<span><strong>'+esc(a.titre)+'</strong> '+esc(a.texte)+'</span>'+(a.bouton ? '<button class="btn primaire" data-act="'+(a.act || "reprendre-main")+'">'+esc(a.bouton)+'</button>' : '');
+  b.className = "bandeau-lien"+(a && a.fige ? " fige" : a && a.essai ? " essai" : "");
   b.hidden = !a;
   if (b.getAttribute("data-dit") !== h){ b.innerHTML = h; b.setAttribute("data-dit", h); }
   var m = document.querySelector("main");
@@ -8347,11 +8547,12 @@ function recevoirFile(recue, instance){
   var suspens = {};       // les jeux proposés par quelqu'un dont l'inscription n'est pas tranchée
   recue.forEach(function(g){
     if (file.traites[g.n]) return;
-    var j = joueurDuCode(g.code);
+    var j = joueurDuCode(g.code) || dansLaVraie(function(){ return joueurDuCode(g.code); });
     if (g.ep && suspens[g.ep]) return;
     if (g.type === "inscription"){
-      if (!j && homonyme(g.nom)){ file.attente.push(g); return; }   // à Fred de dire si c'est la même personne
-      if (!j) inscrire(g, null);
+      // On s'inscrit toujours à la vraie soirée, même pendant une répétition.
+      if (!j && dansLaVraie(function(){ return homonyme(g.nom); })){ file.attente.push(g); return; }   // à Fred de dire si c'est la même personne
+      if (!j) dansLaVraie(function(){ inscrire(g, null); });
     } else {
       if (!j){ if (g.cle) suspens[g.cle] = 1; return; }             // son inscription n'est pas tranchée
       try { traiterGeste({ type:g.type, ep:g.ep, val:g.val, p:g.p, cle:g.cle, j:j.id }); } catch(e){}
@@ -8390,11 +8591,13 @@ function inscrire(g, j){
 function trancherHomonyme(n, reponse){
   var g = file.attente.filter(function(q){ return String(q.n) === String(n); })[0];
   if (!g) return;
-  if (reponse === "meme") inscrire(g, homonyme(g.nom));
-  else if (reponse === "autre"){
-    for (var k=2; homonyme(g.nom+" "+k); k++);
-    inscrire(Object.assign({}, g, { nom:texteCourt(g.nom, LONGUEUR_NOM-3)+" "+k }), null);
-  }
+  dansLaVraie(function(){
+    if (reponse === "meme") inscrire(g, homonyme(g.nom));
+    else if (reponse === "autre"){
+      for (var k=2; homonyme(g.nom+" "+k); k++);
+      inscrire(Object.assign({}, g, { nom:texteCourt(g.nom, LONGUEUR_NOM-3)+" "+k }), null);
+    }
+  });
   faitDansLaFile(g);
   recevoirFile(file.recue, file.instance);      // ses autres demandes attendaient derrière
   Stockage.ecrire(CLE, JSON.stringify(E));
@@ -8411,10 +8614,10 @@ function blocInvitation(){
       '<button class="btn mini primaire" data-act="homonyme" data-v="meme" data-n="'+esc(g.n)+'">Oui, la même</button>'+
       '<button class="btn mini" data-act="homonyme" data-v="autre" data-n="'+esc(g.n)+'">Non, quelqu\'un d\'autre</button>'+
       '<button class="btn mini danger" data-act="homonyme" data-v="refus" data-n="'+esc(g.n)+'">Refuser</button></div></div>'; }).join("");
-  var venus = file.nouveaux.map(trouverJoueur).filter(Boolean).map(function(j){ return j.nom; });
+  var venus = file.nouveaux.map(function(k){ return dansLaVraie(function(){ return trouverJoueur(k); }); }).filter(Boolean).map(function(j){ return j.nom; });
   h += '<div class="carte invitation">'+(o.ouverte
       ? '<button class="code-joueur" data-act="montrer-invitation" aria-label="Agrandir le code d\'invitation">'+qrSVG(u, "Code d'invitation")+'</button>' : '')+
-    '<div class="fiche-champs">'+(soireeCommencee() ? '' : champsQuand())+'<div class="etiq">'+(o.ouverte ? "Lien d'invitation" : "Inscriptions fermées")+'</div>'+
+    '<div class="fiche-champs">'+(soireeCommencee() || E.vraie ? '' : champsQuand())+'<div class="etiq">'+(o.ouverte ? "Lien d'invitation" : "Inscriptions fermées")+'</div>'+
     '<p class="petit" style="margin:0">'+(o.ouverte
       ? 'Envoyez-le à votre gang, même des jours avant. Chacun s\'inscrit et dit ce qui le tente, que cette page soit ouverte ou non.'
       : 'Personne ne peut plus s\'inscrire. Ceux qui le sont déjà gardent leur page.')+'</p>'+
@@ -8525,8 +8728,10 @@ function quitterCetAppareil(){
    ordre, donc le même résultat que celui que l'écran principal obtiendra. */
 function appliquerFile(demandes){
   (demandes || []).forEach(function(g){
+    // Ce que demandent ceux qui répètent ne touche pas à la vraie soirée.
+    if (tel.essai === "dehors" && tel.essayeurs.indexOf(g.j) !== -1) return;
     try {
-      if (g.type === "inscription") poserInscription(g, trouverJoueur(g.j), g.j);
+      if (g.type === "inscription") dansLaVraie(function(){ poserInscription(g, trouverJoueur(g.j), g.j); });
       else traiterGeste(g);
     } catch(e){}
   });
@@ -8535,11 +8740,12 @@ function appliquerFile(demandes){
 /* ==========================================================================
    LA PAGE D'INVITATION — sur le téléphone de quelqu'un qu'on attend
    ========================================================================== */
-var inv = { etat:"attente", nom:"", couleur:"", couleurChoisie:false, portrait:"", envies:{}, envoi:false, message:"", autre:false };
+var inv = { etat:"attente", nom:"", couleur:"", couleurChoisie:false, portrait:"", envies:{}, envoi:false, message:"", autre:/&autre$/.test(location.hash) };
 
 function ouvrirInvitation(){
   appel("/api/invite/programme?i=" + INVITATION).then(function(r){
     inv.etat = r.ferme ? "ferme" : "ok";
+    if (!r.ferme) retenirInvitation(INVITATION);
     if (r.etat){
       adopter(r.etat); appliquerFile(r.file);
       if (!inv.couleurChoisie) inv.couleur = couleurLibre();
@@ -8555,7 +8761,11 @@ function invitesDeja(){
   return soireeAnnoncee() && oui ? pluriel(oui, "personne")+(oui > 1 ? " viennent déjà" : " vient déjà") : n ? pluriel(n, "personne")+" déjà dans la liste" : "On n'attend que toi";
 }
 function vueInvitation(){
-  var deja = Stockage.lire(CLE_MON_CODE);
+  var deja = Stockage.lire(CLE_MON_CODE), pages = lirePages().l;
+  if (pages.length > 1 && !inv.autre)
+    return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>Te revoilà.</h1><p>À qui le tour ?</p>'+
+      pages.map(function(p){ return '<button class="tel-choix joue" data-inv="ma-page" data-val="'+esc(p.c)+'">'+jetonDe(quiEst(p))+'<span class="t"><b>'+esc(quiEst(p).nom)+'</b></span></button>'; }).join("")+
+      '<button class="btn lien" data-inv="autre">Inscrire quelqu\'un d\'autre</button></div>';
   if (deja && !inv.autre)
     return '<div class="tel-porte"><span class="sigle">Tourneo</span><h1>Te revoilà.</h1><p>Tu as déjà ta page sur ce téléphone.</p>'+
       '<button class="tel-choix joue plein" data-inv="ma-page"><span class="t"><b>Ouvrir ma page</b></span></button>'+
@@ -8592,7 +8802,7 @@ function clicInvitation(b){
   var quoi = b.getAttribute("data-inv"), v = b.getAttribute("data-val"), champ = document.getElementById("inv-nom");
   if (champ) inv.nom = champ.value;
   inv.message = "";
-  if (quoi === "ma-page"){ location.hash = "#j=" + Stockage.lire(CLE_MON_CODE); return; }
+  if (quoi === "ma-page"){ allerPage(v || Stockage.lire(CLE_MON_CODE)); return; }
   if (quoi === "accueil"){ history.replaceState(null, "", "/"); location.reload(); return; }
   if (quoi === "admin"){ location.hash = "#admin"; return; }
   if (quoi === "autre") inv.autre = true;
@@ -8619,8 +8829,8 @@ function clicInvitation(b){
       envies:Object.keys(inv.envies).filter(function(k){ return inv.envies[k]; }) }).then(function(r){
       inv.envoi = false;
       if (!r.ok){ inv.message = r.texte || "Ça n'a pas passé. Réessaie."; rendreTelephone(); return; }
-      Stockage.ecrire(CLE_MON_CODE, r.code);
-      location.hash = "#j=" + r.code;                                // la page se recharge sur la sienne
+      retenirPage(r.code, "", inv.nom);
+      allerPage(r.code);
     }).catch(function(){ inv.envoi = false; inv.message = "Ça n'a pas passé. " + CONSEIL_LIEN; rendreTelephone(); });
   }
   rendreTelephone();
@@ -8735,6 +8945,67 @@ function telMarqueur(moi, enJeu){
 }
 
 /* ==========================================================================
+   13 undecies. PLUSIEURS PERSONNES SUR UN MÊME TÉLÉPHONE
+   Un couple, un enfant sans téléphone. L'appareil retient chaque page ouverte
+   ici, et leurs têtes restent en haut : on touche la sienne. Rien de tout ça ne
+   part d'ici ; le code de chacun était déjà gardé dans ce navigateur.
+   ========================================================================== */
+var CLE_PAGES = "tourneo-mes-pages";       // { i:l'invitation, l:[{ c:code, j:joueur, n:nom }] }
+function lirePages(){
+  var o;
+  try { o = JSON.parse(Stockage.lire(CLE_PAGES) || "null"); } catch(e){}
+  o = o || {};
+  return { i:/^[A-Za-z0-9]+$/.test(o.i) ? o.i : "", l:(Array.isArray(o.l) ? o.l : []).filter(function(p){ return p && /^[A-Za-z0-9]+$/.test(p.c); }) };
+}
+function ecrirePages(o){ Stockage.ecrire(CLE_PAGES, JSON.stringify(o)); }
+function retenirInvitation(code){ var o = lirePages(); if (o.i !== code){ o.i = code; ecrirePages(o); } }
+// Chacun garde sa place dans la rangée : une tête qui se déplace se fait toucher par erreur.
+function retenirPage(code, jid, nom){
+  var o = lirePages(), p = o.l.filter(function(q){ return q.c === code; })[0], avant = JSON.stringify(o);
+  if (!p) o.l.push(p = { c:code });
+  p.j = jid || p.j || ""; p.n = nom || p.n || "";
+  if (JSON.stringify(o) !== avant) ecrirePages(o);
+  Stockage.ecrire(CLE_MON_CODE, code);
+}
+function oublierPage(code){
+  var o = lirePages();
+  o.l = o.l.filter(function(p){ return p.c !== code; });
+  ecrirePages(o);
+  if (Stockage.lire(CLE_MON_CODE) !== code) return;
+  if (o.l.length) Stockage.ecrire(CLE_MON_CODE, o.l[0].c); else Stockage.effacer(CLE_MON_CODE);
+}
+// Son inscription n'est peut-être pas encore passée : on se fie alors au nom.
+function quiEst(p){
+  function ici(){ return trouverJoueur(p.j) || homonyme(p.n || ""); }
+  return ici() || dansLaVraie(ici) || { id:"", nom:p.n || "Sans nom", couleur:"" };
+}
+
+// `min` : combien il en faut pour que la rangée serve à quelque chose.
+function telPages(min){
+  var l = lirePages().l;
+  if (l.length < (min || 2)) return "";
+  return '<nav class="tel-pages" aria-label="Les pages de ce téléphone">'+l.map(function(p){
+    var ici = p.c === CODE_JOUEUR, q = quiEst(p), aFaire = ici || tel.etat !== "ok" ? [] : aDecider(trouverJoueur(q.id));
+    return '<button data-tel="page" data-val="'+esc(p.c)+'"'+(ici ? ' aria-current="page"' : '')+'>'+jetonDe(q)+'<span>'+esc(q.nom)+
+      (aFaire.length ? '<i>À toi !</i>' : '')+'</span></button>'; }).join("")+'</nav>';
+}
+// Au bas du profil : ajouter quelqu'un, ou retirer une page ouverte par erreur.
+function telGererPages(moi){
+  var o = lirePages(), h = (LIGNE && o.i ? '<button class="btn lien" data-tel="page-autre">Inscrire quelqu\'un d\'autre sur ce téléphone</button>' : '')+
+    (o.l.length > 1 ? '<button class="btn lien" data-tel="page-oublier">Retirer la page '+esc(deNom(moi.nom))+' de ce téléphone</button>' : '');
+  return h && '<div class="tel-gerer">'+h+'</div>';
+}
+function clicPages(type, code){
+  if (type === "page"){ if (code !== CODE_JOUEUR) allerPage(code); return; }
+  if (type === "page-autre"){ location.hash = "#i="+lirePages().i+"&autre"; return; }
+  var moi = trouverJoueur(tel.moi), nom = moi ? moi.nom : "cette personne";
+  if (!confirm("Retirer la page "+deNom(nom)+" de ce téléphone ?\n\n"+(moi ? nom : "Cette personne")+" reste dans la soirée. Pour y revenir ici, il faudra viser son code.")) return;
+  oublierPage(CODE_JOUEUR);
+  allerPage(lirePages().l[0].c);
+}
+function allerPage(code){ location.hash = "#j=" + code; }        // la page se recharge sur la sienne
+
+/* ==========================================================================
    13 bis. LE LIEN AVEC LES TÉLÉPHONES — côté écran principal
    Ne s'éveille que si la page est servie par outils/serveur.py. L'écran
    principal reste seul arbitre : il publie l'état, reçoit des demandes, les
@@ -8807,7 +9078,13 @@ function urlJoueur(jid){ return direct.adresse ? direct.adresse + "/#j=" + codeD
    Sans minuterie : le navigateur les endort quand la fenêtre passe derrière
    celle du téléviseur, et c'est justement la disposition d'une vraie soirée.
    Une publication à la fois ; ce qui change entre-temps part à la suite. */
+// Pendant une répétition, les deux partent : chaque page prend la sienne.
 function etatPublic(){
+  var o = versionPublique();
+  if (E.vraie) o.vraie = dansLaVraie(versionPublique); else delete o.vraie;
+  return o;
+}
+function versionPublique(){
   var o = Object.assign({}, E);
   delete o.onglet;
   var j = jaquettesPubliques();
@@ -8822,7 +9099,7 @@ function publier(prise){
   if (LIGNE && !lien.repris) return;       // on ne parle pas avant d'avoir lu ce que le serveur garde
   if (lien.enCours){ lien.sale = true; return; }
   var etat = etatPublic(), codes = {};
-  E.joueurs.forEach(function(j){ codes[codeDe(j.id)] = j.id; });
+  tousLesJoueurs().forEach(function(j){ codes[codeDe(j.id)] = j.id; });
   var empreinte = JSON.stringify([etat, codes]);
   var plus = LIGNE ? supplementEnLigne(prise) : null, jalon = !!lien.jalon;
   var paquet = paquetImages();
@@ -8830,7 +9107,7 @@ function publier(prise){
   bravosPublies = JSON.stringify(direct.bravos);
   etiqueterClameur();
   envoyer(Object.assign({ session:lien.session, prise:!!prise, etat:etat, codes:codes, direct:{ bravos:direct.bravos, clameur:direct.clameur },
-                          album:{ soiree:E.soiree, max:limitePhotos() }, refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon, agenda:fichierCalendrier() } : null),
+                          album:{ soiree:E.soiree, max:limitePhotos() }, refs:paquet.refs, images:paquet.images }, plus, LIGNE ? { resume:resumeSoiree(E), jalon:jalon, agenda:dansLaVraie(fichierCalendrier) } : null),
           function(r){ lien.publie = empreinte; if (jalon) lien.jalon = false; if (imagesRecues(paquet, r.manque)) lien.sale = true; if (LIGNE) confirmerEnLigne(plus, empreinte, r.v); });
 }
 function envoyer(corps, fait){
@@ -8932,6 +9209,9 @@ var ACTION_GESTE = { envie:"envie", vote:"vote-pour", joue:"declare-joue", suit:
 // Qui choisit pour une partie est forcément là, même si on l'avait cru parti.
 var PROUVE_LA = ["vote", "joue", "suit", "parie", "passe", "defier", "defi-oui"];
 function traiterGeste(g){
+  if (g.type === "essai") return gesteEssai(g);
+  // Qui n'est pas de la répétition parle de la vraie soirée.
+  if (E.vraie && !trouverJoueur(g.j)) return dansLaVraie(function(){ return traiterGeste(g); });
   var j = trouverJoueur(g.j);
   if (!j) return "Tu n'es plus dans la soirée. Vois avec l'organisateur.";
   var davance = g.type === "envie" || g.type === "apporte";
@@ -9087,7 +9367,7 @@ var copies = { ouvert:false, liste:null, message:"" };
 function resumeSoiree(e){
   var jeux = (e.epreuves || []).length, joues = (e.epreuves || []).filter(function(x){ return x.statut === "terminee"; }).length, j = (e.joueurs || []).length;
   if (!j && !jeux && !(e.propositions || []).length) return "";       // rien à garder
-  return pluriel(j, "joueur") + " · " + (joues ? pluriel(joues, "jeu", "x") + " sur " + jeux : pluriel(jeux, "jeu", "x"));
+  return (e.vraie ? "Répétition · " : "") + pluriel(j, "joueur") + " · " + (joues ? pluriel(joues, "jeu", "x") + " sur " + jeux : pluriel(jeux, "jeu", "x"));
 }
 function lireCopies(){
   try { var l = JSON.parse(Stockage.lire(CLE_COPIES) || "[]"); return Array.isArray(l) ? l : []; } catch(e){ return []; }
@@ -9169,6 +9449,7 @@ function listeCopies(){
    ========================================================================== */
 var tel = { cible:"", moi:null, etat:"attente", e:-1, d:-1, envoi:null, message:"", bon:false,
             vus:0, bravosAEnvoyer:{}, coupure:null, profil:false, enFile:false, jeu:"",
+            essai:"", essayeurs:[],                        // de la répétition, ou pas (05-repetition.js)
             catalogue:false, choisi:"", defile:0 };   // le catalogue ouvert, le jeu touché dedans, où l'on était rendu
 
 /* --- Suivre la soirée ---------------------------------------------------- */
@@ -9190,9 +9471,9 @@ function suivreSoiree(){
       if (r.moi && !r.enFile && album.v !== r.a) chargerAlbum();
       direct.bravos = (r.direct && r.direct.bravos) || {};
       direct.clameur = (r.direct && r.direct.clameur) || null;
-      if (r.etat){ tel.e = r.e; adopter(r.etat); appliquerFile(r.file); tel.moi = r.moi; tel.enFile = !!r.enFile; }
-      if (r.inconnu && Stockage.lire(CLE_MON_CODE) === CODE_JOUEUR) Stockage.effacer(CLE_MON_CODE);
-      else if (tel.moi && !r.inconnu) Stockage.ecrire(CLE_MON_CODE, CODE_JOUEUR);
+      if (r.etat){ tel.e = r.e; adopter(r.etat, r.moi); appliquerFile(r.file); tel.moi = r.moi; tel.enFile = !!r.enFile; }
+      if (r.inconnu) oublierPage(CODE_JOUEUR);
+      else if (tel.moi) retenirPage(CODE_JOUEUR, tel.moi, (trouverJoueur(tel.moi) || {}).nom);
       tel.etat = r.attente ? "attente" : (r.inconnu ? "inconnu" : (r.hote ? "ok" : "absent"));
       if (r.inconnu || r.attente) tel.e = -1;
       if (r.etat || avant !== tel.etat) rendreDoux(); else majBravos();
@@ -9205,11 +9486,11 @@ function suivreSoiree(){
       setTimeout(function(){ if (tel.coupure === controle) suivreSoiree(); }, 1500);
     });
 }
-function adopter(o){
+function adopter(o, moi){
   var avant = E.epreuves.filter(function(x){ return x.statut === "declarations"; }).map(function(x){ return x.id; });
   var connu = tel.moi !== null, defisAvant = connu ? defisPour(tel.moi).map(function(d){ return d.id; }) : [];
   var notait = estMarqueur(tel.moi);
-  E = etatDepuis(o);
+  E = choisirSoiree(etatDepuis(o), moi);
   reposerNotes();
   var confie = connu && !notait && estMarqueur(tel.moi);
   if (confie) annoncer("L'organisateur te confie les résultats.", true);
@@ -9290,7 +9571,7 @@ function rendreTelephone(){
     "Chaque joueur a le sien, à côté de son nom sur l'écran principal et sur la télé. Ouvre l'appareil photo et vise-le.");
   else if (tel.etat === "inconnu") racine.innerHTML = telPorte("Ce code ne sert plus",
     "Demande à l'organisateur de te montrer le nouveau, à côté de ton nom dans l'onglet Joueurs.",
-    LIGNE ? '<button class="btn lien" data-inv="accueil">Entrer le code d\'une soirée</button>' : "");
+    telPages(1) + (LIGNE ? '<button class="btn lien" data-inv="accueil">Entrer le code d\'une soirée</button>' : ""));
   else if (!moi) racine.innerHTML = telPorte(tel.etat === "coupe" ? "Pas de lien pour l'instant" : "Un instant",
     tel.etat === "coupe" ? CONSEIL_LIEN+" On réessaie tout seul."
                          : "On attend l'écran principal. Ta page s'ouvrira toute seule.");
@@ -9306,7 +9587,7 @@ function rendreTelephone(){
    alors en haut, et s'efface dès que la question elle-même est à l'écran. On ne
    fait jamais défiler la page tout seul : ça bougerait sous le doigt. */
 function aDecider(moi){
-  if (!moi || tel.enFile) return [];
+  if (!moi || tel.enFile && moi.id === tel.moi) return [];
   if (estParti(moi.id)) return [];
   var l = soireeAnnoncee() && !presenceDe(moi) ? [{ id:"presence", dit:"Tu viens ?", reponse:true }] : [];
   l = l.concat(defisPour(moi.id).map(function(d){ return { id:"defi-"+d.id, dit:nomDe(d.de)+" te défie" }; }));
@@ -9357,9 +9638,10 @@ function vueTelephone(moi){
   var finis    = E.epreuves.filter(function(x){ return x.statut === "terminee"; })
                            .sort(function(a,b){ return (b.rangFin||0) - (a.rangFin||0); });
 
-  var h = '<header class="tel-tete"><button class="portrait-bouton" data-tel="profil" aria-label="Changer ta photo">'+jeton(moi.id, true)+'<span class="insigne">'+APPAREIL+'</span></button>'+
+  var h = telPages() + '<header class="tel-tete"><button class="portrait-bouton" data-tel="profil" aria-label="Changer ta photo">'+jeton(moi.id, true)+'<span class="insigne">'+APPAREIL+'</span></button>'+
     '<div class="tel-qui"><h1>'+esc(moi.nom)+'</h1><span>'+esc(E.nom || "Tournoi maison")+'</span></div>'+
     (album.max && !tel.enFile ? '<button class="tel-photo" data-tel="photo-prendre" aria-label="Prendre une photo">'+APPAREIL+'</button>' : '')+'</header>';
+  h += telEssai(moi);
   if (tel.etat === "coupe")
     h += '<div class="avis grave" role="status">Le lien est coupé. '+CONSEIL_LIEN+' Ça reviendra tout seul.</div>';
   else if (LIGNE) h += telAvantSoiree(moi, enJeu.length + ouverts.length + finis.length);
@@ -9421,6 +9703,8 @@ function telScore(moi){
   var detail = !commence ? "Tes points s'afficheront ici en direct."
     : (i === 0 ? (cl[1] ? (arrondir(r.total - cl[1].total) > 0 ? avanceTexte(arrondir(r.total - cl[1].total))+" d'avance sur "+cl[1].joueur.nom : "à égalité avec "+cl[1].joueur.nom) : "")
                : (ecart > 0 ? "à "+avanceTexte(ecart)+" "+deNom(cl[0].joueur.nom) : "à égalité avec "+cl[0].joueur.nom));
+  // Qui arrive au quatrième jeu n'a pas besoin de lire d'abord qu'il est dernier.
+  if (commence && !r.total && epreuvesRestantes() && !aLaisseTrace(moi.id)){ place = "À toi de jouer"; detail = "Il reste "+pluriel(epreuvesRestantes(), "jeu", "x")+" ce soir."; }
   return '<section class="tel-score" aria-label="Ton score"><div class="gros chiffre">'+fmt(r.total)+'<small>pts</small></div>'+
     '<div><b>'+esc(place)+'</b><span>'+esc(detail)+'</span></div></section>';
 }
@@ -9747,7 +10031,7 @@ function telProfil(moi){
       PALETTE.map(function(c, i){
         return '<button data-tel="couleur" data-val="'+c+'" data-cle="couleur'+i+'" style="background:'+c+'" aria-label="Couleur '+(i+1)+'" aria-pressed="'+(c.toUpperCase()===actuelle)+'"></button>';
       }).join("")+'</div></section>'+
-    '<p class="tel-pied">Tourneo &middot; '+(LIGNE ? "ton nom, ta photo et tes points restent sur le serveur de l\'organisateur" : "rien ne sort de la maison")+'.</p>';
+    '<p class="tel-pied">Tourneo &middot; '+(LIGNE ? "ton nom, ta photo et tes points restent sur le serveur de l\'organisateur" : "rien ne sort de la maison")+'.</p>'+telGererPages(moi);
 }
 
 // On la montre tout de suite ; si elle ne passe pas, l'ancienne revient.
@@ -9785,6 +10069,7 @@ function demarrerTelephone(){
       return;
     }
     if (type === "appel"){ allerAuChoix(); return; }
+    if (/^page/.test(type)){ clicPages(type, b.getAttribute("data-val")); return; }
     if (/^note/.test(type)){ clicNote(b); return; }
     if (type === "souvenir"){ ouvrirSouvenir(tel.moi); return; }
     if (/^(photo|album)-/.test(type)){ clicAlbum(type); return; }
@@ -9810,7 +10095,7 @@ function demarrerTelephone(){
     }
     if (type === "pari-retire"){ type = "parie"; o.p = null; }
     if (type === "envie" || type === "apporte") o.val = !!b.getAttribute("data-val");
-    if (type === "couleur" || type === "presence" || type.indexOf("defi") === 0) o.val = b.getAttribute("data-val");
+    if (type === "couleur" || type === "presence" || type === "essai" || type.indexOf("defi") === 0) o.val = b.getAttribute("data-val");
     demander(type, o, b.getAttribute("data-cle"));
   });
   // Les idées suivent la frappe, sans redessiner la page sous le clavier.

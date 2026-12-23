@@ -68,11 +68,12 @@ function rendreTV(choisi){
 
   document.getElementById("tv-titre").textContent = p ? p.lib : (E.nom || "Classement");
   document.getElementById("tv-sous").textContent =
-    (E.nom ? E.nom.toUpperCase() + " · " : "") + finies + " / " + E.epreuves.length + " jeux" +
+    (E.vraie ? "RÉPÉTITION, RIEN NE COMPTE · " : E.nom ? E.nom.toUpperCase() + " · " : "") + finies + " / " + E.epreuves.length + " jeux" +
     (aVenir ? " · à suivre : " + aVenir.nom : "");
   // La télé d'une fenêtre remplacée montrerait un vieux classement sans rien dire.
   var perdue = MIROIR && !!direct.releve;
   document.getElementById("tv-sous").classList.toggle("perdue", perdue);
+  document.getElementById("tv-sous").classList.toggle("essai", !!E.vraie);
   if (perdue) document.getElementById("tv-sous").textContent = "Cette télé ne suit plus la soirée. À l'ordinateur, touchez « Reprendre ici ».";
   document.getElementById("tv-points").innerHTML =
     dispo.map(function(x,i){ return '<span class="'+(i===iPanneau?'on':'')+'"></span>'; }).join("");

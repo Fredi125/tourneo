@@ -664,6 +664,50 @@ présent** : personne n'est écarté sans qu'on le dise.
 - Archiver remet toutes les réponses à neuf.
 - Les boutons disent *S'en va* et *De retour*, pas *Parti* : ça va à tout le monde.
 
+### Arriver en retard
+
+`05-retard.js`. Quelqu'un arrive après trois jeux, avec zéro. Sur sa fiche, Fred lui
+compte d'un toucher ce qu'il aurait eu en passant son tour (`compterRetard`).
+
+- **Seulement les jeux finis avant son premier vrai choix**, jamais les petits jeux, et
+  rien si on ne passe pas son tour ce soir. Qui était là et n'a rien dit garde son zéro.
+- **Seulement Fred.** C'est la seule chose qui s'écrit après le résultat, et elle n'entame
+  pas le verrou : la moitié du maximum ne dépend d'aucun résultat. Ne jamais l'offrir au
+  téléphone, ni l'étendre à un camp ou à un pari.
+- Sur sa page, qui n'a encore rien fait lit *À toi de jouer*, pas son rang.
+
+### La répétition
+
+`05-repetition.js`. Essayer la soirée quelques jours avant, avec de vrais téléphones. On ne
+pouvait en sortir qu'en archivant, ce qui effaçait la date, les réponses et les idées, et
+laissait à chacun le souvenir d'une soirée qui n'avait pas eu lieu.
+
+- **Deux soirées côte à côte.** Pendant l'essai, `E` est l'essai, et la vraie attend,
+  intacte, dans `E.vraie`. Elle voyage avec : annulation, disque, serveur, autre appareil.
+- **Seuls ceux qui essaient sont dans l'essai.** Les autres, chez eux, voient toujours la
+  vraie soirée et y répondent. La publication porte les deux ; chaque page prend la sienne
+  (`choisirSoiree`). Ce qui vient d'un absent, et toute inscription, passe par
+  `dansLaVraie()`.
+- **Terminer remet tout comme avant**, sauf ce qui n'était pas un essai : la tête et le nom
+  que chacun s'est choisis, le nom de la soirée, et les règles si Fred dit oui.
+- Ni ligue, ni archive, ni « Tout effacer », ni import pendant ce temps
+  (`PAS_EN_REPETITION`) : la vraie soirée partirait avec.
+- **Un code qui parcourt tous les joueurs, tous les jeux ou toutes les images** pour les
+  garder passe par `tousLesJoueurs()` et `tousLesJeux()`. Oublier la vraie soirée effacerait
+  les photos de ceux qui ne sont pas là.
+- L'écran, les téléphones et la télé disent tous que rien ne compte.
+
+### Un téléphone pour deux
+
+`14-pages.js`. Un couple, un enfant sans téléphone. L'appareil retient les pages ouvertes
+(`tourneo-mes-pages`), et leurs têtes restent en haut : on touche la sienne. *À toi !* paraît
+sous qui a un choix à faire.
+
+- Chacun garde sa place dans la rangée, et elle ne change jamais de hauteur.
+- L'invitation est retenue aussi : sans elle, qui est entré avec le code de quatre
+  caractères ne pouvait plus inscrire personne d'autre.
+- Une page ouverte par erreur se retire au bas du profil. La personne reste dans la soirée.
+
 ### Entre deux soirées
 
 Archiver efface les résultats, donc de quoi refaire l'image. `garderSouvenirs()` retient
@@ -923,7 +967,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 659 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 718 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 118 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)
