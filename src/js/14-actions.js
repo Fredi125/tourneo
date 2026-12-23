@@ -305,7 +305,7 @@ function traiterClic(a, b){
             sans.join(", ") + "\n\nLancer quand même ?")) return;
       }
       e.statut = "en_jeu"; e.envies = [];
-      if (E.reglages.chronoActif && !e.debutA) e.debutA = Date.now();
+      if (!e.debutA) e.debutA = Date.now();      // sert aussi à dire quand on finira
       fermerPanneaux();
       break;
     case "deverrouiller":
@@ -348,6 +348,8 @@ function traiterClic(a, b){
     case "equipe-egalite": matchNul(e, mancheSaisie(e)); break;
 
     /* petits jeux */
+    case "ep-duree": pasDuree(e, Number(b.getAttribute("data-s")) < 0 ? -1 : 1); break;
+    case "ep-duree-auto": e.minutes = 0; break;
     case "ep-petit": changerPetit(e, b.getAttribute("data-v")); fermerPanneaux(); break;
     case "vote-lancer": nom = lancerVote(); if (nom) alert(nom); votant = null; break;
     case "vote-fermer": E.vote = null; votant = null; break;
@@ -357,7 +359,7 @@ function traiterClic(a, b){
     case "vote-retenir": retenirVote(e); votant = null; jeuDeploye = e.id; fermerPanneaux(); break;
     case "petit-lancer":
       if (lancerPetit(e)) return;
-      if (E.reglages.chronoActif && !e.debutA) e.debutA = Date.now();
+      if (!e.debutA) e.debutA = Date.now();      // sert aussi à dire quand on finira
       fermerPanneaux();
       break;
     case "petit-toucher": toucherPetit(e, mancheSaisie(e), b.getAttribute("data-j")); break;

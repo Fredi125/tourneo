@@ -31,6 +31,7 @@ if (TELEPHONE){
       document.getElementById("recap").classList.remove("actif");
     else fermerTV();
   });
+  setInterval(majDuree, 30000);
   // Chronomètre : on ne redessine pas toute l'interface chaque seconde.
   setInterval(function(){
     if (!E.reglages.chronoActif) return;

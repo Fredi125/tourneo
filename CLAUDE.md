@@ -627,6 +627,23 @@ chacun, jusqu'au premier jeu ; jamais sur l'accueil public.
 - Le champ de date se garde sans redessiner l'écran : il change à chaque chiffre de
   l'année, et le curseur retournerait au jour.
 
+### Combien de temps
+
+`05-duree.js`. Huit jeux au programme, et personne ne voyait que ça finissait à une heure
+du matin. L'estimation se lit là où Fred choisit : dans le catalogue, au-dessus du
+programme (`carteDuree`, une bande où chaque jeu est large comme il est long), puis dans
+*En jeu*, à partir de maintenant.
+
+- **`minutes`, au catalogue, compte une manche** avec sa remise en place. Un jeu ajouté en
+  porte une : un test le demande. Dix minutes de pause entre deux jeux, cinq pour un petit.
+- **Une estimation se dit au quart d'heure**, avec « environ » et « vers ». Jamais à la minute.
+- Plus de monde que de manettes : une manche courte se joue en plusieurs tours. Une longue
+  partie ne se refait pas. Deux tables en même temps ne s'additionnent pas.
+- `x.minutes`, posé par Fred dans l'engrenage, l'emporte sur tout ; zéro rend l'estimation.
+- **L'heure de fin ne sort pas de l'écran de Fred** : annoncée aux invités, elle deviendrait
+  une promesse. La durée d'un jeu, elle, se lit sur sa fiche, au téléphone aussi.
+- `debutA` se note toujours au lancement ; seul son affichage dépend du chronomètre.
+
 ### Qui est là
 
 `05-presence.js`. `j.presence` vaut `"oui"`, `"non"` ou rien. **Rien compte comme
@@ -810,7 +827,8 @@ ajoute, toucher encore retire, et on ne quitte pas l'écran entre les deux.
   de cent caractères au plus qui dit comment on gagne. Au téléphone dans le
   panneau du bas, à l'écran principal dans la barre du bas. Jamais sous les
   tuiles. `joueurs:[min, max]` compte une partie dans le même salon, pas en
-  ligne ; vérifier avant d'écrire, l'archive RetroArch se trompe parfois.
+  ligne ; vérifier avant d'écrire, l'archive RetroArch se trompe parfois. `minutes`
+  compte une manche.
 - Retirer un jeu d'un doigt est refusé dès que quelqu'un s'y intéresse
   (`retirable`), et ajouter un jeu déjà proposé retient la proposition avec
   ses inscrits.
@@ -905,7 +923,7 @@ verre dans l'autre. Toute nouvelle commande respecte ça.
 
 ```bash
 python3 outils/build.py          # sources → dist/tourneo.html
-node tests/moteur.mjs            # 633 vérifications, sortie non nulle si échec
+node tests/moteur.mjs            # 659 vérifications, sortie non nulle si échec
 python3 tests/relais.py          # 118 vérifications du relais, à la maison et en ligne
 python3 outils/serveur.py        # assemble, sert, ouvre l'écran principal
 python3 outils/generer-apercus.py  # régénère aperçus et illustrations (cairosvg + Pillow)

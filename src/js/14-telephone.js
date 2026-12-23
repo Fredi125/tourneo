@@ -479,7 +479,7 @@ function telAutreJeu(t){
 function telChoisi(moi){
   var x = jeuNomme(tel.choisi), f = familleDuNom(tel.choisi) || { icone:"manette" }, mien = x && x.envies.indexOf(moi.id) !== -1, refus = refusProposer(moi.id, tel.choisi), fiche = ficheJeu(tel.choisi), dit;
   dit = mien ? "Tu es dans la liste." : x ? (interesses(x).length ? pluriel(interesses(x).length, "intéressé") : "Personne encore") : "";
-  dit = [fiche ? fiche.joueurs : "", fiche && fiche.petit ? "petit jeu" : "", dit].filter(Boolean).join(" · ");
+  dit = [fiche ? fiche.joueurs : "", fiche ? fiche.duree : "", fiche && fiche.petit ? "petit jeu" : "", dit].filter(Boolean).join(" · ");
   return '<div class="tel-choisi" role="region" aria-label="'+esc(tel.choisi)+'"><div class="rangee" style="gap:12px">'+
       balise({ nom:tel.choisi, image:imageDuNom(tel.choisi), icone:f.icone })+'<span class="t"><b>'+esc(x ? x.nom : tel.choisi)+'</b>'+(dit ? '<span>'+esc(dit)+'</span>' : '')+'</span>'+
       '<button class="btn" data-tel="cat-jeu" data-val="" aria-label="Fermer">&#10005;</button></div>'+

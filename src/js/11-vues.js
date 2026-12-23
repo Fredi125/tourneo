@@ -79,13 +79,13 @@ function vueTournoi(){
       '<button class="btn" data-act="exemple">Soirée d\'exemple</button></div></div></div>'+blocPropositions();
   }
 
-  h += '<div class="grille-jeux">' + E.epreuves.map(function(x){
+  h += carteDuree() + '<div class="grille-jeux">' + E.epreuves.map(function(x){
     var p = podium(x, 3);
     var nbM = (x.manches||[]).length;
     var t = '<button class="tuile-jeu" data-act="aller-jeu" data-ep="'+x.id+'" data-depot="'+esc(x.nom)+'">'+
       '<span class="visuel" style="background:'+esc(x.teinte)+'">'+(balise(x) || svgIcone(x.icone, 40))+'</span>'+
       '<div><div class="nom-jeu">'+esc(x.nom)+'</div><div class="etat-jeu">'+LIB_STATUT[x.statut]+
-        (enEquipes(x) ? ' &middot; '+x.equipes+' équipes' : aEstrades(x) && !x.defi ? ' &middot; duel' : '') + (x.petit ? ' &middot; petit jeu' : '') + (nbM>1 ? ' &middot; '+nbM+(x.petit ? ' parties' : ' manches') : '') + (fois(x) ? ' &middot; '+fois(x) : '')+
+        (enEquipes(x) ? ' &middot; '+x.equipes+' équipes' : aEstrades(x) && !x.defi ? ' &middot; duel' : '') + (x.petit ? ' &middot; petit jeu' : '') + (nbM>1 ? ' &middot; '+nbM+(x.petit ? ' parties' : ' manches') : '') + (fois(x) ? ' &middot; '+fois(x) : '')+(x.statut === "a_venir" ? ' &middot; '+direDuree(dureeJeu(x)) : '')+
       '</div></div><div class="podium-mini">';
     if (p.length){
       t += p.map(function(o,i){
@@ -128,7 +128,7 @@ function blocPropositions(){
     var n = interesses(x).length;
     return '<div class="carte mince proposition"><div class="rangee" style="gap:11px">'+blason(x, 20, "mini")+
       '<div style="flex:1;min-width:0"><strong>'+esc(x.nom)+'</strong><div class="petit sourdine">'+
-        (x.propose ? 'Idée '+esc(deNom(nomDe(x.propose)))+' &middot; ' : '')+'<span class="apport'+(quiApporte(x).length ? '' : ' manque')+'">'+esc(apportTexte(x))+'</span></div></div>'+
+        (x.propose ? 'Idée '+esc(deNom(nomDe(x.propose)))+' &middot; ' : '')+direDuree(dureeJeu(x))+' &middot; <span class="apport'+(quiApporte(x).length ? '' : ' manque')+'">'+esc(apportTexte(x))+'</span></div></div>'+
       '<button class="btn mini primaire" data-act="prop-retenir" data-ep="'+x.id+'">Ajouter au programme</button></div>'+
       '<div class="rangee" style="gap:9px;flex-wrap:wrap;margin-top:10px"><span class="interesses">'+interesses(x).map(function(j){ return jeton(j); }).join("")+'</span>'+
         '<span class="petit sourdine">'+(n ? pluriel(n, "intéressé") : "personne pour l'instant")+'</span>'+
@@ -176,7 +176,7 @@ function panneauEpreuve(x){
 
   h += '<div class="carte"><div class="rangee" style="gap:11px;margin-bottom:13px">'+ blason(x, 30)+
     '<input type="text" value="'+esc(x.nom)+'" data-act="ep-nom" data-ep="'+x.id+'" data-focus="en-'+x.id+'" aria-label="Nom du jeu">'+
-    '</div>'+choixPetit(x);
+    '</div>'+choixPetit(x)+reglageDuree(x);
   if (!x.petit){
   h += '<div class="duo">'+
     '<label class="champ"><span class="nom">Poids</span>'+
@@ -481,8 +481,8 @@ function vueDeroulement(){
     return '<div class="carte"><div class="vide-etat"><strong>Rien au programme.</strong>'+
       'Choisissez vos jeux dans l\'onglet Jeux. Chacun devient une manche notée séparément.</div></div>';
   var ouvert = jeuActif();
-  var h = E.epreuves.length > 1
-    ? '<div class="petit sourdine" style="margin:0 0 11px">Touchez un jeu replié pour l\'ouvrir.</div>' : '';
+  var h = '<div class="petit sourdine" style="margin:0 0 11px">'+(dureeSoiree() ? '<b data-duree style="color:var(--texte)">'+esc(direSoiree())+'</b> ' : '')+
+    (E.epreuves.length > 1 ? 'Touchez un jeu replié pour l\'ouvrir.' : '')+'</div>';
   return avisVeille() + blocDefisRecus() + blocVote() + h + E.epreuves.map(function(x){
     return x.id === ouvert ? carteJeu(x) : carteJeuRepliee(x);
   }).join("") + blocLancerDefi();

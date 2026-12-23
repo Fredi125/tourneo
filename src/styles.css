@@ -310,6 +310,13 @@ table.matrice td.tot{color:var(--encre);font-weight:700}
 .trio button.on-parie{background:var(--teinte-parie);border-color:var(--parie);color:var(--parie)}
 .trio button.on-passe{background:var(--surface2);border-color:var(--sourdine);color:var(--texte)}
 .trio button[disabled]{opacity:.35}
+/* La soirée en une bande : chaque jeu large comme il est long. */
+.duree{display:flex;flex-direction:column;gap:10px} .duree strong{font-size:1.02rem;letter-spacing:-.01em}
+.frise{display:flex;gap:3px;height:30px;border-radius:9px;overflow:hidden}
+.frise i{flex:1 1 0;min-width:5px;display:grid;place-items:center;overflow:hidden;color:var(--sur-encre);container-type:inline-size} .frise svg{flex:none}
+@container (max-width:20px){.frise svg{display:none}}
+.frise .terminee{opacity:.28} .frise .en_jeu,.frise .declarations{box-shadow:inset 0 -5px 0 var(--encre-nuit)}
+.reglage-duree{gap:12px;padding:12px 0;margin-bottom:12px;border-bottom:1px solid var(--ligne-douce)} .reglage-duree small{display:block;color:var(--sourdine);font-size:.8rem;margin-top:2px} .reglage-duree output{min-width:74px} .reglage-duree .btn.lien{font-size:inherit;min-height:0;padding:0}
 .trio button .jeton{width:24px;height:24px;font-size:.64rem}
 .tronque{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .envies{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px}

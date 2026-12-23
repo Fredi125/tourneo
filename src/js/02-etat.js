@@ -186,7 +186,7 @@ var LIB_ACTION = {
   "importe":"l'import du fichier",
   "r-nom":"le changement de nom du tournoi", "r-quand":"le changement de date", "r-ou":"le changement d'endroit", "r-pas":"le changement de réglage",
   "r-inter":"le changement de réglage", "profil":"le changement de règles",
-  "ep-places":"le changement du nombre de places", "ouvrir-estrades":"l'ouverture des estrades",
+  "ep-places":"le changement du nombre de places", "ep-duree":"le changement de durée", "ep-duree-auto":"le retour à l'estimation", "ouvrir-estrades":"l'ouverture des estrades",
   "fermer-estrades":"la fermeture des estrades", "envie":"l'envie de jouer",
   "joueur-cri":"le changement de cri de ralliement", "presence":"le changement de présence", "portrait":"le changement de photo",
   "equipe-bouge":"le changement d'équipe", "equipe-rang":"le résultat", "equipe-egalite":"le match nul", "ep-equipes":"le changement d'équipes",
@@ -278,9 +278,11 @@ function normaliserEpreuve(ep){
     propose:null, // qui en a eu l'idée ; null = Fred l'a mis lui-même
     apporte:[],   // ceux qui l'apportent
     abstentions:[], // ceux qui passent leur tour
-    manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0
+    manches:[], cumul:"somme", debutA:0, finA:0, rangFin:0,
+    minutes:0     // une manche, si Fred en sait plus que le catalogue (05-duree.js)
   }, ep || {});
   x.petit = x.defi ? "" : typePetit(x.petit);
+  x.minutes = minutesPropres(x.minutes);
   x.equipes = x.defi || x.petit ? 0 : nbEquipes(x.equipes);
   x.camps = x.camps && typeof x.camps === "object" ? Object.assign({}, x.camps) : {};
   x.apporte = Array.isArray(x.apporte) ? x.apporte.slice() : [];

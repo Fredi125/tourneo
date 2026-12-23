@@ -96,6 +96,7 @@ const EXPORTS = [
   "catalogue", "chercherJeux", "ficheJeu", "combienJouent", "suggestionsJeux", "resultatsCatalogue", "appareiller", "associer", "deposerVue", "lireImages", "elaguerImages", "retirerImages", "paquetImages", "imagesRecues",
   "reprendreImages", "CONSOLES", "VEDETTES", "SYNONYMES", "cleNom", "jeuDepuisNom", "retirable", "vueDe", "normaliserDefis:()=>0",
   "catalogueJeux", "panneauEpreuve", "carteJeu", "tvClassement", "tvDerniere",
+  "dureeSoiree", "dureeJeu", "resteJeu", "direSoiree", "direDuree", "direHeure", "pasDuree", "carteDuree", "reglageDuree",
   "disposer", "poserBanque", "blason", "jetonDe", "tvJeux", "tvAlliances", "tvSaillants", "panneauxDisponibles", "dessinerRecap", "id",
 ];
 const A = new Function(source + "; return {" + EXPORTS.join(",") + "};")();
@@ -1618,6 +1619,49 @@ groupe("Charte visuelle");
   verifie("la page construite n'est pas signée", /<html lang="fr-CA">/.test(html));
   verifie("aucune dépendance externe",
           !/https?:\/\/[^"']*\.(css|js|woff2?)/.test(html), "CDN ou police distante détectée");
+}
+
+/* ── Combien de temps ──────────────────────────────────────────────── */
+groupe("La durée de la soirée");
+{
+  const n = (s) => String(s).replace(/\u00A0/g, " "), jeux = A.catalogue();
+  egal("chaque jeu du catalogue sait combien de temps il prend", jeux.filter((o) => !(o.g.minutes >= 3 && o.g.minutes * o.g.manches <= 150)).map((o) => o.g.nom), []);
+  egal("une durée se dit comme à table", [4, 12, 45, 58, 67, 68, 240, 250].map((m) => n(A.direDuree(m))), ["5 min", "10 min", "45 min", "1 h", "1 h", "1 h 15", "4 h", "4 h 15"]);
+  egal("une heure aussi", [[19, 30], [0, 0], [0, 15], [1, 45], [6, 0]].map(([h, m]) => n(A.direHeure(new Date(2027, 0, 2, h, m)))), ["19 h 30", "minuit", "0 h 15", "1 h 45 du matin", "6 h"]);
+
+  const E = neuf(["Ana", "Ben", "Cam", "Dov", "Eli", "Flo"]), soir = new Date(2027, 0, 2, 14, 0).getTime();
+  egal("sans jeu, on n'estime rien", [A.dureeSoiree(soir), A.direSoiree(soir), A.carteDuree()], [null, "", ""]);
+  const [kart, catan, jenga] = ["Mario Kart", "Catan", "Jenga"].map((q) => A.jeuDepuisNom(q)); E.epreuves = [kart, catan, jenga];
+  egal("les manches et les pauses comptent", A.dureeSoiree(soir).minutes, 3 * 5 + 10 + 75 + 5 + 10);
+  egal("sans date, pas d'heure de fin", n(A.direSoiree(soir)), "3 jeux, environ 2 h.");
+  E.quand = "2027-01-02T19:30";
+  egal("avec la date, l'heure de fin", n(A.direSoiree(soir)), "3 jeux, environ 2 h. Fin vers 21 h 30.");
+  egal("en retard sur l'heure dite, on part de maintenant", n(A.direSoiree(new Date(2027, 0, 2, 23, 0).getTime())), "3 jeux, environ 2 h. Fin vers 1 h du matin.");
+  kart.envies = ["j0", "j1", "j2", "j3", "j4", "j5"]; egal("six pour quatre manettes : chaque course se joue en deux tours", A.dureeJeu(kart), 30);
+  E.joueurs[4].presence = E.joueurs[5].presence = "non"; egal("les absents ne rallongent rien", A.dureeJeu(kart), 15); E.joueurs.forEach((j) => { j.presence = ""; });
+  catan.envies = kart.envies.slice(); egal("une longue partie ne se refait pas pour deux personnes", A.dureeJeu(catan), 75);
+  const tekken = A.jeuDepuisNom("Tekken"); tekken.envies = kart.envies.slice(); egal("un duel se joue à deux", A.dureeJeu(tekken), 8);
+  egal("un petit nom est reconnu, une invention vaut une demi-heure", [A.jeuDepuisNom("Fléchettes"), A.jeuDepuisNom("Le jeu de Gaston")].map(A.dureeJeu), [15, 30]);
+  egal("un défi sans matériel est vite réglé", A.dureeJeu({ nom: "Défi : Bras de fer", defi: { de: "j0", a: "j1" }, manches: [{}], envies: [], statut: "a_venir" }), 5);
+
+  // Pendant la soirée
+  const h = (x) => new Date(2027, 0, 2, 20, x).getTime(); kart.envies = []; kart.participants = ["j0", "j1", "j2"]; kart.statut = "en_jeu"; kart.debutA = h(0);
+  egal("une manche entamée raccourcit", A.resteJeu(kart, h(2)), 13);
+  egal("mais une manche qui s'étire ne tombe jamais à zéro", A.resteJeu(kart, h(50)), 10.5);
+  kart.manches[0].rangs = { j0: 1, j1: 2, j2: 3 }; egal("une manche notée est faite", A.resteJeu(kart, h(5)), 10);
+  egal("on dit ce qui reste, à partir de maintenant", n(A.direSoiree(h(5))), "Il reste 3 jeux, environ 1 h 45. Fin vers 22 h.");
+  catan.envies = []; catan.participants = ["j3", "j4", "j5"]; catan.statut = "en_jeu"; catan.debutA = h(5);
+  egal("deux tables en même temps ne s'additionnent pas", A.dureeSoiree(h(5)).minutes, 75 + 5 + 10);
+  kart.statut = catan.statut = jenga.statut = "terminee"; egal("tout est joué : plus rien à dire", A.direSoiree(h(5)), "");
+  jenga.statut = "a_venir"; E.prixRemis = true; egal("les prix sont remis : non plus", A.dureeSoiree(h(5)), null); E.prixRemis = false;
+
+  // Fred en sait plus
+  const poker = A.jeuDepuisNom("Poker"); E.epreuves = [poker];
+  geste("ep-duree", { "data-ep": poker.id, "data-s": "1" }); egal("il change la durée d'un jeu, par crans", A.dureeJeu(A.getE().epreuves[0]), 105);
+  verifie("on peut revenir à l'estimation", /Reprendre/.test(A.reglageDuree(A.getE().epreuves[0])) && (geste("ep-duree-auto", { "data-ep": poker.id }), A.dureeJeu(A.getE().epreuves[0]) === 90));
+  const court = A.jeuDepuisNom("Jenga"); for (let i = 0; i < 9; i++) A.pasDuree(court, -1); egal("jamais moins de cinq minutes", Math.round(A.dureeJeu(court)), 5);
+  egal("une durée relue reste raisonnable", [-4, "x", 45, 9e9].map((v) => A.normaliserEpreuve({ minutes: v }).minutes), [0, 0, 45, 600]);
+  verifie("rien n'en part vers les invités", !/data-duree|Fin vers/.test(A.telQuand ? A.telQuand("x") : "") && !/Fin vers|direSoiree/.test(String(A.panneauxDisponibles)));
 }
 
 /* ── La première ouverture, et la télé vue du divan ─────────────────── */
